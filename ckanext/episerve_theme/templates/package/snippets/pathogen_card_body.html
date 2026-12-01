@@ -1,11 +1,11 @@
 {# The content of the Pathogen card tab. `view` is pathogen_card.view(...); every value may be empty. #}
 {% macro evidence_table(records) %}
   <div class="epi-card-scroll"><table class="epi-card-table">
-    <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th>{{ _('Study') }}</th><th>{{ _('Source') }}</th><th>{{ _('Review') }}</th></tr></thead>
+    <thead><tr><th>{{ _('Parameter') }}</th>{% if view.subtype_options|length > 1 %}<th>{{ _('Subtype') }}</th>{% endif %}<th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th>{{ _('Study') }}</th><th>{{ _('Source') }}</th><th>{{ _('Review') }}</th></tr></thead>
     <tbody>
     {% for r in records %}
     <tr data-subtype="{{ r.subtype_id }}">
-      <td title="{{ r.id }}">{{ r.parameter }}{% if r.subtype %}<br><span class="epi-card-hint">{{ r.subtype }}</span>{% endif %}</td>
+      <td title="{{ r.id }}">{{ r.parameter }}</td>{% if view.subtype_options|length > 1 %}<td>{{ r.subtype or '–' }}</td>{% endif %}
       <td>{% for line in r.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
       <td>{{ r.distribution or '–' }}{% if r.derivation %}<br><span class="epi-card-hint">{{ _(r.derivation) }}</span>{% endif %}</td>
       <td>{% for line in r.context %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>

@@ -370,3 +370,13 @@ def test_the_sort_script_is_on_the_page_and_sorts_by_the_cell_text():
 def test_only_column_headings_sort_not_the_row_labels_of_the_identity_table():
     html = render_page(package=package(), card_qid=QID)
     assert "closest('thead th')" in html and "t.tHead" in html
+
+
+def test_the_evidence_table_has_a_subtype_column_like_the_overview():
+    two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
+    html = render_body(pc.view(answer(two)))
+    evidence = html[html.index("<h3>Evidence</h3>"):]
+    assert "<th>Parameter</th><th>Subtype</th><th>Estimate</th>" in evidence
+    assert '<td>A</td>' in evidence and '<br><span class="epi-card-hint">A</span>' not in evidence
+    one = render_body(pc.view(answer(values_card({"subtype": "a", "summary": {"mean": 1}}))))
+    assert "<th>Subtype</th>" not in one[one.index("<h3>Evidence</h3>"):]
