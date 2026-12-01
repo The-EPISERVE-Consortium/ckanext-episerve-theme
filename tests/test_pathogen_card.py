@@ -358,3 +358,15 @@ def test_records_without_a_subtype_can_be_chosen():
 def test_the_filter_script_is_on_the_page_not_in_the_loaded_body():
     html = render_page(package=package(), card_qid=QID)
     assert "epi-subtype-filter" in html and "<script>" not in render_body(pc.view(answer()))
+
+
+# ── sorting by column ─────────────────────────────────────────────────────────
+
+def test_the_sort_script_is_on_the_page_and_sorts_by_the_cell_text():
+    html = render_page(package=package(), card_qid=QID)
+    assert "epi-sortable" in html and "aria-sort" in html and "Intl.Collator" in html and "textContent" in html
+
+
+def test_only_column_headings_sort_not_the_row_labels_of_the_identity_table():
+    html = render_page(package=package(), card_qid=QID)
+    assert "closest('thead th')" in html and "t.tHead" in html

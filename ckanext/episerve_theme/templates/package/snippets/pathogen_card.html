@@ -18,10 +18,28 @@ Pathogen card tab: loaded from /pathogen-card-view/<QID> (plugin.py, pathogen_ca
       row.hidden = wanted !== '' && row.dataset.subtype !== (wanted === '__none' ? '' : wanted);
     });
   });
+  // sort a table by a clicked column heading, by the text of the cells (numbers inside the text count as numbers)
+  var collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  root.addEventListener('click', function (e) {
+    var th = e.target.closest('thead th');
+    var table = th && th.closest('table.epi-card-table');
+    if (!table || !root.contains(table)) return;
+    var column = Array.prototype.indexOf.call(th.parentNode.children, th);
+    var down = th.getAttribute('aria-sort') === 'ascending';
+    table.querySelectorAll('thead th').forEach(function (h) { h.removeAttribute('aria-sort'); });
+    th.setAttribute('aria-sort', down ? 'descending' : 'ascending');
+    var body = table.tBodies[0];
+    Array.prototype.slice.call(body.rows).sort(function (a, b) {
+      return (down ? -1 : 1) * collator.compare(a.cells[column].textContent.trim(), b.cells[column].textContent.trim());
+    }).forEach(function (row) { body.appendChild(row); });
+  });
   fetch('/pathogen-card-view/' + encodeURIComponent(root.dataset.qid) + (version ? '?version=' + encodeURIComponent(version) : ''))
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
     // the route renders the server-side template, which escapes every value of the card
-    .then(function (html) { root.innerHTML = html; })
+    .then(function (html) {
+      root.innerHTML = html;
+      root.querySelectorAll('table.epi-card-table').forEach(function (t) { if (t.tHead) t.classList.add('epi-sortable'); });
+    })
     .catch(function () { status.textContent = failed; });
 })();
 </script>
