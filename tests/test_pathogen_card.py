@@ -325,7 +325,7 @@ def test_view_lists_the_subtypes_of_the_records_in_declared_order():
                        {"subtype": "a", "summary": {"mean": 3}}, {"subtype": "a", "summary": {"mean": 4}})
     view = pc.view(answer(card))
     assert view["subtype_options"] == [
-        {"id": "a", "label": "A", "count": 2}, {"id": "b", "label": "B", "count": 1}, {"id": "", "label": "No subtype", "count": 1}]
+        {"id": "a", "label": "A", "count": 2}, {"id": "b", "label": "B", "count": 1}, {"id": "", "label": "Not specified", "count": 1}]
     assert [r["subtype_id"] for r in view["records"]] == ["b", "", "a", "a"]
 
 
@@ -352,7 +352,7 @@ def test_body_offers_a_filter_only_when_there_is_something_to_choose():
 def test_records_without_a_subtype_can_be_chosen():
     card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
     html = render_body(pc.view(answer(card)))
-    assert '<option value="__none">No subtype (1)</option>' in html and 'data-subtype=""' in html
+    assert '<option value="__none">Not specified (1)</option>' in html and 'data-subtype=""' in html
 
 
 def test_the_filter_script_is_on_the_page_not_in_the_loaded_body():
@@ -387,3 +387,10 @@ def test_the_subtype_columns_are_marked_so_that_they_can_be_narrow():
     html = render_body(pc.view(answer(two)))
     assert html.count('<th class="epi-col-subtype">Subtype</th>') == 2
     assert html.count('<td class="epi-col-subtype">') == 2 + 2  # overview rows and evidence rows
+
+
+def test_records_without_a_subtype_say_not_specified_not_a_dash():
+    card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
+    html = render_body(pc.view(answer(card)))
+    assert html.count('<td class="epi-col-subtype">Not specified</td>') == 2  # overview and evidence
+    assert '<td class="epi-col-subtype">–</td>' not in html

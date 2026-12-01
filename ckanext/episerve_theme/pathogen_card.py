@@ -136,7 +136,7 @@ def _subtype_options(records: list, subtypes: dict) -> list[dict]:
     order = [k for k in subtypes if k in counts] + sorted(k for k in counts if k and k not in subtypes)
     options = [{"id": k, "label": subtypes.get(k, k), "count": counts[k]} for k in order]
     if "" in counts:
-        options.append({"id": "", "label": "No subtype", "count": counts[""]})
+        options.append({"id": "", "label": "Not specified", "count": counts[""]})
     return options
 
 
