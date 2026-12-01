@@ -202,3 +202,37 @@ def test_extras_have_readable_names_and_technical_ones_are_hidden():
     assert labels.label("modified", "pathogen-card") == "Last changed"
     assert labels.value("dataset_type", "pathogen-card") == "Pathogen card"
     assert {"card_checksum", "fdo_checksum", "pathogen_card_valid", "pathogen_card_validation"} <= pc.HIDDEN_EXTRAS
+
+
+# ── excluded records ──────────────────────────────────────────────────────────
+
+def parts(html):
+    """The evidence shown by default and the collapsed region with the excluded records."""
+    start = html.find('<details class="epi-excluded">')
+    if start < 0:
+        return html, ""
+    end = html.index("</table>", start)
+    end = html.index("</details>", end) + len("</details>")
+    return html[:start] + html[end:], html[start:end]
+
+
+def test_excluded_records_are_only_in_the_collapsed_region():
+    shown, collapsed = parts(render_body(pc.view(answer())))
+    assert "Invented case" in collapsed and "Invented case" not in shown
+    assert "10.0000/invented.2" in collapsed and "10.0000/invented.2" not in shown
+    assert "10.0000/invented.1" in shown and "10.0000/invented.1" not in collapsed
+    assert "<summary>Show excluded records (1)</summary>" in collapsed
+    assert "<details class=\"epi-excluded\" open" not in collapsed
+
+
+def test_there_is_no_region_without_excluded_records():
+    card = {**CARD, "records": CARD["records"][:2]}
+    html = render_body(pc.view(answer(card)))
+    assert "epi-excluded" not in html and "Show excluded" not in html
+
+
+def test_a_card_with_only_excluded_records_says_so():
+    card = {**CARD, "records": [CARD["records"][2]]}
+    shown, collapsed = parts(render_body(pc.view(answer(card, status="draft"))))
+    assert "No usable records." in shown and "<thead><tr><th>Parameter</th><th>Estimate</th>" not in shown
+    assert "Invented case" in collapsed

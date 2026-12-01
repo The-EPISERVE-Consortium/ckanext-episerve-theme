@@ -1,4 +1,22 @@
 {# The content of the Pathogen card tab. `view` is pathogen_card.view(...); every value may be empty. #}
+{% macro evidence_table(records) %}
+  <div class="epi-card-scroll"><table class="epi-card-table">
+    <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th>{{ _('Study') }}</th><th>{{ _('Source') }}</th><th>{{ _('Review') }}</th></tr></thead>
+    <tbody>
+    {% for r in records %}
+    <tr>
+      <td title="{{ r.id }}">{{ r.parameter }}{% if r.subtype %}<br><span class="epi-card-hint">{{ r.subtype }}</span>{% endif %}</td>
+      <td>{% for line in r.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
+      <td>{{ r.distribution or '–' }}{% if r.derivation %}<br><span class="epi-card-hint">{{ _(r.derivation) }}</span>{% endif %}</td>
+      <td>{% for line in r.context %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
+      <td>{% if r.source.url %}<a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.source.label }}</a>{% else %}{{ r.source.label }}{% endif %}{% if r.notes %}<details><summary>{{ _('Notes') }}</summary>{{ r.notes }}</details>{% endif %}</td>
+      <td>{% if r.excluded %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Excluded') }}</span><br><span class="epi-card-hint">{{ r.excluded }}</span>{% elif r.checked %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Checked') }}</span>{% else %}<span class="epi-card-badge">{{ _('Unchecked') }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+{% endmacro %}
+
 <div class="epi-card">
 
   <section class="epi-card-panel epi-card-status"><h3>{{ _('Status') }}</h3>
@@ -43,21 +61,20 @@
   </table></div></section>
 
   <section class="epi-card-panel"><h3>{{ _('Evidence') }}</h3>
-  <div class="epi-card-scroll"><table class="epi-card-table">
-    <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th>{{ _('Study') }}</th><th>{{ _('Source') }}</th><th>{{ _('Review') }}</th></tr></thead>
-    <tbody>
-    {% for r in view.records %}
-    <tr>
-      <td title="{{ r.id }}">{{ r.parameter }}{% if r.subtype %}<br><span class="epi-card-hint">{{ r.subtype }}</span>{% endif %}</td>
-      <td>{% for line in r.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
-      <td>{{ r.distribution or '–' }}{% if r.derivation %}<br><span class="epi-card-hint">{{ _(r.derivation) }}</span>{% endif %}</td>
-      <td>{% for line in r.context %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
-      <td>{% if r.source.url %}<a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.source.label }}</a>{% else %}{{ r.source.label }}{% endif %}{% if r.notes %}<details><summary>{{ _('Notes') }}</summary>{{ r.notes }}</details>{% endif %}</td>
-      <td>{% if r.excluded %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Excluded') }}</span><br><span class="epi-card-hint">{{ r.excluded }}</span>{% elif r.checked %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Checked') }}</span>{% else %}<span class="epi-card-badge">{{ _('Unchecked') }}</span>{% endif %}</td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
+  {# Records that must not be used are collapsed, so that they are not read as evidence. #}
+  {% set usable = view.records|rejectattr('excluded')|list %}
+  {% set excluded = view.records|selectattr('excluded')|list %}
+  {% if usable %}
+  {{ evidence_table(usable) }}
+  {% else %}
+  <p class="epi-license-p">{{ _('No usable records.') }}</p>
+  {% endif %}
+  {% if excluded %}
+  <details class="epi-excluded">
+    <summary>{{ _('Show excluded records') }} ({{ excluded|length }})</summary>
+  {{ evidence_table(excluded) }}
+  </details>
+  {% endif %}
   <p class="epi-card-hint">{{ _('Also available from the API:') }} <a href="{{ api_url }}" target="_blank" rel="noopener">{{ api_url }}</a></p>
   </section>
 

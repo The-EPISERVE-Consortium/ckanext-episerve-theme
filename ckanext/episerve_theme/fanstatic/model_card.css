@@ -140,3 +140,7 @@
 .epi-model-page .epi-card-panel:not(.epi-card-status) .epi-card-file { padding-top:.1rem; }
 .epi-model-page .epi-card-panel:not(.epi-card-status) .epi-card-file > .epi-license-p { padding:0 .75rem; }
 .epi-model-page .epi-model-rules { padding:.3rem .65rem; margin-top:.4rem; }
+
+/* Pathogen cards: the excluded records, collapsed below the evidence. */
+.epi-excluded { margin:.75rem 0; }
+.epi-excluded summary { cursor:pointer; color:#344c70; font-size:.85rem; font-weight:600; margin-bottom:.5rem; }
