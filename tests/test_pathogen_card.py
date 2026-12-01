@@ -308,9 +308,9 @@ def test_overview_rows_follow_the_subtype_filter():
     card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
     html = render_body(pc.view(answer(card)))
     overview = html[html.index("<h3>Parameters</h3>"):html.index("<h3>Evidence</h3>")]
-    assert "<th>Subtype</th>" in overview and overview.count('data-subtype="a"') == 1 and overview.count('data-subtype="b"') == 1
+    assert "<th class=\"epi-col-subtype\">Subtype</th>" in overview and overview.count('data-subtype="a"') == 1 and overview.count('data-subtype="b"') == 1
     one = render_body(pc.view(answer(values_card({"subtype": "a", "summary": {"mean": 1}}))))
-    assert "<th>Subtype</th>" not in one
+    assert "epi-col-subtype" not in one
 
 
 def test_body_shows_the_values_of_each_parameter():
@@ -376,10 +376,10 @@ def test_the_evidence_table_has_a_subtype_column_like_the_overview():
     two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
     html = render_body(pc.view(answer(two)))
     evidence = html[html.index("<h3>Evidence</h3>"):]
-    assert "<th>Parameter</th><th>Subtype</th><th>Estimate</th>" in evidence
-    assert '<td>A</td>' in evidence and '<br><span class="epi-card-hint">A</span>' not in evidence
+    assert "<th>Parameter</th><th class=\"epi-col-subtype\">Subtype</th><th>Estimate</th>" in evidence
+    assert '<td class="epi-col-subtype">A</td>' in evidence and '<br><span class="epi-card-hint">A</span>' not in evidence
     one = render_body(pc.view(answer(values_card({"subtype": "a", "summary": {"mean": 1}}))))
-    assert "<th>Subtype</th>" not in one[one.index("<h3>Evidence</h3>"):]
+    assert "epi-col-subtype" not in one[one.index("<h3>Evidence</h3>"):]
 
 
 def test_the_subtype_columns_are_marked_so_that_they_can_be_narrow():
