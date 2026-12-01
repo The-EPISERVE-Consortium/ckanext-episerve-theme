@@ -111,23 +111,20 @@ def _number(value):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def _values(found: list, subtypes: dict) -> list[str]:
-    """Per subtype and statistic, the lowest and highest value over the usable records of one parameter.
+def _values(found: list) -> list[str]:
+    """Per statistic, the lowest and highest value over the usable records of one parameter and subtype.
 
-    ``found`` holds (subtype, statistic, unit, number); nothing is pooled or weighted.
+    ``found`` holds (statistic, unit, number); nothing is pooled or weighted.
     """
     groups: dict = {}
-    for subtype, statistic, unit, number in found:
-        groups.setdefault((subtype, statistic, unit), []).append(number)
-    several = len({key[0] for key in groups}) > 1
+    for statistic, unit, number in found:
+        groups.setdefault((statistic, unit), []).append(number)
     lines = []
-    for (subtype, statistic, unit), numbers in sorted(groups.items(), key=lambda g: (g[0][0] != "", g[0][1] != "mean")):
+    for (statistic, unit), numbers in sorted(groups.items(), key=lambda g: g[0][0] != "mean"):
         low, high = min(numbers), max(numbers)
         suffix = {"days": " days", "%": "%"}.get(unit, "")
         text = f"{statistic} {_text(low)}" + (f"–{_text(high)}" if high != low else "") + suffix
-        if len(numbers) > 1:
-            text += f" ({len(numbers)} records)"
-        lines.append(f"{subtypes.get(subtype, subtype)}: {text}" if several and subtype else text)
+        lines.append(text + (f" ({len(numbers)} records)" if len(numbers) > 1 else ""))
     return lines
 
 
@@ -172,7 +169,10 @@ def view(answer) -> dict | None:
         key = _text(record.get("parameter"))
         excluded = _text(record.get("excluded_reason"))
         checked = record.get("review") == "checked"
-        row = overview.setdefault(key, {"parameter": _name(key), "records": 0, "checked": 0, "excluded": 0, "ranges": []})
+        subtype = _text(record.get("subtype"))
+        row = overview.setdefault((key, subtype), {
+            "parameter": _name(key), "subtype": subtypes.get(subtype, subtype), "subtype_id": subtype,
+            "records": 0, "checked": 0, "excluded": 0, "ranges": []})
         if excluded:
             row["excluded"] += 1
         else:
@@ -181,10 +181,8 @@ def view(answer) -> dict | None:
             summary = _dict(record.get("summary"))
             statistic = "mean" if _number(summary.get("mean")) is not None else "median"
             if _number(summary.get(statistic)) is not None:
-                found.setdefault(key, []).append((_text(record.get("subtype")), statistic,
-                                                  _text(record.get("unit")), summary[statistic]))
+                found.setdefault((key, subtype), []).append((statistic, _text(record.get("unit")), summary[statistic]))
         kind = _text(record.get("reproduction_type"))
-        subtype = _text(record.get("subtype"))
         distribution = _dict(record.get("distribution"))
         records.append({
             "id": _text(record.get("id")),
@@ -200,8 +198,15 @@ def view(answer) -> dict | None:
             "excluded": excluded,
             "notes": _text(record.get("notes")),
         })
-    for key, row in overview.items():
-        row["ranges"] = _values(found.get(key, []), subtypes)
+    options = _subtype_options(records, subtypes)
+    place = {o["id"]: n for n, o in enumerate(options)}
+    first = {}
+    for parameter, _subtype in overview:
+        first.setdefault(parameter, len(first))
+    rows = []
+    for key in sorted(overview, key=lambda k: (first[k[0]], place[k[1]])):
+        overview[key]["ranges"] = _values(found.get(key, []))
+        rows.append(overview[key])
     issues = _dicts(answer.get("issues"))
     return {
         "status": "published" if answer.get("status") == "published" else "draft",
@@ -210,8 +215,8 @@ def view(answer) -> dict | None:
         "card_version": _text(_dict(card.get("card")).get("card_version")),
         "notes": _text(card.get("notes")),
         "identity": _identity(card, subtypes),
-        "parameters": list(overview.values()),
-        "subtype_options": _subtype_options(records, subtypes),
+        "parameters": rows,
+        "subtype_options": options,
         "records": records,
         **{f"{severity}s": [{"path": _text(i.get("path")), "message": _text(i.get("message"))}
                             for i in issues if i.get("severity") == severity]

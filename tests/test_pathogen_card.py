@@ -59,11 +59,13 @@ def test_view_identity_and_status():
 
 
 def test_view_overview_counts_usable_and_checked_records():
-    overview = {row["parameter"]: row for row in pc.view(answer())["parameters"]}
-    assert overview["Incubation period"] == {
-        "parameter": "Incubation period", "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"]}
-    assert overview["Serial interval"] == {
-        "parameter": "Serial interval", "records": 0, "checked": 0, "excluded": 1, "ranges": []}
+    rows = {row["parameter"]: row for row in pc.view(answer())["parameters"]}
+    assert rows["Incubation period"] == {
+        "parameter": "Incubation period", "subtype": "Subtype A", "subtype_id": "a",
+        "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"]}
+    assert rows["Serial interval"] == {
+        "parameter": "Serial interval", "subtype": "", "subtype_id": "",
+        "records": 0, "checked": 0, "excluded": 1, "ranges": []}
 
 
 def test_view_records_are_readable():
@@ -252,6 +254,10 @@ def overview_values(card):
     return pc.view(answer(card))["parameters"][0]["ranges"]
 
 
+def overview_rows(card):
+    return [(r["parameter"], r["subtype_id"], r["records"], r["ranges"]) for r in pc.view(answer(card))["parameters"]]
+
+
 def test_values_show_the_range_of_the_means_of_usable_records():
     card = values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}, {"summary": {"mean": 1.6}})
     assert overview_values(card) == ["mean 1.4–1.9 days (3 records)"]
@@ -266,9 +272,19 @@ def test_means_and_medians_are_not_mixed():
     assert overview_values(card) == ["mean 1.9 days", "median 1.5–2.5 days (2 records)"]
 
 
-def test_subtypes_are_listed_separately():
-    card = values_card({"subtype": "a", "summary": {"mean": 1.9}}, {"subtype": "b", "summary": {"mean": 3}})
-    assert overview_values(card) == ["A: mean 1.9 days", "B: mean 3 days"]
+def test_each_subtype_has_its_own_row_in_declared_order():
+    card = values_card({"subtype": "b", "summary": {"mean": 3}}, {"subtype": "a", "summary": {"mean": 1.9}},
+                       {"subtype": "a", "summary": {"mean": 1.4}}, {"parameter": "generation_time", "summary": {"mean": 2}})
+    assert overview_rows(card) == [
+        ("Incubation period", "a", 2, ["mean 1.4–1.9 days (2 records)"]),
+        ("Incubation period", "b", 1, ["mean 3 days"]),
+        ("Generation time", "", 1, ["mean 2 days"])]
+
+
+def test_a_subtype_with_only_excluded_records_still_has_a_row():
+    card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "excluded_reason": "x"})
+    assert overview_rows(card) == [("Incubation period", "a", 1, ["mean 1 days"]),
+                                   ("Incubation period", "b", 0, [])]
 
 
 def test_excluded_and_value_less_records_are_left_out():
@@ -286,6 +302,15 @@ def test_percent_and_dimensionless_units():
 def test_malformed_values_do_not_break_the_overview():
     card = values_card({"summary": {"mean": "x"}}, {"summary": {"mean": True}}, {"summary": "x"})
     assert overview_values(card) == []
+
+
+def test_overview_rows_follow_the_subtype_filter():
+    card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
+    html = render_body(pc.view(answer(card)))
+    overview = html[html.index("<h3>Parameters</h3>"):html.index("<h3>Evidence</h3>")]
+    assert "<th>Subtype</th>" in overview and overview.count('data-subtype="a"') == 1 and overview.count('data-subtype="b"') == 1
+    one = render_body(pc.view(answer(values_card({"subtype": "a", "summary": {"mean": 1}}))))
+    assert "<th>Subtype</th>" not in one
 
 
 def test_body_shows_the_values_of_each_parameter():
@@ -319,7 +344,7 @@ def test_body_offers_a_filter_only_when_there_is_something_to_choose():
     html = render_body(pc.view(answer(two)))
     assert 'class="epi-subtype-filter"' in html and '<option value="">All subtypes</option>' in html
     assert '<option value="a">A (1)</option>' in html and '<option value="__none">' not in html
-    assert html.count('data-subtype="a"') == 1 and html.count('data-subtype="b"') == 1
+    assert html.count('data-subtype="a"') == 2 and html.count('data-subtype="b"') == 2  # overview and evidence
     one = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "a", "summary": {"mean": 2}})
     assert "epi-subtype-filter" not in render_body(pc.view(answer(one)))
 
