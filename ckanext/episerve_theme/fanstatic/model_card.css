@@ -144,3 +144,5 @@
 /* Pathogen cards: the excluded records, collapsed below the evidence. */
 .epi-excluded { margin:.75rem 0; }
 .epi-excluded summary { cursor:pointer; color:#344c70; font-size:.85rem; font-weight:600; margin-bottom:.5rem; }
+.epi-subtype-bar { margin:.25rem 0 .75rem; font-size:.85rem; }
+.epi-subtype-bar select { margin-left:.5rem; }

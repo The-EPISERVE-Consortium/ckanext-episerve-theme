@@ -10,6 +10,14 @@ Pathogen card tab: loaded from /pathogen-card-view/<QID> (plugin.py, pathogen_ca
   var status = root.querySelector('.epi-pathogen-card-status');
   var version = root.dataset.version;
   var failed = {{ _('The pathogen card is not available right now. Please reload the page to try again.')|tojson }};
+  // the subtype selector of the loaded card: hide the evidence rows of the other subtypes
+  root.addEventListener('change', function (e) {
+    if (!e.target.classList.contains('epi-subtype-filter')) return;
+    var wanted = e.target.value;
+    root.querySelectorAll('tr[data-subtype]').forEach(function (row) {
+      row.hidden = wanted !== '' && row.dataset.subtype !== (wanted === '__none' ? '' : wanted);
+    });
+  });
   fetch('/pathogen-card-view/' + encodeURIComponent(root.dataset.qid) + (version ? '?version=' + encodeURIComponent(version) : ''))
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
     // the route renders the server-side template, which escapes every value of the card

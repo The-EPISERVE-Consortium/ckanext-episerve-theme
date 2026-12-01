@@ -291,3 +291,45 @@ def test_malformed_values_do_not_break_the_overview():
 def test_body_shows_the_values_of_each_parameter():
     html = render_body(pc.view(answer(values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}))))
     assert "mean 1.4–1.9 days (2 records)" in html and "<th>Values</th>" in html
+
+
+# ── subtype filter ────────────────────────────────────────────────────────────
+
+def test_view_lists_the_subtypes_of_the_records_in_declared_order():
+    card = values_card({"subtype": "b", "summary": {"mean": 1}}, {"summary": {"mean": 2}},
+                       {"subtype": "a", "summary": {"mean": 3}}, {"subtype": "a", "summary": {"mean": 4}})
+    view = pc.view(answer(card))
+    assert view["subtype_options"] == [
+        {"id": "a", "label": "A", "count": 2}, {"id": "b", "label": "B", "count": 1}, {"id": "", "label": "No subtype", "count": 1}]
+    assert [r["subtype_id"] for r in view["records"]] == ["b", "", "a", "a"]
+
+
+def test_the_options_count_excluded_records_too_and_skip_empty_subtypes():
+    card = values_card({"subtype": "a", "summary": {"mean": 1}, "excluded_reason": "x"})
+    assert pc.view(answer(card))["subtype_options"] == [{"id": "a", "label": "A", "count": 1}]
+
+
+def test_undeclared_subtypes_are_still_offered():
+    card = values_card({"subtype": "zz", "summary": {"mean": 1}}, {"subtype": "a", "summary": {"mean": 2}})
+    assert [o["id"] for o in pc.view(answer(card))["subtype_options"]] == ["a", "zz"]
+
+
+def test_body_offers_a_filter_only_when_there_is_something_to_choose():
+    two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
+    html = render_body(pc.view(answer(two)))
+    assert 'class="epi-subtype-filter"' in html and '<option value="">All subtypes</option>' in html
+    assert '<option value="a">A (1)</option>' in html and '<option value="__none">' not in html
+    assert html.count('data-subtype="a"') == 1 and html.count('data-subtype="b"') == 1
+    one = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "a", "summary": {"mean": 2}})
+    assert "epi-subtype-filter" not in render_body(pc.view(answer(one)))
+
+
+def test_records_without_a_subtype_can_be_chosen():
+    card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
+    html = render_body(pc.view(answer(card)))
+    assert '<option value="__none">No subtype (1)</option>' in html and 'data-subtype=""' in html
+
+
+def test_the_filter_script_is_on_the_page_not_in_the_loaded_body():
+    html = render_page(package=package(), card_qid=QID)
+    assert "epi-subtype-filter" in html and "<script>" not in render_body(pc.view(answer()))

@@ -131,6 +131,18 @@ def _values(found: list, subtypes: dict) -> list[str]:
     return lines
 
 
+def _subtype_options(records: list, subtypes: dict) -> list[dict]:
+    """The subtypes that records belong to (declared ones first, in their order), with record counts."""
+    counts: dict = {}
+    for record in records:
+        counts[record["subtype_id"]] = counts.get(record["subtype_id"], 0) + 1
+    order = [k for k in subtypes if k in counts] + sorted(k for k in counts if k and k not in subtypes)
+    options = [{"id": k, "label": subtypes.get(k, k), "count": counts[k]} for k in order]
+    if "" in counts:
+        options.append({"id": "", "label": "No subtype", "count": counts[""]})
+    return options
+
+
 def _identity(card: dict, subtypes: dict) -> list[tuple]:
     pathogen = _dict(card.get("pathogen"))
     identifiers = _dict(pathogen.get("identifiers"))
@@ -178,6 +190,7 @@ def view(answer) -> dict | None:
             "id": _text(record.get("id")),
             "parameter": _name(key) + (f" ({kind})" if kind else ""),
             "subtype": subtypes.get(subtype, subtype),
+            "subtype_id": subtype,
             "estimate": _estimate(record),
             "distribution": _distribution(distribution),
             "derivation": _text(distribution.get("derivation")),
@@ -198,6 +211,7 @@ def view(answer) -> dict | None:
         "notes": _text(card.get("notes")),
         "identity": _identity(card, subtypes),
         "parameters": list(overview.values()),
+        "subtype_options": _subtype_options(records, subtypes),
         "records": records,
         **{f"{severity}s": [{"path": _text(i.get("path")), "message": _text(i.get("message"))}
                             for i in issues if i.get("severity") == severity]

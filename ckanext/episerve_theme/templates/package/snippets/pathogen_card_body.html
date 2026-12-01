@@ -4,7 +4,7 @@
     <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th>{{ _('Study') }}</th><th>{{ _('Source') }}</th><th>{{ _('Review') }}</th></tr></thead>
     <tbody>
     {% for r in records %}
-    <tr>
+    <tr data-subtype="{{ r.subtype_id }}">
       <td title="{{ r.id }}">{{ r.parameter }}{% if r.subtype %}<br><span class="epi-card-hint">{{ r.subtype }}</span>{% endif %}</td>
       <td>{% for line in r.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
       <td>{{ r.distribution or '–' }}{% if r.derivation %}<br><span class="epi-card-hint">{{ _(r.derivation) }}</span>{% endif %}</td>
@@ -61,6 +61,15 @@
   </table></div></section>
 
   <section class="epi-card-panel"><h3>{{ _('Evidence') }}</h3>
+  {# The loader on the page filters the rows by subtype (a script in this fragment would not run). #}
+  {% if view.subtype_options|length > 1 %}
+  <p class="epi-subtype-bar"><label>{{ _('Show subtype') }}
+    <select class="epi-subtype-filter">
+      <option value="">{{ _('All subtypes') }}</option>
+      {% for o in view.subtype_options %}<option value="{{ o.id or '__none' }}">{{ _(o.label) }} ({{ o.count }})</option>
+      {% endfor %}
+    </select></label></p>
+  {% endif %}
   {# Records that must not be used are collapsed, so that they are not read as evidence. #}
   {% set usable = view.records|rejectattr('excluded')|list %}
   {% set excluded = view.records|selectattr('excluded')|list %}
