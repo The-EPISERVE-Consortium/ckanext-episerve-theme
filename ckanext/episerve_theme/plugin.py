@@ -266,6 +266,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_model_card": model_card.model_card,
             "episerve_is_card_extra": lambda key: key in model_card.CARD_EXTRAS | pathogen_card.HIDDEN_EXTRAS,
             "episerve_pathogen_card_qid": pathogen_card.qid_for,
+            "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
             "episerve_lineage_qid": lineage.qid_for,
             "episerve_with_created": dates.with_created,
             "episerve_run_header": episerve_run_header,

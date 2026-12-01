@@ -1,0 +1,52 @@
+{# Examples for the "API Access" tab of a pathogen card. `ex` is pathogen_card.api_examples(...). #}
+{% set card = ex.api ~ '/pathogen-cards/' ~ ex.qid %}
+<p class="epi-api-intro">{{ _("The estimates of a card can be read from the API server, without a login. An excluded record is left out unless you ask for it.") }}</p>
+
+<div class="epi-code-block">
+  <div class="epi-code-label">{{ _('Pathogen card') }} &ndash; curl</div>
+  <pre class="epi-code-pre"><code># the card with its validation result
+curl "{{ card }}"
+
+# all estimates (excluded records left out)
+curl "{{ card }}/evidence"
+{% if ex.subtype %}
+# the estimates of one subtype; subtype=none selects records without one
+curl "{{ card }}/evidence?subtype={{ ex.subtype }}"
+curl "{{ card }}/evidence?subtype=none"
+{% endif %}{% if ex.parameter %}
+# the estimates of one parameter{% if ex.subtype %} (of one subtype){% endif %}
+curl "{{ card }}/evidence?parameter={{ ex.parameter }}{% if ex.subtype %}&subtype={{ ex.subtype }}{% endif %}"
+{% endif %}
+# including the excluded records
+curl "{{ card }}/evidence?include_excluded=true"
+
+# the card as it was at an earlier lakeFS commit
+curl "{{ card }}?version=&lt;commit&gt;"
+
+# the cards of the catalog{% if ex.draft %} (this card is a draft, so ask for all statuses){% endif %}
+curl "{{ ex.api }}/pathogen-cards{{ '?status=all' if ex.draft }}"</code></pre>
+</div>
+
+<div class="epi-code-block">
+  <div class="epi-code-label">{{ _('Pathogen card') }} &ndash; Python</div>
+  <pre class="epi-code-pre"><code>import requests
+
+card = "{{ card }}"
+params = {% raw %}{{% endraw %}{% if ex.parameter %}"parameter": "{{ ex.parameter }}"{% endif %}{% if ex.parameter and ex.subtype %}, {% endif %}{% if ex.subtype %}"subtype": "{{ ex.subtype }}"{% endif %}{% raw %}}{% endraw %}
+
+answer = requests.get(card + "/evidence", params=params).json()
+for record in answer["records"]:
+    print(record["id"], record["parameter"], record["subtype"], record["summary"])</code></pre>
+</div>
+
+<div class="epi-code-block">
+  <div class="epi-code-label">{{ _('Pathogen card') }} &ndash; EPISERVE client</div>
+  <pre class="epi-code-pre"><code>episerve pathogen-card show {{ ex.qid }}
+episerve pathogen-card evidence {{ ex.qid }}{% if ex.subtype %} --subtype {{ ex.subtype }}{% endif %}{% if ex.parameter %} --parameter {{ ex.parameter }}{% endif %}
+episerve pathogen-card evidence {{ ex.qid }} --subtype none --include-excluded
+
+# in Python
+from episerve_client import EpiserveApiClient
+client = EpiserveApiClient("{{ ex.api }}")
+client.get_pathogen_evidence("{{ ex.qid }}"{% if ex.parameter %}, parameter="{{ ex.parameter }}"{% endif %}{% if ex.subtype %}, subtype="{{ ex.subtype }}"{% endif %})</code></pre>
+</div>

@@ -159,6 +159,8 @@
       <div class="epi-pane" id="tab-api" style="display:none">
         <p class="epi-api-intro">{{ _('You can access all data via a web API using e.g. Python or curl.') }}</p>
         <p class="epi-api-intro">{{ _("The examples below show how to read the dataset's metadata with Python and how to access the data with Python or curl.") }}</p>
+        {% set card_examples = h.episerve_pathogen_card_examples(pkg) if card_qid else none %}
+        {% if card_examples %}{% snippet "package/snippets/pathogen_card_api.html", ex=card_examples %}{% endif %}
 
         <div class="epi-code-block">
           <div class="epi-code-label">Python</div>

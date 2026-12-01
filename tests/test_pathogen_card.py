@@ -394,3 +394,50 @@ def test_records_without_a_subtype_say_not_specified_not_a_dash():
     html = render_body(pc.view(answer(card)))
     assert html.count('<td class="epi-col-subtype">Not specified</td>') == 2  # overview and evidence
     assert '<td class="epi-col-subtype">–</td>' not in html
+
+
+# ── API access examples ───────────────────────────────────────────────────────
+
+API = "https://api.example"
+
+
+def test_api_examples_use_values_of_the_card():
+    pkg = package(subtypes="h1n1pdm09,a-unspecified", parameters="generation_time,incubation_period", card_status="draft")
+    assert pc.api_examples(pkg, API + "/") == {
+        "qid": QID, "api": API, "subtype": "h1n1pdm09", "parameter": "generation_time", "draft": True}
+
+
+def test_api_examples_without_extras_still_work():
+    assert pc.api_examples(package(), API) == {"qid": QID, "api": API, "subtype": None, "parameter": None, "draft": False}
+    assert pc.api_examples({"name": "q1", "extras": None}, API) is None
+
+
+def test_api_examples_ignore_blank_entries():
+    pkg = package(subtypes=" , h3n2", parameters=",")
+    assert pc.api_examples(pkg, API)["subtype"] == "h3n2" and pc.api_examples(pkg, API)["parameter"] is None
+
+
+def api_tab(html):
+    start = html.index('id="tab-api"')
+    return html[start:html.index('id="tab-license"')]
+
+
+def test_the_api_tab_of_a_card_has_examples_for_cards():
+    html = render_page(package=package(subtypes="h1n1pdm09,h3n2", parameters="incubation_period", card_status="draft"), card_qid=QID)
+    tab = api_tab(html)
+    assert f"{API}/pathogen-cards/{QID}" in tab
+    assert f"{API}/pathogen-cards/{QID}/evidence?subtype=h1n1pdm09" in tab
+    assert "parameter=incubation_period" in tab and "include_excluded=true" in tab
+    assert f"{API}/pathogen-cards?status=all" in tab  # a draft is not in the default list
+    assert "subtype=none" in tab and "version=" in tab
+    assert "episerve pathogen-card evidence " + QID + " --subtype h1n1pdm09" in tab
+    assert "get_pathogen_evidence" in tab
+
+
+def test_the_api_tab_of_a_published_card_lists_the_default_cards():
+    tab = api_tab(render_page(package=package(subtypes="a", parameters="b", card_status="published"), card_qid=QID))
+    assert f"{API}/pathogen-cards?status=all" not in tab and f"{API}/pathogen-cards\"" in tab
+
+
+def test_other_pages_have_no_card_examples_in_the_api_tab():
+    assert "pathogen-cards" not in api_tab(render_page())

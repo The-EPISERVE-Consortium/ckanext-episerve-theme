@@ -158,6 +158,24 @@ def _identity(card: dict, subtypes: dict) -> list[tuple]:
     return [row for row in rows if row[1]]
 
 
+def api_examples(pkg: dict, api_url: str) -> dict | None:
+    """What the "API Access" tab needs for its pathogen card examples; None for any other entry.
+
+    The first subtype and parameter of the card make the examples concrete.
+    """
+    qid = qid_for(pkg)
+    if not qid:
+        return None
+    extras = {e.get("key"): e.get("value") for e in pkg.get("extras") or [] if isinstance(e, dict)}
+
+    def first(key):
+        values = [v.strip() for v in str(extras.get(key) or "").split(",") if v.strip()]
+        return values[0] if values else None
+
+    return {"qid": qid, "api": api_url.rstrip("/"), "subtype": first("subtypes"), "parameter": first("parameters"),
+            "draft": extras.get("card_status") == "draft"}
+
+
 def view(answer) -> dict | None:
     """What the tab shows, from the API's answer; None when the answer holds no card."""
     if not isinstance(answer, dict) or not isinstance(answer.get("card"), dict) or "status" not in answer:

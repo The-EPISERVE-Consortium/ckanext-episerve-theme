@@ -9,6 +9,8 @@ from jinja2.ext import Extension
 from markupsafe import Markup
 import pytest
 
+from ckanext.episerve_theme import pathogen_card
+
 TEMPLATES = Path(__file__).parents[1] / 'ckanext/episerve_theme/templates'
 
 
@@ -50,7 +52,8 @@ class Snippets(Extension):
         """
         if tag == 'asset':
             return Markup('<script src="/static/forecast_preview.js"></script>')
-        if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/pathogen_card.html'):
+        if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/pathogen_card.html',
+                            'package/snippets/pathogen_card_api.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
@@ -85,6 +88,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
         check_access=lambda *args: False, dataset_display_name=lambda pkg: 'Model run fixture',
         episerve_with_created=lambda pkg: pkg, episerve_pathogen_card_qid=lambda pkg: card_qid,
+        episerve_pathogen_card_examples=lambda pkg: pathogen_card.api_examples(pkg, 'https://api.example'),
     )
     return env.get_template('package/read.html').render(pkg=pkg, h=helpers, _=lambda text: text,
                                                         current_user=SimpleNamespace(is_authenticated=authenticated))
