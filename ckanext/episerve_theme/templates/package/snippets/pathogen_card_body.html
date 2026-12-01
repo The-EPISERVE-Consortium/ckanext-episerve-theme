@@ -52,10 +52,10 @@
 
   <section class="epi-card-panel"><h3>{{ _('Parameters') }}</h3>
   <div class="epi-card-scroll"><table class="epi-card-table">
-    <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Usable records') }}</th><th>{{ _('Checked') }}</th><th>{{ _('Excluded') }}</th></tr></thead>
+    <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Usable records') }}</th><th>{{ _('Checked') }}</th><th>{{ _('Excluded') }}</th><th>{{ _('Values') }}</th></tr></thead>
     <tbody>
     {% for p in view.parameters %}
-    <tr><td>{{ p.parameter }}</td><td>{{ p.records }}</td><td>{{ p.checked }}</td><td>{{ p.excluded }}</td></tr>
+    <tr><td>{{ p.parameter }}</td><td>{{ p.records }}</td><td>{{ p.checked }}</td><td>{{ p.excluded }}</td><td>{% for line in p.ranges %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td></tr>
     {% endfor %}
     </tbody>
   </table></div></section>

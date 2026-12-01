@@ -107,6 +107,30 @@ def _source(source: dict) -> dict:
     return {"label": label, "url": link}
 
 
+def _number(value):
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _values(found: list, subtypes: dict) -> list[str]:
+    """Per subtype and statistic, the lowest and highest value over the usable records of one parameter.
+
+    ``found`` holds (subtype, statistic, unit, number); nothing is pooled or weighted.
+    """
+    groups: dict = {}
+    for subtype, statistic, unit, number in found:
+        groups.setdefault((subtype, statistic, unit), []).append(number)
+    several = len({key[0] for key in groups}) > 1
+    lines = []
+    for (subtype, statistic, unit), numbers in sorted(groups.items(), key=lambda g: (g[0][0] != "", g[0][1] != "mean")):
+        low, high = min(numbers), max(numbers)
+        suffix = {"days": " days", "%": "%"}.get(unit, "")
+        text = f"{statistic} {_text(low)}" + (f"–{_text(high)}" if high != low else "") + suffix
+        if len(numbers) > 1:
+            text += f" ({len(numbers)} records)"
+        lines.append(f"{subtypes.get(subtype, subtype)}: {text}" if several and subtype else text)
+    return lines
+
+
 def _identity(card: dict, subtypes: dict) -> list[tuple]:
     pathogen = _dict(card.get("pathogen"))
     identifiers = _dict(pathogen.get("identifiers"))
@@ -131,17 +155,22 @@ def view(answer) -> dict | None:
         return None
     card = answer["card"]
     subtypes = {_text(s.get("id")): _text(s.get("name")) or _text(s.get("id")) for s in _dicts(card.get("subtypes"))}
-    records, overview = [], {}
+    records, overview, found = [], {}, {}
     for record in _dicts(card.get("records")):
         key = _text(record.get("parameter"))
         excluded = _text(record.get("excluded_reason"))
         checked = record.get("review") == "checked"
-        row = overview.setdefault(key, {"parameter": _name(key), "records": 0, "checked": 0, "excluded": 0})
+        row = overview.setdefault(key, {"parameter": _name(key), "records": 0, "checked": 0, "excluded": 0, "ranges": []})
         if excluded:
             row["excluded"] += 1
         else:
             row["records"] += 1
             row["checked"] += checked
+            summary = _dict(record.get("summary"))
+            statistic = "mean" if _number(summary.get("mean")) is not None else "median"
+            if _number(summary.get(statistic)) is not None:
+                found.setdefault(key, []).append((_text(record.get("subtype")), statistic,
+                                                  _text(record.get("unit")), summary[statistic]))
         kind = _text(record.get("reproduction_type"))
         subtype = _text(record.get("subtype"))
         distribution = _dict(record.get("distribution"))
@@ -158,6 +187,8 @@ def view(answer) -> dict | None:
             "excluded": excluded,
             "notes": _text(record.get("notes")),
         })
+    for key, row in overview.items():
+        row["ranges"] = _values(found.get(key, []), subtypes)
     issues = _dicts(answer.get("issues"))
     return {
         "status": "published" if answer.get("status") == "published" else "draft",

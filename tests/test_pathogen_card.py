@@ -60,8 +60,10 @@ def test_view_identity_and_status():
 
 def test_view_overview_counts_usable_and_checked_records():
     overview = {row["parameter"]: row for row in pc.view(answer())["parameters"]}
-    assert overview["Incubation period"] == {"parameter": "Incubation period", "records": 1, "checked": 1, "excluded": 0}
-    assert overview["Serial interval"] == {"parameter": "Serial interval", "records": 0, "checked": 0, "excluded": 1}
+    assert overview["Incubation period"] == {
+        "parameter": "Incubation period", "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"]}
+    assert overview["Serial interval"] == {
+        "parameter": "Serial interval", "records": 0, "checked": 0, "excluded": 1, "ranges": []}
 
 
 def test_view_records_are_readable():
@@ -236,3 +238,56 @@ def test_a_card_with_only_excluded_records_says_so():
     shown, collapsed = parts(render_body(pc.view(answer(card, status="draft"))))
     assert "No usable records." in shown and "<thead><tr><th>Parameter</th><th>Estimate</th>" not in shown
     assert "Invented case" in collapsed
+
+
+# ── values per parameter ──────────────────────────────────────────────────────
+
+def values_card(*records, subtypes=("a", "b")):
+    base = {"parameter": "incubation_period", "unit": "days", "review": "checked"}
+    return {**CARD, "subtypes": [{"id": s, "name": s.upper()} for s in subtypes],
+            "records": [{**base, "id": f"ev-{i}", **r} for i, r in enumerate(records)]}
+
+
+def overview_values(card):
+    return pc.view(answer(card))["parameters"][0]["ranges"]
+
+
+def test_values_show_the_range_of_the_means_of_usable_records():
+    card = values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}, {"summary": {"mean": 1.6}})
+    assert overview_values(card) == ["mean 1.4–1.9 days (3 records)"]
+
+
+def test_a_single_record_gives_a_single_value():
+    assert overview_values(values_card({"summary": {"mean": 1.9}})) == ["mean 1.9 days"]
+
+
+def test_means_and_medians_are_not_mixed():
+    card = values_card({"summary": {"mean": 1.9}}, {"summary": {"median": 1.5}}, {"summary": {"median": 2.5}})
+    assert overview_values(card) == ["mean 1.9 days", "median 1.5–2.5 days (2 records)"]
+
+
+def test_subtypes_are_listed_separately():
+    card = values_card({"subtype": "a", "summary": {"mean": 1.9}}, {"subtype": "b", "summary": {"mean": 3}})
+    assert overview_values(card) == ["A: mean 1.9 days", "B: mean 3 days"]
+
+
+def test_excluded_and_value_less_records_are_left_out():
+    card = values_card({"summary": {"mean": 9}, "excluded_reason": "x"}, {"distribution": {"family": "gamma"}},
+                       {"summary": {"mean": 2}})
+    assert overview_values(card) == ["mean 2 days"]
+
+
+def test_percent_and_dimensionless_units():
+    card = values_card({"parameter": "case_fatality_risk", "unit": "%", "summary": {"mean": 1.5}},
+                       {"parameter": "case_fatality_risk", "unit": "%", "summary": {"mean": 2.5}})
+    assert overview_values(card) == ["mean 1.5–2.5% (2 records)"]
+
+
+def test_malformed_values_do_not_break_the_overview():
+    card = values_card({"summary": {"mean": "x"}}, {"summary": {"mean": True}}, {"summary": "x"})
+    assert overview_values(card) == []
+
+
+def test_body_shows_the_values_of_each_parameter():
+    html = render_body(pc.view(answer(values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}))))
+    assert "mean 1.4–1.9 days (2 records)" in html and "<th>Values</th>" in html
