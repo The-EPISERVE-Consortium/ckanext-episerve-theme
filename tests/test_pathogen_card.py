@@ -1,0 +1,204 @@
+"""The "Pathogen card" tab: the view of a card, its route and its templates."""
+
+import json
+from importlib import resources
+from io import BytesIO
+from types import SimpleNamespace
+import urllib.error
+
+import jinja2
+import pytest
+
+from ckanext.episerve_theme import labels, lineage, pathogen_card as pc
+from test_forecast_proxy import proxy  # noqa: F401  (fixture: the plugin with CKAN and Flask stubs)
+from test_forecast_template import TEMPLATES, render_page
+
+QID = "Q1796144224645"
+COMMIT = "a" * 64
+CARD = json.loads(resources.files("episerve_specs.specs.pathogen_card").joinpath(
+    "examples/invented-pathogen.json").read_text(encoding="utf-8"))
+
+
+def answer(card=CARD, **changes):
+    """What GET /pathogen-cards/{qid} of the API returns."""
+    return {"qid": QID, "status": "published", "version": COMMIT, "card": card, "valid": True, "issues": [], **changes}
+
+
+def package(**extra):
+    extras = {"dataset_type": "pathogen-card", "qid": QID, **extra}
+    return {"id": "id", "name": QID.lower(), "type": "dataset", "state": "active", "notes": "", "resources": [],
+            "groups": [{"name": "type-pathogen-card"}], "extras": [{"key": k, "value": v} for k, v in extras.items()]}
+
+
+# ── which entries ─────────────────────────────────────────────────────────────
+
+def test_pathogen_card_entries_are_recognised():
+    assert pc.qid_for(package()) == QID
+    assert pc.qid_for({**package(), "extras": []}) == QID                      # by its group
+    assert pc.qid_for({**package(), "groups": []}) == QID                      # by its entry type
+    assert pc.qid_for({"name": "q1", "groups": [{"name": "type-model"}], "extras": []}) is None
+    assert pc.qid_for({**package(), "name": "not-a-qid"}) is None
+
+
+def test_cards_have_no_lineage_tab():
+    assert lineage.qid_for(package()) is None
+
+
+# ── view ──────────────────────────────────────────────────────────────────────
+
+def test_view_identity_and_status():
+    view = pc.view(answer())
+    assert view["status"] == "published" and view["version"] == COMMIT and view["card_version"] == "0.1.0"
+    assert view["valid"] is True
+    identity = dict((label, value) for label, value, url in view["identity"])
+    assert identity["Species"] == "Examplevirus fictus (invented)"
+    assert identity["Diseases"] == "Example fever (invented)"
+    assert identity["Subtypes"] == "Subtype A"
+    taxon = next(row for row in view["identity"] if row[0] == "NCBI Taxonomy ID")
+    assert taxon[2] == "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=0"
+
+
+def test_view_overview_counts_usable_and_checked_records():
+    overview = {row["parameter"]: row for row in pc.view(answer())["parameters"]}
+    assert overview["Incubation period"] == {"parameter": "Incubation period", "records": 1, "checked": 1, "excluded": 0}
+    assert overview["Serial interval"] == {"parameter": "Serial interval", "records": 0, "checked": 0, "excluded": 1}
+
+
+def test_view_records_are_readable():
+    first, second, third = pc.view(answer())["records"]
+    assert first["parameter"] == "Incubation period" and first["subtype"] == "Subtype A"
+    assert first["estimate"] == ["median 2.7 days (95% CI 2.0–3.5)", "quantiles: 5% 0.9, 95% 5.1"]
+    assert first["distribution"] == "Weibull (shape 2.36, scale 3.18)" and first["derivation"] == "reported"
+    assert first["context"] == ["Example region", "2020-01-01 to 2020-03-31", "n = 100"]
+    assert first["source"] == {"label": "Invented study (2020)", "url": "https://doi.org/10.0000/invented.1"}
+    assert first["checked"] is True and first["excluded"] == ""
+    assert second["parameter"] == "Reproduction number (basic)"
+    assert second["estimate"] == ["mean 1.8 (95% CrI 1.5–2.2)"]
+    assert second["source"] == {"label": "https://example.org/invented-report", "url": "https://example.org/invented-report"}
+    assert third["checked"] is False and third["excluded"].startswith("Invented case")
+
+
+@pytest.mark.parametrize("source,url", [
+    ({"url": "javascript:alert(1)"}, None), ({"doi": "10.1/a b?<x>"}, "https://doi.org/10.1/a%20b%3F%3Cx%3E"),
+])
+def test_source_links_are_safe(source, url):
+    card = {**CARD, "records": [{**CARD["records"][0], "source": source}]}
+    assert pc.view(answer(card))["records"][0]["source"]["url"] == url
+
+
+@pytest.mark.parametrize("card", [
+    {}, {"records": None, "pathogen": [], "card": 1}, {"records": [1, {}, {"parameter": ["x"], "summary": [], "source": 3,
+     "distribution": {"family": [], "parameters": 2}, "context": "x", "subtype": {}}], "subtypes": [1], "diseases": "x"},
+    {"records": [{"summary": {"quantiles": [1], "uncertainty": [1, {"limits": 2}], "range": 4},
+                  "distribution": {"family": "lnorm", "parameters": {"meanlog": "a"}}}]},
+])
+def test_a_malformed_card_is_still_shown(card):
+    view = pc.view(answer(card, valid=False, issues=[1, {"severity": "error", "path": "p", "message": "m"}]))
+    assert view["errors"] == [{"path": "p", "message": "m"}]
+    render_body(view)
+
+
+@pytest.mark.parametrize("body", [None, [], {"card": 1}, {}])
+def test_an_unusable_answer_gives_no_view(body):
+    assert pc.view(body) is None
+
+
+# ── templates ─────────────────────────────────────────────────────────────────
+
+def render_body(view):
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(TEMPLATES), autoescape=True)
+    return env.get_template("package/snippets/pathogen_card_body.html").render(
+        view=view, api_url="https://api.example/pathogen-cards/" + QID, _=lambda text: text)
+
+
+def test_body_shows_records_status_and_links():
+    html = render_body(pc.view(answer()))
+    assert "Published" in html and "Draft" not in html
+    assert 'href="https://doi.org/10.0000/invented.1"' in html
+    assert "Excluded" in html and "Invented case" in html and "https://api.example/pathogen-cards/" + QID in html
+
+
+def test_a_draft_is_clearly_labelled_and_text_is_escaped():
+    card = json.loads(json.dumps(CARD))
+    card["records"][0]["source"]["title"] = "<script>alert(1)</script>"
+    html = render_body(pc.view(answer(card, status="draft")))
+    assert "Draft" in html and "not been reviewed" in html
+    assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
+
+
+def test_the_page_opens_the_card_tab():
+    html = render_page(package=package(), card_qid=QID)
+    assert 'id="tab-pathogen-card"' in html and "Pathogen card" in html
+    assert "epi-ds-tab active\" type=\"button\" onclick=\"epiTab(this,'tab-pathogen-card')" in html
+    assert '<div class="epi-pane" id="tab-resources" style="display:none">' in html
+    assert "epi-model-page" in html
+
+
+def test_other_pages_have_no_card_tab():
+    assert "tab-pathogen-card" not in render_page("raw-data")
+
+
+def test_restricted_cards_are_hidden_from_anonymous_visitors():
+    html = render_page(package=package(access="restricted"), card_qid=QID)
+    assert "tab-pathogen-card" not in html
+
+
+# ── route ─────────────────────────────────────────────────────────────────────
+
+def serve(monkeypatch, proxy, result=None, error=None, query=None, found=True):
+    module, state = proxy
+    state["package"] = package()
+    state["query"].update(query or {})
+    asked = []
+
+    def urlopen(url, timeout=None):
+        asked.append(url)
+        if error:
+            raise error
+        return BytesIO(json.dumps(result if result is not None else answer()).encode())
+
+    monkeypatch.setattr(module.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(module.toolkit, "render", lambda template, extra_vars: f"{template}:{extra_vars['view']['status']}",
+                        raising=False)
+    if not found:
+        def missing(name):
+            def show(context, arguments):
+                raise module.toolkit.NotAuthorized()
+            return show
+        monkeypatch.setattr(module.toolkit, "get_action", missing)
+    return module.pathogen_card_view(QID.lower()), asked
+
+
+def test_route_renders_the_card_of_the_version_shown(monkeypatch, proxy):
+    response, asked = serve(monkeypatch, proxy, query={"version": COMMIT})
+    assert response.status_code == 200
+    assert response.body == "package/snippets/pathogen_card_body.html:published"
+    assert asked[0].endswith(f"/pathogen-cards/{QID}?version={COMMIT}")
+
+
+@pytest.mark.parametrize("kwargs,status", [
+    ({"found": False}, 404), ({"query": {"version": "main"}}, 400),
+    ({"error": urllib.error.HTTPError("u", 404, "no", {}, None)}, 404),
+    ({"error": urllib.error.HTTPError("u", 500, "no", {}, None)}, 502),
+    ({"error": OSError("down")}, 502), ({"result": []}, 502),
+])
+def test_route_errors(monkeypatch, proxy, kwargs, status):
+    response, _ = serve(monkeypatch, proxy, **kwargs)
+    assert response.status_code == status
+
+
+def test_route_refuses_other_entries(monkeypatch, proxy):
+    module, state = proxy
+    state["package"] = {"groups": [{"name": "type-model"}], "name": QID.lower()}
+    assert module.pathogen_card_view(QID.lower()).status_code == 404
+    assert module.pathogen_card_view("../x").status_code == 400
+
+
+# ── labels ────────────────────────────────────────────────────────────────────
+
+def test_extras_have_readable_names_and_technical_ones_are_hidden():
+    assert labels.label("card_status", "pathogen-card") == "Card status"
+    assert labels.label("ncbi_taxon", "pathogen-card") == "NCBI Taxonomy ID"
+    assert labels.label("modified", "pathogen-card") == "Last changed"
+    assert labels.value("dataset_type", "pathogen-card") == "Pathogen card"
+    assert {"card_checksum", "fdo_checksum", "pathogen_card_valid", "pathogen_card_validation"} <= pc.HIDDEN_EXTRAS

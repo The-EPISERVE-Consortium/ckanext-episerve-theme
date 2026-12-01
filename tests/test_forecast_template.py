@@ -50,12 +50,13 @@ class Snippets(Extension):
         """
         if tag == 'asset':
             return Markup('<script src="/static/forecast_preview.js"></script>')
-        if filename != 'package/snippets/forecast_preview.html':
+        if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/pathogen_card.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
 
-def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None):
+def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
+                card_qid=None):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -83,7 +84,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
         episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
         check_access=lambda *args: False, dataset_display_name=lambda pkg: 'Model run fixture',
-        episerve_with_created=lambda pkg: pkg,
+        episerve_with_created=lambda pkg: pkg, episerve_pathogen_card_qid=lambda pkg: card_qid,
     )
     return env.get_template('package/read.html').render(pkg=pkg, h=helpers, _=lambda text: text,
                                                         current_user=SimpleNamespace(is_authenticated=authenticated))

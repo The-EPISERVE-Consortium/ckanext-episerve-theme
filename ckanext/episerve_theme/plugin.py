@@ -9,7 +9,9 @@ import ckan.plugins.toolkit as toolkit
 from flask import Blueprint, Response
 from flask import g as flask_g
 
-from ckanext.episerve_theme import dates, extra_links, labels, lineage, model_card, run_header, signing, versions
+from ckanext.episerve_theme import (
+    dates, extra_links, labels, lineage, model_card, pathogen_card, run_header, signing, versions,
+)
 
 
 def episerve_run_header(pkg):
@@ -157,6 +159,40 @@ def lineage_view(qid):
     return _json(lineage.view(result, DOIP_NAMESPACE, API_PUBLIC_URL))
 
 
+def pathogen_card_view(qid):
+    """The Pathogen card tab's content: the API's card of ``qid``, rendered (see pathogen_card.py).
+
+    The visitor must be allowed to see the catalog entry. ``?version=`` shows the card at that commit.
+    """
+    if not lineage.valid_qid(qid):
+        return Response("Invalid identifier.", status=400, content_type="text/plain")
+    try:
+        package = toolkit.get_action("package_show")(
+            {"user": getattr(toolkit.current_user, "name", None)}, {"id": qid.lower()})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return Response("Not found.", status=404, content_type="text/plain")
+    if not pathogen_card.qid_for(package):
+        return Response("Not a pathogen card.", status=404, content_type="text/plain")
+    requested = toolkit.request.args.get("version")
+    commit = versions.valid_commit(requested)
+    if requested is not None and not commit:
+        return Response("Invalid version.", status=400, content_type="text/plain")
+    path = f"/pathogen-cards/{qid.upper()}" + (f"?version={commit}" if commit else "")
+    try:
+        with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}{path}", timeout=30) as r:
+            view = pathogen_card.view(json.loads(r.read()))
+    except urllib.error.HTTPError as exc:
+        status = exc.code if exc.code in (403, 404) else 502
+        return Response("The pathogen card is not available.", status=status, content_type="text/plain")
+    except Exception:
+        view = None
+    if view is None:
+        return Response("The pathogen card is not available.", status=502, content_type="text/plain")
+    return Response(toolkit.render("package/snippets/pathogen_card_body.html",
+                                   extra_vars={"view": view, "api_url": f"{API_PUBLIC_URL.rstrip('/')}{path}"}),
+                    content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+
+
 def forecast_preview_view(qid):
     """Proxy a public run preview after checking the catalog visitor's access.
 
@@ -228,7 +264,8 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_version": episerve_version,
             "episerve_file_url": episerve_file_url,
             "episerve_model_card": model_card.model_card,
-            "episerve_is_card_extra": lambda key: key in model_card.CARD_EXTRAS,
+            "episerve_is_card_extra": lambda key: key in model_card.CARD_EXTRAS | pathogen_card.HIDDEN_EXTRAS,
+            "episerve_pathogen_card_qid": pathogen_card.qid_for,
             "episerve_lineage_qid": lineage.qid_for,
             "episerve_with_created": dates.with_created,
             "episerve_run_header": episerve_run_header,
@@ -241,7 +278,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         toolkit.add_resource("fanstatic", "episerve_theme")
 
     def get_blueprint(self):
-        """Register the theme proxy routes for lineage and forecast previews.
+        """Register the theme proxy routes for lineage, forecast previews and pathogen cards.
 
         Returns:
             Flask blueprint containing the theme endpoints.
@@ -253,4 +290,5 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         )
         bp.add_url_rule("/lineage-view/<qid>", view_func=lineage_view)
         bp.add_url_rule("/forecast-preview/<qid>", view_func=forecast_preview_view)
+        bp.add_url_rule("/pathogen-card-view/<qid>", view_func=pathogen_card_view)
         return bp

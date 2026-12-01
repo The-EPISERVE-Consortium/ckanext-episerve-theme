@@ -1,0 +1,174 @@
+"""The "Pathogen card" tab: turn a card, as the API returns it, into rows for the page.
+
+The page asks ``/pathogen-card-view/<QID>`` (plugin.py), which fetches ``GET /pathogen-cards/{qid}`` from the
+API server inside the cluster and renders ``view(...)``. A card is written by hand and may be invalid: every
+function tolerates a missing or malformed value and shows what is there. Nothing here imports CKAN, so it can be
+tested on its own.
+"""
+
+import re
+from urllib.parse import quote
+
+_QID = re.compile(r"[Qq]\d{6,}")
+GROUP = "type-pathogen-card"
+DATASET_TYPE = "pathogen-card"
+# Extras of the CKAN entry that are only for programs; the "Additional Info" tab leaves them out.
+HIDDEN_EXTRAS = {"card_checksum", "fdo_checksum", "pathogen_card_valid", "pathogen_card_validation"}
+_FAMILIES = {"lnorm": "Lognormal", "gamma": "Gamma", "weibull": "Weibull", "nbinom": "Negative binomial"}
+_INTERVALS = {"confidence_interval": "CI", "credible_interval": "CrI"}
+
+
+def qid_for(pkg: dict) -> str | None:
+    """The QID of a pathogen card entry, or None for any other entry."""
+    extras = {e.get("key"): e.get("value") for e in pkg.get("extras") or [] if isinstance(e, dict)}
+    is_card = extras.get("dataset_type") == DATASET_TYPE or any(
+        (g or {}).get("name") == GROUP for g in pkg.get("groups") or [])
+    name = pkg.get("name") or ""
+    return name.upper() if is_card and _QID.fullmatch(name) else None
+
+
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _dicts(value) -> list:
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def _text(value) -> str:
+    """A string or number as shown; anything else is empty."""
+    if isinstance(value, str):
+        return value
+    return str(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else ""
+
+
+def _name(key: str) -> str:
+    return key.replace("_", " ").capitalize()
+
+
+def _interval(entry: dict) -> str:
+    limits = entry.get("limits")
+    if not isinstance(limits, list) or len(limits) != 2:
+        return ""
+    level = _text(entry.get("level"))
+    kind = _INTERVALS.get(_text(entry.get("type")), "interval")
+    return f"{level + '% ' if level else ''}{kind} {_text(limits[0])}–{_text(limits[1])}"
+
+
+def _estimate(record: dict) -> list[str]:
+    """The reported numbers, one line each."""
+    summary = _dict(record.get("summary"))
+    unit = {"days": " days", "%": "%"}.get(_text(record.get("unit")), "")
+    intervals: dict[str, list[str]] = {}
+    for entry in _dicts(summary.get("uncertainty")):
+        text = _interval(entry)
+        if text:
+            intervals.setdefault(_text(entry.get("statistic")), []).append(text)
+    lines = []
+    for key, suffix in (("mean", unit), ("median", unit), ("sd", unit), ("dispersion", "")):
+        value, around = _text(summary.get(key)), intervals.get(key, [])
+        if value:
+            lines.append(f"{key} {value}{suffix}" + (f" ({', '.join(around)})" if around else ""))
+        elif around:
+            lines.append(f"{key}: {', '.join(around)}")
+    quantiles = [f"{k}% {_text(v)}" for k, v in _dict(summary.get("quantiles")).items() if _text(v)]
+    if quantiles:
+        lines.append("quantiles: " + ", ".join(quantiles))
+    bounds = _dict(summary.get("range"))
+    if _text(bounds.get("lower")) and _text(bounds.get("upper")):
+        lines.append(f"range {_text(bounds['lower'])}–{_text(bounds['upper'])}{unit}")
+    return lines
+
+
+def _distribution(distribution: dict) -> str:
+    family = _FAMILIES.get(_text(distribution.get("family")), _text(distribution.get("family")))
+    parameters = ", ".join(f"{k} {_text(v)}" for k, v in _dict(distribution.get("parameters")).items())
+    return f"{family} ({parameters})" if family and parameters else family
+
+
+def _context(context: dict) -> list[str]:
+    place = ", ".join(t for t in (_text(context.get("region")), _text(context.get("country"))) if t)
+    dates = " to ".join(t for t in (_text(context.get("start_date")), _text(context.get("end_date"))) if t)
+    age = _text(context.get("age"))
+    size = _text(context.get("sample_size"))
+    return [t for t in (place, dates, f"age {age}" if age else "", f"n = {size}" if size else "") if t]
+
+
+def _source(source: dict) -> dict:
+    """The publication: its title (or DOI, or URL) and a link; only DOIs and web addresses become links."""
+    doi, url, title, year = (_text(source.get(k)) for k in ("doi", "url", "title", "year"))
+    label = title or doi or url
+    if label and year:
+        label = f"{label} ({year})"
+    if doi.startswith("10."):
+        link = "https://doi.org/" + quote(doi, safe="/():;.-_")
+    else:
+        link = url if url.startswith(("https://", "http://")) else None
+    return {"label": label, "url": link}
+
+
+def _identity(card: dict, subtypes: dict) -> list[tuple]:
+    pathogen = _dict(card.get("pathogen"))
+    identifiers = _dict(pathogen.get("identifiers"))
+    taxon = _text(identifiers.get("ncbi_taxon"))
+    rows = [
+        ("Species", _text(pathogen.get("species")), None),
+        ("Short name", _text(pathogen.get("short_name")), None),
+        ("NCBI Taxonomy ID", taxon,
+         f"https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id={taxon}" if taxon.isdigit() else None),
+        ("ICD-11", _text(identifiers.get("icd11")), None),
+        ("Family", _text(pathogen.get("family")), None),
+        ("Genus", _text(pathogen.get("genus")), None),
+        ("Diseases", ", ".join(_text(d.get("name")) for d in _dicts(card.get("diseases"))), None),
+        ("Subtypes", ", ".join(subtypes.values()), None),
+    ]
+    return [row for row in rows if row[1]]
+
+
+def view(answer) -> dict | None:
+    """What the tab shows, from the API's answer; None when the answer holds no card."""
+    if not isinstance(answer, dict) or not isinstance(answer.get("card"), dict) or "status" not in answer:
+        return None
+    card = answer["card"]
+    subtypes = {_text(s.get("id")): _text(s.get("name")) or _text(s.get("id")) for s in _dicts(card.get("subtypes"))}
+    records, overview = [], {}
+    for record in _dicts(card.get("records")):
+        key = _text(record.get("parameter"))
+        excluded = _text(record.get("excluded_reason"))
+        checked = record.get("review") == "checked"
+        row = overview.setdefault(key, {"parameter": _name(key), "records": 0, "checked": 0, "excluded": 0})
+        if excluded:
+            row["excluded"] += 1
+        else:
+            row["records"] += 1
+            row["checked"] += checked
+        kind = _text(record.get("reproduction_type"))
+        subtype = _text(record.get("subtype"))
+        distribution = _dict(record.get("distribution"))
+        records.append({
+            "id": _text(record.get("id")),
+            "parameter": _name(key) + (f" ({kind})" if kind else ""),
+            "subtype": subtypes.get(subtype, subtype),
+            "estimate": _estimate(record),
+            "distribution": _distribution(distribution),
+            "derivation": _text(distribution.get("derivation")),
+            "context": _context(_dict(record.get("context"))),
+            "source": _source(_dict(record.get("source"))),
+            "checked": checked,
+            "excluded": excluded,
+            "notes": _text(record.get("notes")),
+        })
+    issues = _dicts(answer.get("issues"))
+    return {
+        "status": "published" if answer.get("status") == "published" else "draft",
+        "valid": answer.get("valid") is True,
+        "version": _text(answer.get("version")),
+        "card_version": _text(_dict(card.get("card")).get("card_version")),
+        "notes": _text(card.get("notes")),
+        "identity": _identity(card, subtypes),
+        "parameters": list(overview.values()),
+        "records": records,
+        **{f"{severity}s": [{"path": _text(i.get("path")), "message": _text(i.get("message"))}
+                            for i in issues if i.get("severity") == severity]
+           for severity in ("error", "warning")},
+    }

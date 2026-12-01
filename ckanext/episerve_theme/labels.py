@@ -9,6 +9,8 @@ LABELS = {
     "additional_type": "Category",
     "algorithm": "Algorithm",
     "benchmark_id": "Benchmark ID",
+    "card_status": "Card status",
+    "card_version": "Card version",
     "computation_time": "Computation time",
     "data_commit": "Data version (lakeFS commit)",
     "data_transformation_sql": "Data selection (SQL)",
@@ -25,9 +27,11 @@ LABELS = {
     "model_card_valid": "Model card valid",
     "model_qid": "Model ID",
     "modified": "Last processed",
+    "ncbi_taxon": "NCBI Taxonomy ID",
     "output_format": "Output format",
     "paper_doi": "Paper (DOI)",
     "qid": "ID (QID)",
+    "record_count": "Records",
     "run_timestamp": "Run started",
     "source_changed_at": "Source last changed",
     "source_qids": "Source datasets",
@@ -39,6 +43,7 @@ LABELS = {
 BY_ENTRY_TYPE = {
     ("modified", "raw-data"): "Last checked",
     ("modified", "benchmark-data"): "Generated",
+    ("modified", "pathogen-card"): "Last changed",
 }
 
 ENTRY_TYPES = {
@@ -46,6 +51,7 @@ ENTRY_TYPES = {
     "benchmark-data": "Benchmark data",
     "model": "Model",
     "model-run": "Model run",
+    "pathogen-card": "Pathogen card",
 }
 
 

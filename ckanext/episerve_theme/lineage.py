@@ -18,8 +18,8 @@ _OLD_BENCHMARK_FILE = re.compile(r"(\d+)/([^/]+)")   # benchmark files filed und
 
 
 def qid_for(pkg: dict) -> str | None:
-    """The QID whose lineage the page shows, or None (no tab): models have no upstream lineage."""
-    if any((g or {}).get("name") == "type-model" for g in pkg.get("groups") or []):
+    """The QID whose lineage the page shows, or None (no tab): models and pathogen cards have no upstream lineage."""
+    if any((g or {}).get("name") in ("type-model", "type-pathogen-card") for g in pkg.get("groups") or []):
         return None
     name = pkg.get("name") or ""
     return name.upper() if _QID.fullmatch(name) else None
