@@ -149,3 +149,6 @@
 .epi-sortable thead th { cursor:pointer; user-select:none; white-space:nowrap; }
 .epi-sortable thead th[aria-sort="ascending"]::after { content:" \25B2"; font-size:.7em; }
 .epi-sortable thead th[aria-sort="descending"]::after { content:" \25BC"; font-size:.7em; }
+/* The subtype column is only as wide as its longest name (after the width rules for the other card tables). */
+.epi-model-page .epi-card-table:not(.epi-model-parameters) th.epi-col-subtype,
+.epi-model-page .epi-card-table td.epi-col-subtype { width:1%; white-space:nowrap; }

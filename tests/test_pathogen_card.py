@@ -380,3 +380,10 @@ def test_the_evidence_table_has_a_subtype_column_like_the_overview():
     assert '<td>A</td>' in evidence and '<br><span class="epi-card-hint">A</span>' not in evidence
     one = render_body(pc.view(answer(values_card({"subtype": "a", "summary": {"mean": 1}}))))
     assert "<th>Subtype</th>" not in one[one.index("<h3>Evidence</h3>"):]
+
+
+def test_the_subtype_columns_are_marked_so_that_they_can_be_narrow():
+    two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
+    html = render_body(pc.view(answer(two)))
+    assert html.count('<th class="epi-col-subtype">Subtype</th>') == 2
+    assert html.count('<td class="epi-col-subtype">') == 2 + 2  # overview rows and evidence rows
