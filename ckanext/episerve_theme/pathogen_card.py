@@ -131,10 +131,11 @@ def _number(value):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def _values(found: list) -> list[str]:
+def _values(found: list, usable: int) -> list[str]:
     """Per statistic, the lowest and highest value over the usable records of one parameter and subtype.
 
-    ``found`` holds (statistic, unit, number); nothing is pooled or weighted.
+    ``found`` holds (statistic, unit, number); nothing is pooled or weighted. The number of records behind a value is
+    added only when it differs from ``usable``, the count the table already shows for the row.
     """
     groups: dict = {}
     for statistic, unit, number in found:
@@ -144,7 +145,8 @@ def _values(found: list) -> list[str]:
         low, high = min(numbers), max(numbers)
         suffix = {"days": " days", "%": "%"}.get(unit, "")
         text = f"{statistic} {_text(low)}" + (f"–{_text(high)}" if high != low else "") + suffix
-        lines.append(text + (f" ({len(numbers)} records)" if len(numbers) > 1 else ""))
+        count = len(numbers)
+        lines.append(text + (f" ({count} record{'s' if count > 1 else ''})" if count != usable else ""))
     return lines
 
 
@@ -244,7 +246,7 @@ def view(answer) -> dict | None:
         first.setdefault(parameter, len(first))
     rows = []
     for key in sorted(overview, key=lambda k: (first[k[0]], place[k[1]])):
-        overview[key]["ranges"] = _values(found.get(key, []))
+        overview[key]["ranges"] = _values(found.get(key, []), overview[key]["records"])
         rows.append(overview[key])
     issues = _dicts(answer.get("issues"))
     return {

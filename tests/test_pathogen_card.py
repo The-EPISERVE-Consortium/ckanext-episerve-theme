@@ -260,7 +260,12 @@ def overview_rows(card):
 
 def test_values_show_the_range_of_the_means_of_usable_records():
     card = values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}, {"summary": {"mean": 1.6}})
-    assert overview_values(card) == ["mean 1.4–1.9 days (3 records)"]
+    assert overview_values(card) == ["mean 1.4–1.9 days"]
+
+
+def test_the_record_count_of_a_value_is_shown_only_when_it_differs_from_the_usable_records():
+    card = values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}, {"distribution": {"family": "gamma"}})
+    assert overview_values(card) == ["mean 1.4–1.9 days (2 records)"]
 
 
 def test_a_single_record_gives_a_single_value():
@@ -269,14 +274,14 @@ def test_a_single_record_gives_a_single_value():
 
 def test_means_and_medians_are_not_mixed():
     card = values_card({"summary": {"mean": 1.9}}, {"summary": {"median": 1.5}}, {"summary": {"median": 2.5}})
-    assert overview_values(card) == ["mean 1.9 days", "median 1.5–2.5 days (2 records)"]
+    assert overview_values(card) == ["mean 1.9 days (1 record)", "median 1.5–2.5 days (2 records)"]
 
 
 def test_each_subtype_has_its_own_row_in_declared_order():
     card = values_card({"subtype": "b", "summary": {"mean": 3}}, {"subtype": "a", "summary": {"mean": 1.9}},
                        {"subtype": "a", "summary": {"mean": 1.4}}, {"parameter": "generation_time", "summary": {"mean": 2}})
     assert overview_rows(card) == [
-        ("Incubation period", "a", 2, ["mean 1.4–1.9 days (2 records)"]),
+        ("Incubation period", "a", 2, ["mean 1.4–1.9 days"]),
         ("Incubation period", "b", 1, ["mean 3 days"]),
         ("Generation time", "", 1, ["mean 2 days"])]
 
@@ -290,13 +295,13 @@ def test_a_subtype_with_only_excluded_records_still_has_a_row():
 def test_excluded_and_value_less_records_are_left_out():
     card = values_card({"summary": {"mean": 9}, "excluded_reason": "x"}, {"distribution": {"family": "gamma"}},
                        {"summary": {"mean": 2}})
-    assert overview_values(card) == ["mean 2 days"]
+    assert overview_values(card) == ["mean 2 days (1 record)"]
 
 
 def test_percent_and_dimensionless_units():
     card = values_card({"parameter": "case_fatality_risk", "unit": "%", "summary": {"mean": 1.5}},
                        {"parameter": "case_fatality_risk", "unit": "%", "summary": {"mean": 2.5}})
-    assert overview_values(card) == ["mean 1.5–2.5% (2 records)"]
+    assert overview_values(card) == ["mean 1.5–2.5%"]
 
 
 def test_malformed_values_do_not_break_the_overview():
@@ -315,7 +320,7 @@ def test_overview_rows_follow_the_subtype_filter():
 
 def test_body_shows_the_values_of_each_parameter():
     html = render_body(pc.view(answer(values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}))))
-    assert "mean 1.4–1.9 days (2 records)" in html and "<th>Values</th>" in html
+    assert "mean 1.4–1.9 days" in html and "records)" not in html and "<th>Values</th>" in html
 
 
 # ── subtype filter ────────────────────────────────────────────────────────────
