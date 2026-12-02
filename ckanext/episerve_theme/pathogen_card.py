@@ -46,6 +46,42 @@ def _name(key: str) -> str:
     return re.sub(r"\bicu\b", "ICU", key.replace("_", " ").capitalize().replace("Icu ", "ICU "))
 
 
+# What each parameter of the pathogen card spec means (after the spec's README), shown as a tooltip on its name.
+DEFINITIONS = {
+    "incubation_period": "Time from infection to the first symptoms.",
+    "latent_period": "Time from infection until the person becomes infectious.",
+    "infectious_period": "Time during which an infected person can pass the infection on.",
+    "generation_time": "Time between the infection of a person and the infection of someone they infect.",
+    "serial_interval": "Time between the first symptoms of a person and the first symptoms of someone they infect. "
+                       "Easier to observe than the generation time; it can be negative.",
+    "onset_to_hospitalisation": "Time from the first symptoms to admission to hospital, among those admitted.",
+    "onset_to_death": "Time from the first symptoms to death, among those who died.",
+    "onset_to_discharge": "Time from the first symptoms to discharge from hospital, among those discharged.",
+    "onset_to_ventilation": "Time from the first symptoms to the start of mechanical ventilation, among those ventilated.",
+    "hospitalisation_to_death": "Time from admission to hospital to death, among patients who died.",
+    "hospitalisation_to_discharge": "Time from admission to hospital to discharge, among patients discharged alive.",
+    "notification_to_death": "Time from the report of a case to the health authorities to death, among cases who died.",
+    "notification_to_discharge": "Time from the report of a case to the health authorities to discharge from hospital, among those discharged.",
+    "hospitalisation_to_icu": "Time from admission to hospital to the start of intensive care, among patients treated in "
+                              "intensive care.",
+    "icu_length_of_stay": "Time spent in intensive care.",
+    "ventilation_duration": "Time on mechanical ventilation.",
+    "hospital_length_of_stay": "Time in hospital from admission to discharge or death, whatever the outcome.",
+    "reproduction_number": "Average number of people one infected person infects. Basic (R0): in a population without "
+                           "immunity or measures; effective (Rt): under the conditions at the time.",
+    "offspring_distribution": "How the number of people one infected person infects varies between people; a small "
+                              "dispersion (k) means a few people cause most infections.",
+    "case_fatality_risk": "Share of cases who died. Depends on which cases were detected.",
+    "hospitalisation_risk": "Share of cases who were admitted to hospital. Depends on which cases were detected.",
+    "icu_risk": "Share of hospitalised patients who were treated in intensive care.",
+    "ventilation_risk": "Share of hospitalised patients who were mechanically ventilated.",
+    "hospital_fatality_risk": "Share of hospitalised patients who died in hospital.",
+    "icu_fatality_risk": "Share of patients in intensive care who died.",
+    "ventilation_fatality_risk": "Share of mechanically ventilated patients who died.",
+    "presymptomatic_transmission_proportion": "Share of transmissions that happened before the infecting person had "
+                                              "symptoms.",
+}
+
 _POPULATIONS = {"icu": "ICU patients", "no_icu": "without ICU", "ventilated": "ventilated",
                 "not_ventilated": "not ventilated", "died": "died", "survived": "survived"}
 
@@ -223,7 +259,8 @@ def view(answer) -> dict | None:
         checked = record.get("review") == "checked"
         subtype = _text(record.get("subtype"))
         row = overview.setdefault((key, subtype), {
-            "parameter": _name(key), "subtype": subtypes.get(subtype, subtype), "subtype_id": subtype,
+            "parameter": _name(key), "definition": DEFINITIONS.get(key, ""),
+            "subtype": subtypes.get(subtype, subtype), "subtype_id": subtype,
             "records": 0, "checked": 0, "excluded": 0, "ranges": [], "numbers": []})
         if excluded:
             row["excluded"] += 1
@@ -240,6 +277,7 @@ def view(answer) -> dict | None:
             "key": key,
             "id": _text(record.get("id")),
             "parameter": _name(key) + (f" ({kind})" if kind else ""),
+            "definition": DEFINITIONS.get(key, ""),
             "subtype": subtypes.get(subtype, subtype),
             "subtype_id": subtype,
             "estimate": _estimate(record),

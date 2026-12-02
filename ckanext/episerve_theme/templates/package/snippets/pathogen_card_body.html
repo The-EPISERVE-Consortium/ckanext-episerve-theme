@@ -5,7 +5,7 @@
     <tbody>
     {% for r in records %}
     <tr data-subtype="{{ r.subtype_id }}" id="epi-ev-{{ r.number }}">
-      <td class="epi-col-number">{{ r.number }}</td><td title="{{ r.id }}">{{ r.parameter }}</td>{% if view.subtype_options|length > 1 %}<td class="epi-col-subtype">{{ r.subtype or _('Not specified') }}</td>{% endif %}
+      <td class="epi-col-number">{{ r.number }}</td><td>{% if r.definition %}<span class="epi-card-term" title="{{ r.definition }}">{{ r.parameter }}</span>{% else %}{{ r.parameter }}{% endif %}</td>{% if view.subtype_options|length > 1 %}<td class="epi-col-subtype">{{ r.subtype or _('Not specified') }}</td>{% endif %}
       {% if view.has_groups %}<td>{{ r.group or _('All') }}</td>{% endif %}
       <td>{% for line in r.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
       <td>{{ r.distribution or '–' }}{% if r.derivation %}<br><span class="epi-card-hint">{{ _(r.derivation) }}</span>{% endif %}</td>
@@ -68,7 +68,7 @@
     <thead><tr><th>{{ _('Parameter') }}</th>{% if view.subtype_options|length > 1 %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}<th>{{ _('Values') }}</th><th>{{ _('Usable records') }}</th><th>{{ _('Checked') }}</th><th>{{ _('Excluded') }}</th></tr></thead>
     <tbody>
     {% for p in view.parameters %}
-    <tr data-subtype="{{ p.subtype_id }}"><td>{{ p.parameter }}</td>{% if view.subtype_options|length > 1 %}<td class="epi-col-subtype">{{ p.subtype or _('Not specified') }}</td>{% endif %}<td>{% for line in p.ranges %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td><td>{{ p.records }}{% if p.links %} <span class="epi-card-links">({% for l in p.links %}<a href="#epi-ev-{{ l.number }}">{{ l.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %})</span>{% endif %}</td><td>{{ p.checked }}</td><td>{{ p.excluded }}</td></tr>
+    <tr data-subtype="{{ p.subtype_id }}"><td>{% if p.definition %}<span class="epi-card-term" title="{{ p.definition }}">{{ p.parameter }}</span>{% else %}{{ p.parameter }}{% endif %}</td>{% if view.subtype_options|length > 1 %}<td class="epi-col-subtype">{{ p.subtype or _('Not specified') }}</td>{% endif %}<td>{% for line in p.ranges %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td><td>{{ p.records }}{% if p.links %} <span class="epi-card-links">({% for l in p.links %}<a href="#epi-ev-{{ l.number }}">{{ l.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %})</span>{% endif %}</td><td>{{ p.checked }}</td><td>{{ p.excluded }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div></section>

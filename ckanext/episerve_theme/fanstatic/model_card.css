@@ -152,6 +152,7 @@
 .epi-card-table tr[id^="epi-ev-"] { scroll-margin-top:4rem; }
 .epi-card-table tr[id^="epi-ev-"]:target { outline:2px solid #f0b429; background:#fff8e1; }
 .epi-card-links a { white-space:nowrap; }
+.epi-card-term { text-decoration:underline dotted #8a9bb5; text-underline-offset:3px; cursor:help; }
 .epi-sortable thead th { cursor:pointer; user-select:none; white-space:nowrap; }
 .epi-sortable thead th[aria-sort="ascending"]::after { content:" \25B2"; font-size:.7em; }
 .epi-sortable thead th[aria-sort="descending"]::after { content:" \25BC"; font-size:.7em; }

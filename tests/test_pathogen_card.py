@@ -62,10 +62,10 @@ def test_view_overview_counts_usable_and_checked_records():
     rows = {row["parameter"]: row for row in pc.view(answer())["parameters"]}
     assert rows["Incubation period"] == {
         "parameter": "Incubation period", "subtype": "Subtype A", "subtype_id": "a",
-        "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"], "links": [{"label": "#1", "number": 1}]}
+        "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"], "definition": pc.DEFINITIONS["incubation_period"], "links": [{"label": "#1", "number": 1}]}
     assert rows["Serial interval"] == {
         "parameter": "Serial interval", "subtype": "", "subtype_id": "",
-        "records": 0, "checked": 0, "excluded": 1, "ranges": [], "links": []}
+        "records": 0, "checked": 0, "excluded": 1, "ranges": [], "definition": pc.DEFINITIONS["serial_interval"], "links": []}
 
 
 def test_view_records_are_readable():
@@ -321,6 +321,31 @@ def test_overview_rows_follow_the_subtype_filter():
 def test_body_shows_the_values_of_each_parameter():
     html = render_body(pc.view(answer(values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}))))
     assert "mean 1.4–1.9 days" in html and "records)" not in html and "<th>Values</th>" in html
+
+
+# ── parameter definitions ─────────────────────────────────────────────────────
+
+def test_every_parameter_of_the_spec_has_a_definition():
+    schema = json.loads(resources.files("episerve_specs.specs.pathogen_card").joinpath("v1.schema.json").read_text())
+    found = []
+    def walk(o):
+        if isinstance(o, dict):
+            if "onset_to_death" in o.get("enum", []):
+                found.extend(o["enum"])
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(schema)
+    assert found and set(found) == set(pc.DEFINITIONS)
+
+
+def test_parameter_names_in_both_tables_explain_the_parameter_on_hover():
+    html = render_body(pc.view(answer(values_card({"summary": {"mean": 1}}, {"parameter": "unknown_thing"}))))
+    title = f'<span class="epi-card-term" title="{pc.DEFINITIONS["incubation_period"]}">Incubation period</span>'
+    assert html.count(title) == 2  # Parameters and Evidence
+    assert "<td>Unknown thing</td>" in html
 
 
 # ── row numbers and links from the overview ───────────────────────────────────
