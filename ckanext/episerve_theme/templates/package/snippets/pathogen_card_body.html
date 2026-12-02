@@ -51,6 +51,18 @@
     </tbody>
   </table></div></section>
 
+  {# One subtype selector for the Parameters and the Evidence tables; it stays in view while scrolling.
+     The loader on the page filters the rows by subtype (a script in this fragment would not run). #}
+  {% if view.subtype_options|length > 1 %}
+  <p class="epi-subtype-bar"><label>{{ _('Show subtype') }}
+    <select class="epi-subtype-filter">
+      <option value="">{{ _('All subtypes') }}</option>
+      {% for o in view.subtype_options %}<option value="{{ o.id or '__none' }}">{{ _(o.label) }} ({{ o.count }})</option>
+      {% endfor %}
+    </select></label>
+    <span class="epi-card-hint">{{ _('Applies to the parameters and the evidence.') }}</span></p>
+  {% endif %}
+
   <section class="epi-card-panel"><h3>{{ _('Parameters') }}</h3>
   <div class="epi-card-scroll"><table class="epi-card-table">
     <thead><tr><th>{{ _('Parameter') }}</th>{% if view.subtype_options|length > 1 %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}<th>{{ _('Values') }}</th><th>{{ _('Usable records') }}</th><th>{{ _('Checked') }}</th><th>{{ _('Excluded') }}</th></tr></thead>
@@ -62,15 +74,6 @@
   </table></div></section>
 
   <section class="epi-card-panel"><h3>{{ _('Evidence') }}</h3>
-  {# The loader on the page filters the rows by subtype (a script in this fragment would not run). #}
-  {% if view.subtype_options|length > 1 %}
-  <p class="epi-subtype-bar"><label>{{ _('Show subtype') }}
-    <select class="epi-subtype-filter">
-      <option value="">{{ _('All subtypes') }}</option>
-      {% for o in view.subtype_options %}<option value="{{ o.id or '__none' }}">{{ _(o.label) }} ({{ o.count }})</option>
-      {% endfor %}
-    </select></label></p>
-  {% endif %}
   {# Records that must not be used are collapsed, so that they are not read as evidence. #}
   {% set usable = view.records|rejectattr('excluded')|list %}
   {% set excluded = view.records|selectattr('excluded')|list %}

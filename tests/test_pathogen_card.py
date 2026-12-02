@@ -354,6 +354,13 @@ def test_body_offers_a_filter_only_when_there_is_something_to_choose():
     assert "epi-subtype-filter" not in render_body(pc.view(answer(one)))
 
 
+def test_the_subtype_filter_comes_before_both_tables_it_filters():
+    two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
+    html = render_body(pc.view(answer(two)))
+    assert html.index("epi-subtype-filter") < html.index("<h3>Parameters</h3>") < html.index("<h3>Evidence</h3>")
+    assert html.count("epi-subtype-filter") == 1
+
+
 def test_records_without_a_subtype_can_be_chosen():
     card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
     html = render_body(pc.view(answer(card)))
