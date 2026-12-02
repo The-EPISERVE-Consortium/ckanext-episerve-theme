@@ -148,6 +148,10 @@
 .epi-subtype-bar .epi-card-hint { margin-left:.75rem; }
 .epi-subtype-bar label::after { content:none; }
 .epi-subtype-bar select { margin-left:.5rem; }
+.epi-card-table .epi-col-number { width:2.5rem; text-align:right; color:#5b6b82; }
+.epi-card-table tr[id^="epi-ev-"] { scroll-margin-top:4rem; }
+.epi-card-table tr[id^="epi-ev-"]:target { outline:2px solid #f0b429; background:#fff8e1; }
+.epi-card-links a { white-space:nowrap; }
 .epi-sortable thead th { cursor:pointer; user-select:none; white-space:nowrap; }
 .epi-sortable thead th[aria-sort="ascending"]::after { content:" \25B2"; font-size:.7em; }
 .epi-sortable thead th[aria-sort="descending"]::after { content:" \25BC"; font-size:.7em; }

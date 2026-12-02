@@ -150,6 +150,18 @@ def _values(found: list, usable: int) -> list[str]:
     return lines
 
 
+def _number_links(numbers: list[int]) -> list[dict]:
+    """Row numbers as link labels, runs of consecutive numbers joined: [1, 3, 4, 5] -> #1, #3–#5 (each to its first row)."""
+    links, start = [], None
+    for i, number in enumerate(numbers):
+        if start is None:
+            start = number
+        if i + 1 == len(numbers) or numbers[i + 1] != number + 1:
+            links.append({"label": f"#{start}" + (f"–#{number}" if number != start else ""), "number": start})
+            start = None
+    return links
+
+
 def _subtype_options(records: list, subtypes: dict) -> list[dict]:
     """The subtypes that records belong to (declared ones first, in their order), with record counts."""
     counts: dict = {}
@@ -212,7 +224,7 @@ def view(answer) -> dict | None:
         subtype = _text(record.get("subtype"))
         row = overview.setdefault((key, subtype), {
             "parameter": _name(key), "subtype": subtypes.get(subtype, subtype), "subtype_id": subtype,
-            "records": 0, "checked": 0, "excluded": 0, "ranges": []})
+            "records": 0, "checked": 0, "excluded": 0, "ranges": [], "numbers": []})
         if excluded:
             row["excluded"] += 1
         else:
@@ -225,6 +237,7 @@ def view(answer) -> dict | None:
         kind = _text(record.get("reproduction_type"))
         distribution = _dict(record.get("distribution"))
         records.append({
+            "key": key,
             "id": _text(record.get("id")),
             "parameter": _name(key) + (f" ({kind})" if kind else ""),
             "subtype": subtypes.get(subtype, subtype),
@@ -239,6 +252,11 @@ def view(answer) -> dict | None:
             "excluded": excluded,
             "notes": _text(record.get("notes")),
         })
+    # each record keeps one number however the table is sorted or filtered: usable records first, then excluded ones
+    for number, record in enumerate(sorted(records, key=lambda r: bool(r["excluded"])), start=1):
+        record["number"] = number
+        if not record["excluded"]:
+            overview[(record["key"], record["subtype_id"])]["numbers"].append(number)
     options = _subtype_options(records, subtypes)
     place = {o["id"]: n for n, o in enumerate(options)}
     first = {}
@@ -247,6 +265,7 @@ def view(answer) -> dict | None:
     rows = []
     for key in sorted(overview, key=lambda k: (first[k[0]], place[k[1]])):
         overview[key]["ranges"] = _values(found.get(key, []), overview[key]["records"])
+        overview[key]["links"] = _number_links(overview[key].pop("numbers"))
         rows.append(overview[key])
     issues = _dicts(answer.get("issues"))
     return {

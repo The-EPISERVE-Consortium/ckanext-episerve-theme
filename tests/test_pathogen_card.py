@@ -62,10 +62,10 @@ def test_view_overview_counts_usable_and_checked_records():
     rows = {row["parameter"]: row for row in pc.view(answer())["parameters"]}
     assert rows["Incubation period"] == {
         "parameter": "Incubation period", "subtype": "Subtype A", "subtype_id": "a",
-        "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"]}
+        "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"], "links": [{"label": "#1", "number": 1}]}
     assert rows["Serial interval"] == {
         "parameter": "Serial interval", "subtype": "", "subtype_id": "",
-        "records": 0, "checked": 0, "excluded": 1, "ranges": []}
+        "records": 0, "checked": 0, "excluded": 1, "ranges": [], "links": []}
 
 
 def test_view_records_are_readable():
@@ -321,6 +321,32 @@ def test_overview_rows_follow_the_subtype_filter():
 def test_body_shows_the_values_of_each_parameter():
     html = render_body(pc.view(answer(values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}))))
     assert "mean 1.4–1.9 days" in html and "records)" not in html and "<th>Values</th>" in html
+
+
+# ── row numbers and links from the overview ───────────────────────────────────
+
+def test_number_links_join_runs_of_consecutive_rows():
+    assert pc._number_links([]) == []
+    assert pc._number_links([1, 3, 4, 5, 9]) == [
+        {"label": "#1", "number": 1}, {"label": "#3–#5", "number": 3}, {"label": "#9", "number": 9}]
+
+
+def test_usable_records_are_numbered_first_and_the_overview_links_to_them():
+    card = values_card({"summary": {"mean": 1}, "excluded_reason": "x"}, {"summary": {"mean": 2}},
+                       {"parameter": "generation_time", "summary": {"mean": 3}}, {"summary": {"mean": 4}})
+    view = pc.view(answer(card))
+    assert [(r["id"], r["number"]) for r in view["records"]] == [("ev-0", 4), ("ev-1", 1), ("ev-2", 2), ("ev-3", 3)]
+    links = {r["parameter"]: [l["label"] for l in r["links"]] for r in view["parameters"]}
+    assert links == {"Incubation period": ["#1", "#3"], "Generation time": ["#2"]}
+
+
+def test_body_numbers_the_evidence_rows_and_links_the_overview_to_them():
+    card = values_card({"summary": {"mean": 1}}, {"summary": {"mean": 2}}, {"summary": {"mean": 3}, "excluded_reason": "x"})
+    html = render_body(pc.view(answer(card)))
+    shown, collapsed = parts(html)
+    assert '<th class="epi-col-number">#</th>' in shown
+    assert 'id="epi-ev-1"' in shown and 'id="epi-ev-2"' in shown and 'id="epi-ev-3"' in collapsed
+    assert '<a href="#epi-ev-1">#1–#2</a>' in html and 'href="#epi-ev-3"' not in html
 
 
 # ── subtype filter ────────────────────────────────────────────────────────────
