@@ -43,7 +43,27 @@ def _text(value) -> str:
 
 
 def _name(key: str) -> str:
-    return key.replace("_", " ").capitalize()
+    return re.sub(r"\bicu\b", "ICU", key.replace("_", " ").capitalize().replace("Icu ", "ICU "))
+
+
+_POPULATIONS = {"icu": "ICU patients", "no_icu": "without ICU", "ventilated": "ventilated",
+                "not_ventilated": "not ventilated", "died": "died", "survived": "survived"}
+
+
+def _years(value) -> str:
+    number = _number(value)
+    if number is None:
+        return ""
+    return str(int(number)) if number == int(number) else str(number)
+
+
+def _group(context: dict) -> str:
+    """The group of people a record describes: age group, sex, clinical group; empty for everyone."""
+    lower, upper = _years(context.get("age_min")), _years(context.get("age_max"))
+    age = f"{lower}–{upper}" if lower and upper else f"{lower}+" if lower else f"up to {upper}" if upper else ""
+    sex, population = (context.get(k) if isinstance(context.get(k), str) else "" for k in ("sex", "population"))
+    parts = [f"age {age}" if age else "", sex, _POPULATIONS.get(population, population)]
+    return ", ".join(p for p in parts if p)
 
 
 def _interval(entry: dict) -> str:
@@ -211,6 +231,7 @@ def view(answer) -> dict | None:
             "distribution": _distribution(distribution),
             "derivation": _text(distribution.get("derivation")),
             "context": _context(_dict(record.get("context"))),
+            "group": _group(_dict(record.get("context"))),
             "source": _source(_dict(record.get("source"))),
             "checked": checked,
             "excluded": excluded,
@@ -235,6 +256,7 @@ def view(answer) -> dict | None:
         "identity": _identity(card, subtypes),
         "parameters": rows,
         "subtype_options": options,
+        "has_groups": any(r["group"] for r in records),
         "records": records,
         **{f"{severity}s": [{"path": _text(i.get("path")), "message": _text(i.get("message"))}
                             for i in issues if i.get("severity") == severity]

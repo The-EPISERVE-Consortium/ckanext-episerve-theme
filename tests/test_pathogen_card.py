@@ -441,3 +441,38 @@ def test_the_api_tab_of_a_published_card_lists_the_default_cards():
 
 def test_other_pages_have_no_card_examples_in_the_api_tab():
     assert "pathogen-cards" not in api_tab(render_page())
+
+
+# ── groups of people and new parameters ───────────────────────────────────────
+
+@pytest.mark.parametrize("context,group", [
+    ({"age_min": 60, "age_max": 79}, "age 60–79"),
+    ({"age_min": 80}, "age 80+"),
+    ({"age_max": 4}, "age up to 4"),
+    ({"age_min": 0, "age_max": 4.5}, "age 0–4.5"),
+    ({"age_min": 80, "sex": "male", "population": "icu"}, "age 80+, male, ICU patients"),
+    ({"population": "not_ventilated"}, "not ventilated"),
+    ({"age": "adults"}, ""),
+    ({"age_min": "60", "sex": 1, "population": ["icu"]}, ""),
+])
+def test_the_group_of_people_of_a_record(context, group):
+    view = pc.view(answer(values_card({"summary": {"mean": 1}, "context": context})))
+    assert view["records"][0]["group"] == group
+    assert view["has_groups"] is bool(group)
+
+
+def test_the_group_column_appears_only_when_a_record_has_a_group():
+    plain = render_body(pc.view(answer(values_card({"summary": {"mean": 1}}))))
+    assert "<th>Group</th>" not in plain
+    grouped = render_body(pc.view(answer(values_card(
+        {"summary": {"mean": 1}, "context": {"age_min": 80}}, {"summary": {"mean": 2}}))))
+    assert "<th>Group</th>" in grouped and "<td>age 80+</td>" in grouped and "<td>All</td>" in grouped
+
+
+@pytest.mark.parametrize("key,name", [
+    ("icu_risk", "ICU risk"), ("hospitalisation_to_icu", "Hospitalisation to ICU"),
+    ("icu_length_of_stay", "ICU length of stay"), ("icu_fatality_risk", "ICU fatality risk"),
+    ("hospital_length_of_stay", "Hospital length of stay"), ("incubation_period", "Incubation period"),
+])
+def test_parameter_names(key, name):
+    assert pc._name(key) == name
