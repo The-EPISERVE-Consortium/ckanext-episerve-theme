@@ -68,7 +68,8 @@ DEFINITIONS = {
     "ventilation_duration": "Time on mechanical ventilation.",
     "hospital_length_of_stay": "Time in hospital from admission to discharge or death, whatever the outcome.",
     "reproduction_number": "Average number of people one infected person infects. Basic (R0): in a population without "
-                           "immunity or measures; effective (Rt): under the conditions at the time.",
+                           "immunity or measures; effective (Rt): under the conditions at the time; mixed: a summary over "
+                           "estimates of both kinds.",
     "offspring_distribution": "How the number of people one infected person infects varies between people; a small "
                               "dispersion (k) means a few people cause most infections.",
     "case_fatality_risk": "Share of cases who died. Depends on which cases were detected.",
