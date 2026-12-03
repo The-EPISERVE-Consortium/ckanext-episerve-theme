@@ -61,10 +61,10 @@ def test_view_identity_and_status():
 def test_view_overview_counts_usable_and_checked_records():
     rows = {row["parameter"]: row for row in pc.view(answer())["parameters"]}
     assert rows["Incubation period"] == {
-        "parameter": "Incubation period", "subtype": "Subtype A", "subtype_id": "a",
+        "key": "incubation_period", "category": "other", "parameter": "Incubation period", "subtype": "Subtype A", "subtype_id": "a",
         "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"], "definition": pc.DEFINITIONS["incubation_period"], "links": [{"label": "#1", "number": 1}]}
     assert rows["Serial interval"] == {
-        "parameter": "Serial interval", "subtype": "", "subtype_id": "",
+        "key": "serial_interval", "category": "other", "parameter": "Serial interval", "subtype": "", "subtype_id": "",
         "records": 0, "checked": 0, "excluded": 1, "ranges": [], "definition": pc.DEFINITIONS["serial_interval"], "links": []}
 
 
@@ -225,14 +225,14 @@ def test_excluded_records_are_only_in_the_collapsed_region():
     assert "Invented case" in collapsed and "Invented case" not in shown
     assert "10.0000/invented.2" in collapsed and "10.0000/invented.2" not in shown
     assert "10.0000/invented.1" in shown and "10.0000/invented.1" not in collapsed
-    assert "<summary>Show excluded records (1)</summary>" in collapsed
+    assert "<summary>Show records not in use (1)</summary>" in collapsed
     assert "<details class=\"epi-excluded\" open" not in collapsed
 
 
 def test_there_is_no_region_without_excluded_records():
     card = {**CARD, "records": CARD["records"][:2]}
     html = render_body(pc.view(answer(card)))
-    assert "epi-excluded" not in html and "Show excluded" not in html
+    assert "epi-excluded" not in html and "not in use" not in html
 
 
 def test_a_card_with_only_excluded_records_says_so():
@@ -360,9 +360,10 @@ def test_usable_records_are_numbered_first_and_the_overview_links_to_them():
     card = values_card({"summary": {"mean": 1}, "excluded_reason": "x"}, {"summary": {"mean": 2}},
                        {"parameter": "generation_time", "summary": {"mean": 3}}, {"summary": {"mean": 4}})
     view = pc.view(answer(card))
-    assert [(r["id"], r["number"]) for r in view["records"]] == [("ev-0", 4), ("ev-1", 1), ("ev-2", 2), ("ev-3", 3)]
+    # without categories from the API: the parameters in the order they first appear
+    assert [(r["id"], r["number"]) for r in view["records"]] == [("ev-0", 4), ("ev-1", 1), ("ev-2", 3), ("ev-3", 2)]
     links = {r["parameter"]: [l["label"] for l in r["links"]] for r in view["parameters"]}
-    assert links == {"Incubation period": ["#1", "#3"], "Generation time": ["#2"]}
+    assert links == {"Incubation period": ["#1–#2"], "Generation time": ["#3"]}
 
 
 def test_body_numbers_the_evidence_rows_and_links_the_overview_to_them():
@@ -539,3 +540,104 @@ def test_the_group_column_appears_only_when_a_record_has_a_group():
 ])
 def test_parameter_names(key, name):
     assert pc._name(key) == name
+
+
+# ── categories ────────────────────────────────────────────────────────────────
+
+CATEGORIES = [
+    {"id": "transmission", "label": "Transmission", "parameters": ["reproduction_number", "generation_time", "serial_interval"]},
+    {"id": "infection_course", "label": "Course of infection", "parameters": ["incubation_period"]},
+    {"id": "severity", "label": "Severity", "parameters": ["case_fatality_risk"]},
+]
+
+
+def test_parameters_and_evidence_are_grouped_by_category_in_the_order_of_the_spec():
+    card = values_card({"summary": {"mean": 1}}, {"parameter": "serial_interval", "summary": {"mean": 2}},
+                       {"parameter": "generation_time", "summary": {"mean": 3}}, {"parameter": "made_up", "summary": {"mean": 4}})
+    view = pc.view(answer(card, categories=CATEGORIES))
+    assert [(c["id"], c["label"], [p["key"] for p in c["parameters"]], [r["id"] for r in c["records"]])
+            for c in view["categories"]] == [
+        ("transmission", "Transmission", ["generation_time", "serial_interval"], ["ev-2", "ev-1"]),
+        ("infection_course", "Course of infection", ["incubation_period"], ["ev-0"]),
+        ("other", "Other parameters", ["made_up"], ["ev-3"]),
+    ]
+    assert [r["number"] for c in view["categories"] for r in c["records"]] == [1, 2, 3, 4]
+
+
+def test_without_categories_there_is_one_section():
+    view = pc.view(answer(values_card({"summary": {"mean": 1}})))
+    assert [(c["id"], c["label"]) for c in view["categories"]] == [("other", "Parameters")]
+
+
+def test_body_has_a_heading_and_tables_per_category():
+    card = values_card({"summary": {"mean": 1}}, {"parameter": "serial_interval", "summary": {"mean": 2}})
+    html = render_body(pc.view(answer(card, categories=CATEGORIES)))
+    assert html.count('<h4 class="epi-card-category">Transmission</h4>') == 2      # parameters and evidence
+    assert html.count('<h4 class="epi-card-category">Course of infection</h4>') == 2
+    assert "Severity" not in html                                                   # no records, no heading
+    assert html.index("Transmission") < html.index("Course of infection")
+
+
+# ── subgroups ─────────────────────────────────────────────────────────────────
+
+def table_card():
+    """One table of a source: all cases, three age groups and the ICU patients; and one record of another source."""
+    rows = [{}, {"age_min": 0, "age_max": 59}, {"age_min": 60, "age_max": 79}, {"age_min": 80}, {"population": "icu"}]
+    records = [{"summary": {"median": 5 + i}, "data_group": "table-5", "context": c} for i, c in enumerate(rows)]
+    return values_card({"summary": {"median": 9}}, *records)
+
+
+def test_rows_of_subgroups_are_folded_under_the_row_of_the_whole_group():
+    view = pc.view(answer(table_card()))
+    rows = view["categories"][0]["records"]
+    assert [(r["id"], r["number"], r["parent"], r["subgroups"]) for r in rows] == [
+        ("ev-0", 1, None, 0), ("ev-1", 2, None, 4), ("ev-2", 3, 2, 0), ("ev-3", 4, 2, 0), ("ev-4", 5, 2, 0),
+        ("ev-5", 6, 2, 0)]
+    assert view["parameters"][0]["records"] == 6          # the overview still counts every record in use
+
+
+def test_the_head_is_the_widest_group_without_sex_or_clinical_group():
+    rows = [{"age_min": 18}, {"age_min": 18, "population": "not_ventilated"}, {"age_min": 18, "age_max": 59},
+            {"age_min": 18, "sex": "female"}]
+    card = values_card(*[{"summary": {"mean": i}, "data_group": "g", "context": c} for i, c in enumerate(rows)])
+    assert [(r["id"], r["parent"]) for r in pc.view(answer(card))["records"]] == [
+        ("ev-0", None), ("ev-1", 1), ("ev-2", 1), ("ev-3", 1)]
+
+
+@pytest.mark.parametrize("rows", [
+    [{"age_min": 0, "age_max": 59}, {"age_min": 60}],     # no row for the whole group
+    [{}, {}],                                             # no subgroups, e.g. two periods or methods
+])
+def test_tables_without_a_whole_group_row_or_subgroups_are_not_folded(rows):
+    card = values_card(*[{"summary": {"mean": i}, "data_group": "g", "context": c} for i, c in enumerate(rows)])
+    assert [(r["parent"], r["subgroups"]) for r in pc.view(answer(card))["records"]] == [(None, 0), (None, 0)]
+
+
+def test_other_parameters_subtypes_and_data_groups_are_not_folded_together():
+    card = values_card({"summary": {"mean": 1}, "data_group": "g", "context": {}},
+                       {"summary": {"mean": 2}, "data_group": "g", "subtype": "a", "context": {"age_min": 60}},
+                       {"summary": {"mean": 3}, "data_group": "h", "context": {"age_min": 60}},
+                       {"parameter": "serial_interval", "summary": {"mean": 4}, "data_group": "g",
+                        "context": {"age_min": 60}})
+    assert [r["parent"] for r in pc.view(answer(card))["records"]] == [None, None, None, None]
+
+
+def test_body_folds_subgroup_rows_behind_a_button():
+    html = render_body(pc.view(answer(table_card())))
+    assert 'aria-expanded="false" data-number="2">4 subgroups</button>' in html
+    assert 'id="epi-ev-3" data-parent="2" class="epi-subgroup" hidden' in html
+    assert 'id="epi-ev-2" data-parent' not in html
+
+
+# ── superseded records ────────────────────────────────────────────────────────
+
+def test_superseded_records_are_not_used_and_name_their_replacement():
+    card = values_card({"summary": {"mean": 1}, "superseded_by": "ev-1"}, {"summary": {"mean": 2}},
+                       {"summary": {"mean": 3}, "excluded_reason": "x"})
+    view = pc.view(answer(card))
+    assert view["parameters"][0]["records"] == 1 and view["parameters"][0]["excluded"] == 2
+    assert [(r["id"], r["number"], r["superseded_by_number"]) for r in view["unused"]] == [
+        ("ev-0", 2, 1), ("ev-2", 3, None)]
+    shown, collapsed = parts(render_body(view))
+    assert "Superseded" in collapsed and '<a href="#epi-ev-1">#1</a> (ev-1)' in collapsed
+    assert "<summary>Show records not in use (2)</summary>" in collapsed

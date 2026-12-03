@@ -247,23 +247,80 @@ def api_examples(pkg: dict, api_url: str) -> dict | None:
             "draft": extras.get("card_status") == "draft"}
 
 
+def _categories(answer: dict) -> tuple[list, dict]:
+    """The categories the API names, in display order, and the category of each parameter.
+
+    The API takes them from the pathogen card spec. Parameters it does not place (or an answer without
+    categories) go to a last category "Other parameters".
+    """
+    order, of = [], {}
+    for category in _dicts(answer.get("categories")):
+        key = _text(category.get("id"))
+        if not key or any(key == k for k, _ in order):
+            continue
+        order.append((key, _text(category.get("label")) or _name(key)))
+        for parameter in category.get("parameters") if isinstance(category.get("parameters"), list) else []:
+            if isinstance(parameter, str):
+                of.setdefault(parameter, key)
+    return order, of
+
+
+def _bounds(context: dict) -> tuple[float, float]:
+    lower, upper = _number(context.get("age_min")), _number(context.get("age_max"))
+    return (float("-inf") if lower is None else lower, float("inf") if upper is None else upper)
+
+
+def _covers(head: dict, other: dict) -> bool:
+    """``head`` describes everyone ``other`` describes: no sex or clinical group, and a wider age group."""
+    if head.get("sex") or head.get("population"):
+        return False
+    (low, high), (other_low, other_high) = _bounds(head), _bounds(other)
+    return low <= other_low and high >= other_high
+
+
+def _fold(records: list) -> None:
+    """Put the rows of subgroups (age group, sex, clinical group) under the row of the whole group.
+
+    Records with the same data_group, parameter, subtype and reproduction type are one table of a
+    source. If one of them covers all the others (no sex, no clinical group, the widest age group),
+    it is the head; the others get ``parent`` and are shown only when the head is opened.
+    """
+    sets: dict = {}
+    for record in records:
+        if record["data_group"]:
+            sets.setdefault((record["data_group"], record["key"], record["subtype_id"], record["kind"]), []).append(record)
+    for members in sets.values():
+        if len(members) < 2:
+            continue
+        head = next((m for m in members if all(_covers(m["_context"], o["_context"]) for o in members)), None)
+        if head is None:
+            continue
+        # rows of the same group as the head (e.g. another period or method) stay rows of their own
+        children = [m for m in members if m["group"] != head["group"]]
+        head["subgroups"] = len(children)
+        for child in children:
+            child["parent"] = head
+
+
 def view(answer) -> dict | None:
     """What the tab shows, from the API's answer; None when the answer holds no card."""
     if not isinstance(answer, dict) or not isinstance(answer.get("card"), dict) or "status" not in answer:
         return None
     card = answer["card"]
     subtypes = {_text(s.get("id")): _text(s.get("name")) or _text(s.get("id")) for s in _dicts(card.get("subtypes"))}
+    category_order, category_of = _categories(answer)
     records, overview, found = [], {}, {}
     for record in _dicts(card.get("records")):
         key = _text(record.get("parameter"))
         excluded = _text(record.get("excluded_reason"))
+        superseded_by = "" if excluded else _text(record.get("superseded_by"))
         checked = record.get("review") == "checked"
         subtype = _text(record.get("subtype"))
         row = overview.setdefault((key, subtype), {
-            "parameter": _name(key), "definition": DEFINITIONS.get(key, ""),
+            "key": key, "parameter": _name(key), "definition": DEFINITIONS.get(key, ""),
             "subtype": subtypes.get(subtype, subtype), "subtype_id": subtype,
             "records": 0, "checked": 0, "excluded": 0, "ranges": [], "numbers": []})
-        if excluded:
+        if excluded or superseded_by:
             row["excluded"] += 1
         else:
             row["records"] += 1
@@ -274,8 +331,10 @@ def view(answer) -> dict | None:
                 found.setdefault((key, subtype), []).append((statistic, _text(record.get("unit")), summary[statistic]))
         kind = _text(record.get("reproduction_type"))
         distribution = _dict(record.get("distribution"))
+        context = _dict(record.get("context"))
         records.append({
             "key": key,
+            "kind": kind,
             "id": _text(record.get("id")),
             "parameter": _name(key) + (f" ({kind})" if kind else ""),
             "definition": DEFINITIONS.get(key, ""),
@@ -284,28 +343,59 @@ def view(answer) -> dict | None:
             "estimate": _estimate(record),
             "distribution": _distribution(distribution),
             "derivation": _text(distribution.get("derivation")),
-            "context": _context(_dict(record.get("context"))),
-            "group": _group(_dict(record.get("context"))),
+            "context": _context(context),
+            "group": _group(context),
+            "data_group": _text(record.get("data_group")),
+            "_context": context,
             "source": _source(_dict(record.get("source"))),
             "checked": checked,
             "excluded": excluded,
+            "superseded_by": superseded_by,
             "notes": _text(record.get("notes")),
+            "parent": None,
+            "subgroups": 0,
         })
-    # each record keeps one number however the table is sorted or filtered: usable records first, then excluded ones
-    for number, record in enumerate(sorted(records, key=lambda r: bool(r["excluded"])), start=1):
-        record["number"] = number
-        if not record["excluded"]:
-            overview[(record["key"], record["subtype_id"])]["numbers"].append(number)
     options = _subtype_options(records, subtypes)
     place = {o["id"]: n for n, o in enumerate(options)}
-    first = {}
-    for parameter, _subtype in overview:
-        first.setdefault(parameter, len(first))
+    # parameters in the order of their category and of the spec; unknown ones after, in the order they appear
+    known = [p for c, _ in category_order for p in category_of if category_of[p] == c]
+    rank = {p: n for n, p in enumerate(known)}
+    for record in records:
+        rank.setdefault(record["key"], len(rank))
+    usable = [r for r in records if not r["excluded"] and not r["superseded_by"]]
+    _fold(usable)
+    position = {id(r): n for n, r in enumerate(records)}
+    heads = sorted((r for r in usable if r["parent"] is None),
+                   key=lambda r: (rank[r["key"]], place[r["subtype_id"]], position[id(r)]))
+    ordered = []
+    for head in heads:
+        ordered.append(head)
+        ordered += [r for r in usable if r["parent"] is head]
+    unused = [r for r in records if r["excluded"] or r["superseded_by"]]
+    # each record keeps one number however the table is sorted or filtered: records in use first, then the others
+    for number, record in enumerate(ordered + unused, start=1):
+        record["number"] = number
+        if record in usable:
+            overview[(record["key"], record["subtype_id"])]["numbers"].append(number)
+    by_id = {r["id"]: r for r in records if r["id"]}
+    for record in records:
+        record["category"] = category_of.get(record["key"], "other")
+        record["parent"] = record["parent"]["number"] if record["parent"] else None
+        target = by_id.get(record["superseded_by"])
+        record["superseded_by_number"] = target["number"] if target else None
+        del record["_context"]
     rows = []
-    for key in sorted(overview, key=lambda k: (first[k[0]], place[k[1]])):
+    for key in sorted(overview, key=lambda k: (rank[k[0]], place[k[1]])):
         overview[key]["ranges"] = _values(found.get(key, []), overview[key]["records"])
         overview[key]["links"] = _number_links(overview[key].pop("numbers"))
+        overview[key]["category"] = category_of.get(key[0], "other")
         rows.append(overview[key])
+    sections = []
+    for category, label in category_order + [("other", "Other parameters" if category_order else "Parameters")]:
+        parameters = [r for r in rows if r["category"] == category]
+        if parameters:
+            sections.append({"id": category, "label": label, "parameters": parameters,
+                             "records": [r for r in ordered if r["category"] == category]})
     issues = _dicts(answer.get("issues"))
     return {
         "status": "published" if answer.get("status") == "published" else "draft",
@@ -315,9 +405,12 @@ def view(answer) -> dict | None:
         "notes": _text(card.get("notes")),
         "identity": _identity(card, subtypes),
         "parameters": rows,
+        "categories": sections,
         "subtype_options": options,
         "has_groups": any(r["group"] for r in records),
         "records": records,
+        "unused": unused,
+        "usable_count": len(usable),
         **{f"{severity}s": [{"path": _text(i.get("path")), "message": _text(i.get("message"))}
                             for i in issues if i.get("severity") == severity]
            for severity in ("error", "warning")},
