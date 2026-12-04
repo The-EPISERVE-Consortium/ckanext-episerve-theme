@@ -365,7 +365,7 @@ def test_body_puts_the_numbered_evidence_under_its_parameter_row():
     card = values_card({"summary": {"mean": 1}}, {"summary": {"mean": 2}}, {"summary": {"mean": 3}, "excluded_reason": "x"})
     html = render_body(pc.view(answer(card)))
     shown, collapsed = parts(html)
-    assert '<th class="epi-col-number">#</th>' in shown
+    assert '<th class="epi-col-id">ID</th>' in shown and '<td class="epi-col-id">ev-0</td>' in shown
     assert 'id="epi-ev-1"' in shown and 'id="epi-ev-2"' in shown and 'id="epi-ev-3"' in collapsed
     row = shown.index('class="epi-param-row epi-param-open"')
     box = shown.index('class="epi-evidence-row"')
@@ -444,7 +444,7 @@ def test_the_evidence_of_a_row_names_its_subtype_once():
     html = render_body(pc.view(answer(two)))
     assert "Supporting evidence &mdash; Incubation period (A)" in html
     assert "Supporting evidence &mdash; Incubation period (Not specified)" in html
-    assert '<th class="epi-col-number">#</th><th>Estimate</th>' in html  # no parameter or subtype column inside
+    assert '<th class="epi-col-id">ID</th><th>Estimate</th>' in html  # no parameter or subtype column inside
     one = render_body(pc.view(answer(values_card({"subtype": "a", "summary": {"mean": 1}}))))
     assert "Supporting evidence &mdash; Incubation period</div>" in one
 
@@ -646,5 +646,5 @@ def test_superseded_records_are_not_used_and_name_their_replacement():
     assert [(r["id"], r["number"], r["superseded_by_number"]) for r in view["unused"]] == [
         ("ev-0", 2, 1), ("ev-2", 3, None)]
     shown, collapsed = parts(render_body(view))
-    assert "Superseded" in collapsed and '<a href="#epi-ev-1">#1</a> (ev-1)' in collapsed
+    assert "Superseded" in collapsed and '<a href="#epi-ev-1">ev-1</a>' in collapsed
     assert "<summary>Show records not in use (2)</summary>" in collapsed

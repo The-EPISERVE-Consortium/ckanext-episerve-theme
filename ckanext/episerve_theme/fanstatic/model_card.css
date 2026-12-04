@@ -148,7 +148,7 @@
 .epi-subtype-bar .epi-card-hint { margin-left:.75rem; }
 .epi-subtype-bar label::after { content:none; }
 .epi-subtype-bar select { margin-left:.5rem; }
-.epi-card-table .epi-col-number { width:2.5rem; text-align:right; color:#5b6b82; }
+.epi-card-table .epi-col-id { white-space:nowrap; color:#5b6b82; }
 .epi-card-table tr[id^="epi-ev-"] { scroll-margin-top:4rem; }
 .epi-card-table tr[id^="epi-ev-"]:target { outline:2px solid #f0b429; background:#fff8e1; }
 .epi-card-links a { white-space:nowrap; }
@@ -193,7 +193,7 @@
 .epi-model-page .epi-card-table.epi-param-table th:nth-child(n),
 .epi-model-page .epi-card-table.epi-evidence-table th:nth-child(n) { width:auto; }
 .epi-model-page .epi-card-table.epi-param-table th.epi-col-toggle { width:2rem; }
-.epi-model-page .epi-card-table.epi-evidence-table th.epi-col-number { width:2.2rem; }
+.epi-model-page .epi-card-table.epi-evidence-table th.epi-col-id { width:4.5rem; }
 .epi-model-page .epi-card-table.epi-param-table th.epi-col-values { width:22%; }
 .epi-model-page .epi-card-table.epi-param-table th.epi-col-evidence { width:12rem; }
 .epi-model-page .epi-card-table.epi-evidence-table th.epi-col-study { width:17%; }

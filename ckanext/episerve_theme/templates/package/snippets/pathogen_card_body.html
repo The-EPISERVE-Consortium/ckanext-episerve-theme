@@ -4,12 +4,12 @@
 {% macro evidence_table(records, nested=False) %}
   {% set by_subtype = not nested and view.subtype_options|length > 1 %}
   <div class="epi-card-scroll"><table class="epi-card-table{% if nested %} epi-evidence-table{% endif %}">
-    <thead><tr><th class="epi-col-number">#</th>{% if not nested %}<th>{{ _('Parameter') }}</th>{% endif %}{% if by_subtype %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}{% if view.has_groups %}<th>{{ _('Group') }}</th>{% endif %}<th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th class="epi-col-study">{{ _('Study') }}</th><th class="epi-col-source">{{ _('Source') }}</th><th>{{ _('Review') }}</th><th>{{ _('Notes') }}</th></tr></thead>
+    <thead><tr><th class="epi-col-id">{{ _('ID') }}</th>{% if not nested %}<th>{{ _('Parameter') }}</th>{% endif %}{% if by_subtype %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}{% if view.has_groups %}<th>{{ _('Group') }}</th>{% endif %}<th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th class="epi-col-study">{{ _('Study') }}</th><th class="epi-col-source">{{ _('Source') }}</th><th>{{ _('Review') }}</th><th>{{ _('Notes') }}</th></tr></thead>
     <tbody>
     {% for r in records %}
     {% set toggle %}{% if r.subgroups %}<br><button type="button" class="epi-subgroup-toggle" aria-expanded="false" data-number="{{ r.number }}">{{ r.subgroups }} {{ _('subgroups') if r.subgroups > 1 else _('subgroup') }}</button>{% endif %}{% endset %}
     <tr data-subtype="{{ r.subtype_id }}" id="epi-ev-{{ r.number }}"{% if r.parent %} data-parent="{{ r.parent }}" class="epi-subgroup" hidden{% endif %}>
-      <td class="epi-col-number">{{ r.number }}</td>
+      <td class="epi-col-id">{{ r.id or '–' }}</td>
       {% if not nested %}<td>{% if r.definition %}<span class="epi-card-term" title="{{ r.definition }}">{{ r.parameter }}</span>{% else %}{{ r.parameter }}{% endif %}{% if not view.has_groups %}{{ toggle }}{% endif %}</td>{% endif %}
       {% if by_subtype %}<td class="epi-col-subtype">{{ r.subtype or _('Not specified') }}</td>{% endif %}
       {% if view.has_groups %}<td>{{ r.group or _('All') }}{{ toggle }}</td>{% endif %}
@@ -17,7 +17,7 @@
       <td>{{ r.distribution or '–' }}{% if r.derivation %}<br><span class="epi-card-hint">{{ _(r.derivation) }}</span>{% endif %}</td>
       <td>{% for line in r.context %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
       <td>{% if r.source.url %}<a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.source.label }}</a>{% else %}{{ r.source.label }}{% endif %}</td>
-      <td>{% if r.excluded %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Excluded') }}</span><br><span class="epi-card-hint">{{ r.excluded }}</span>{% elif r.superseded_by %}<span class="epi-card-badge">{{ _('Superseded') }}</span><br><span class="epi-card-hint">{{ _('by') }} {% if r.superseded_by_number %}<a href="#epi-ev-{{ r.superseded_by_number }}">#{{ r.superseded_by_number }}</a> ({{ r.superseded_by }}){% else %}{{ r.superseded_by }}{% endif %}</span>{% elif r.checked %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Checked') }}</span>{% else %}<span class="epi-card-badge">{{ _('Unchecked') }}</span>{% endif %}</td>
+      <td>{% if r.excluded %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Excluded') }}</span><br><span class="epi-card-hint">{{ r.excluded }}</span>{% elif r.superseded_by %}<span class="epi-card-badge">{{ _('Superseded') }}</span><br><span class="epi-card-hint">{{ _('by') }} {% if r.superseded_by_number %}<a href="#epi-ev-{{ r.superseded_by_number }}">{{ r.superseded_by }}</a>{% else %}{{ r.superseded_by }}{% endif %}</span>{% elif r.checked %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Checked') }}</span>{% else %}<span class="epi-card-badge">{{ _('Unchecked') }}</span>{% endif %}</td>
       <td class="epi-col-notes">{% if r.notes|length > 160 %}<details><summary>{{ _('Show note') }}</summary>{{ r.notes }}</details>{% else %}{{ r.notes or '–' }}{% endif %}</td>
     </tr>
     {% endfor %}
