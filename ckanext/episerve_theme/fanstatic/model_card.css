@@ -203,3 +203,8 @@
 .epi-model-page .epi-card-table.epi-param-table > tbody > tr > td,
 .epi-model-page .epi-card-table.epi-evidence-table td,
 .epi-model-page .epi-card-table.epi-evidence-table th { border-left:0; border-right:0; }
+
+/* Kind of model (forecast or simulation), under the validity badge */
+.epi-model-page .epi-model-kind { margin-top:.5rem; background:#eef2f8; color:#2b3a55; }
+/* The pathogen card parameter that supplies a model parameter, under its description */
+.epi-model-pathogen { display:block; margin-top:.2rem; }

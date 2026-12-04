@@ -5,8 +5,9 @@ The sync flow (workflow-prefect__sync-lakefs-ckan) stores each section of a mode
 model_inputs, model_outputs, model_resources, model_documentation, plus model_card_valid
 and model_card_validation. Nothing here imports CKAN, so it can be tested on its own.
 Every function tolerates a missing or malformed section: the tab shows what is there.
-The task section is not shown: for readers it repeats the other sections, and it is
-meant for programs (e.g. parameterRoles).
+The task section is not shown as such: for readers it repeats the other sections, and it is
+meant for programs (e.g. parameterRoles). Only its type (forecast or simulation) is used,
+for the label of the model and the words for its output columns.
 """
 
 import json
@@ -68,6 +69,15 @@ def param_range(spec: dict) -> str:
     return ", ".join(parts)
 
 
+def pathogen_link(spec: dict) -> dict | None:
+    """The pathogen card parameter that supplies a model parameter (pathogenParameter), or None."""
+    link = spec.get("pathogenParameter")
+    if not isinstance(link, dict) or not isinstance(link.get("parameter"), str):
+        return None
+    details = [link[k] for k in ("statistic", "reproductionType") if isinstance(link.get(k), str)]
+    return {"parameter": link["parameter"], "details": ", ".join(details)}
+
+
 def parameter_rows(parameters) -> list[dict]:
     if not isinstance(parameters, dict) or not isinstance(parameters.get("properties"), dict):
         return []
@@ -83,6 +93,7 @@ def parameter_rows(parameters) -> list[dict]:
             "range": param_range(spec),
             "description": spec.get("description") or spec.get("title") or "",
             "examples": _quoted(spec["examples"]) if isinstance(spec.get("examples"), list) else "",
+            "pathogen": pathogen_link(spec),
         })
     return rows
 
@@ -106,6 +117,21 @@ OUTPUT_ROLES = {
     "sample": "One simulated outcome",
     "other": "Other",
 }
+# The same roles in the words of a simulation model, and the roles only simulation models use.
+SIMULATION_OUTPUT_ROLES = {
+    "time": "Time step of the simulation",
+    "group": "Series the row belongs to",
+    "mean": "Mean over the runs",
+    "median": "Median over the runs",
+    "point": "Value",
+    "quantile": "Quantile over the runs",
+    "sample": "One simulated outcome",
+    "replicate": "Number of the run",
+    "state": "Number in a compartment",
+    "flow": "Transitions during the time step",
+    "other": "Other",
+}
+KINDS = {"forecast": "Forecast model", "simulation": "Simulation model"}
 
 
 def _ordinal(number) -> str:
@@ -144,7 +170,7 @@ def _input_column(col: dict) -> dict:
     }
 
 
-def _output_column(col: dict) -> dict:
+def _output_column(col: dict, labels: dict = OUTPUT_ROLES) -> dict:
     if col.get("name"):
         name = col["name"]
     elif isinstance(col.get("nameFrom"), dict):
@@ -152,7 +178,7 @@ def _output_column(col: dict) -> dict:
     else:
         name = ""
     role = col.get("role", "")
-    label = OUTPUT_ROLES.get(role, "")
+    label = labels.get(role, "")
     if role == "quantile" and _percentile(col.get("level")):
         label = _percentile(col.get("level"))
         role = f"quantile {_text(col['level'])}"
@@ -160,7 +186,7 @@ def _output_column(col: dict) -> dict:
             "notes": "optional" if col.get("required") is False else "", "description": col.get("description", "")}
 
 
-def file_rows(files, output: bool = False) -> list[dict]:
+def file_rows(files, output: bool = False, simulation: bool = False) -> list[dict]:
     if not isinstance(files, list):
         return []
     rows = []
@@ -180,7 +206,8 @@ def file_rows(files, output: bool = False) -> list[dict]:
             "format": f.get("format", ""),
             "description": f.get("description", ""),
             "notes": "; ".join(notes),
-            "columns": [(_output_column if output else _input_column)(c) for c in columns],
+            "columns": [_output_column(c, SIMULATION_OUTPUT_ROLES if simulation else OUTPUT_ROLES) if output
+                        else _input_column(c) for c in columns],
         })
     return rows
 
@@ -214,7 +241,11 @@ def model_card(extras) -> dict | None:
     parameters = sections["parameters"] if isinstance(sections["parameters"], dict) else {}
     documentation = sections["documentation"] if isinstance(sections["documentation"], dict) else {}
     refs = documentation.get("references")
+    task = sections["task"] if isinstance(sections["task"], dict) else {}
+    kind = task.get("type") if task.get("type") in KINDS else None
     return {
+        "kind": kind,
+        "kind_label": KINDS.get(kind, ""),
         "valid": valid,
         "errors": [i for i in issues if i.get("severity") == "error"],
         "warnings": [i for i in issues if i.get("severity") == "warning"],
@@ -222,7 +253,7 @@ def model_card(extras) -> dict | None:
         "unknown_keys_rejected": parameters.get("additionalProperties") is False,
         "rules": [r for r in parameters.get("rules") or [] if isinstance(r, str)],
         "inputs": file_rows(sections["inputs"]),
-        "outputs": file_rows(sections["outputs"], output=True),
+        "outputs": file_rows(sections["outputs"], output=True, simulation=kind == "simulation"),
         "resources": _pairs(sections["resources"], _RESOURCE_LABELS),
         "documentation": _pairs(documentation, _DOC_LABELS),
         "references": [r for r in (refs if isinstance(refs, list) else []) if isinstance(r, str)],

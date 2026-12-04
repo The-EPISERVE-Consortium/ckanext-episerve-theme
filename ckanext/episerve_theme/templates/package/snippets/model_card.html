@@ -12,6 +12,7 @@ Model card tab of a model entry. `card` is h.episerve_model_card(pkg.extras)
     {% else %}
       <span class="epi-card-badge">{{ _('Model card not checked') }}</span>
     {% endif %}
+    {% if card.kind_label %}<span class="epi-card-badge epi-model-kind">{{ _(card.kind_label) }}</span>{% endif %}
     </div>
     {% if card.errors or card.warnings %}
     <ul class="epi-card-issues">
@@ -53,7 +54,7 @@ Model card tab of a model entry. `card` is h.episerve_model_card(pkg.extras)
         <td>{{ p.type }}</td>
         <td>{% if p.default %}<code>{{ p.default }}</code>{% else %}&ndash;{% endif %}</td>
         <td>{{ p.range or '–' }}</td>
-        <td>{{ p.description }}{% if p.examples %} <span class="epi-card-hint">{{ _('Examples') }}: <code>{{ p.examples }}</code></span>{% endif %}</td>
+        <td>{{ p.description }}{% if p.pathogen %} <span class="epi-card-hint epi-model-pathogen">{{ _('From a pathogen card') }}: <code>{{ p.pathogen.parameter }}</code>{% if p.pathogen.details %} ({{ p.pathogen.details }}){% endif %}</span>{% endif %}{% if p.examples %} <span class="epi-card-hint">{{ _('Examples') }}: <code>{{ p.examples }}</code></span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

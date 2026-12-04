@@ -36,7 +36,7 @@ def test_parameter_rows():
     assert list(rows) == ["history_length", "prediction_length", "prediction_offset", "method", "alpha"]
     assert rows["history_length"] == {
         "name": "history_length", "required": True, "type": "integer (steps)", "default": "",
-        "range": "≥ 3", "description": "rows of history", "examples": "",
+        "range": "≥ 3", "description": "rows of history", "examples": "", "pathogen": None,
     }
     assert rows["prediction_length"]["range"] == "1 – 512"
     assert rows["prediction_offset"]["default"] == "0"
@@ -125,3 +125,61 @@ def test_card_extras_are_the_sync_flows():
 def test_sections_match_episerve_specs():
     # A section added to the model-card spec must also be listed (and shown) by the theme.
     assert set(mc.SECTIONS) == set(MODEL_CARD_SECTIONS)
+
+
+def _seir_extras():
+    from importlib import resources
+
+    card = json.loads(resources.files("episerve_specs.specs.model_card").joinpath(
+        "examples/model__simulation__generic__seir.json").read_text())
+    return _extras(**{s: card[f"episerve:{s}"] for s in MODEL_CARD_SECTIONS if f"episerve:{s}" in card})
+
+
+def test_kind_of_model():
+    assert mc.model_card(_seir_extras())["kind"] == "simulation"
+    assert mc.model_card(_seir_extras())["kind_label"] == "Simulation model"
+    forecast = mc.model_card(_extras(task={"type": "forecast"}))
+    assert (forecast["kind"], forecast["kind_label"]) == ("forecast", "Forecast model")
+    for task in ({"type": "other"}, "[1]", None):
+        card = mc.model_card(_extras(task=task, parameters=PARAMETERS) if task is not None else _extras(parameters=PARAMETERS))
+        assert (card["kind"], card["kind_label"]) == (None, "")
+
+
+def test_simulation_outputs_and_no_inputs():
+    card = mc.model_card(_seir_extras())
+    assert card["inputs"] == []
+    labels = {c["where"]: (c["role"], c["role_label"]) for c in card["outputs"][0]["columns"]}
+    assert labels["replicate"] == ("replicate", "Number of the run")
+    assert labels["day"] == ("time", "Time step of the simulation")
+    assert labels["S"] == ("state", "Number in a compartment")
+    assert labels["new_infections"] == ("flow", "Transitions during the time step")
+
+
+def test_forecast_keeps_forecast_words():
+    card = mc.model_card(_extras(task={"type": "forecast"}, outputs=[{"file": "p.tsv", "columns": [
+        {"name": "date", "role": "time"}, {"name": "S", "role": "state"}]}]))
+    cols = card["outputs"][0]["columns"]
+    assert cols[0]["role_label"] == "Time of the forecast step"
+    assert cols[1]["role_label"] == "" and cols[1]["role"] == "state"
+
+
+def test_parameters_linked_to_a_pathogen_card():
+    rows = {r["name"]: r for r in mc.model_card(_seir_extras())["parameters"]}
+    assert rows["r0"]["pathogen"] == {"parameter": "reproduction_number", "details": "mean, basic"}
+    assert rows["latent_period"]["pathogen"] == {"parameter": "latent_period", "details": "mean"}
+    assert rows["population"]["pathogen"] is None
+    assert mc.pathogen_link({"pathogenParameter": "latent_period"}) is None
+    assert mc.pathogen_link({"pathogenParameter": {"statistic": "mean"}}) is None
+
+
+def test_template_shows_kind_and_pathogen_links():
+    from pathlib import Path
+
+    import jinja2
+
+    templates = Path(mc.__file__).parent / "templates"
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(templates), autoescape=True)
+    html = env.get_template("package/snippets/model_card.html").render(card=mc.model_card(_seir_extras()), _=lambda t: t)
+    assert "Simulation model" in html
+    assert "From a pathogen card: <code>reproduction_number</code> (mean, basic)" in html
+    assert "Number in a compartment" in html and ">Input<" not in html

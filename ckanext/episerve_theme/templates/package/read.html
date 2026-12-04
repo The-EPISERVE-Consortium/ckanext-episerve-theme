@@ -39,7 +39,8 @@
 
   {# Upper card: title + description #}
   <div class="epi-ds-header">
-    {% if card %}
+    {# A forecast picture (history and forecast band); simulation models have none. #}
+    {% if card and card.kind != 'simulation' %}
     <svg class="epi-model-forecast" viewBox="0 0 320 140" fill="none" aria-hidden="true" focusable="false">
       <path d="M175 91 C202 57 208 69 232 39 S269 35 298 12 L298 128 C269 119 257 129 232 114 S201 110 175 91Z" fill="#dfebfd"/>
       <path d="M175 91 C204 64 212 85 237 62 S271 63 298 45 L298 108 C273 99 261 111 237 96 S203 102 175 91Z" fill="#c9ddfa"/>
