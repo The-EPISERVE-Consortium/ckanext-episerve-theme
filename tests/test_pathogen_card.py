@@ -60,12 +60,15 @@ def test_view_identity_and_status():
 
 def test_view_overview_counts_usable_and_checked_records():
     rows = {row["parameter"]: row for row in pc.view(answer())["parameters"]}
+    # the evidence of a row: its records in use (the excluded serial interval record is not)
+    assert [r["number"] for r in rows["Incubation period"].pop("evidence")] == [1]
+    assert rows["Serial interval"].pop("evidence") == []
     assert rows["Incubation period"] == {
         "key": "incubation_period", "category": "other", "parameter": "Incubation period", "subtype": "Subtype A", "subtype_id": "a",
-        "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"], "definition": pc.DEFINITIONS["incubation_period"], "links": [{"label": "#1", "number": 1}]}
+        "records": 1, "checked": 1, "excluded": 0, "ranges": ["median 2.7 days"], "definition": pc.DEFINITIONS["incubation_period"]}
     assert rows["Serial interval"] == {
         "key": "serial_interval", "category": "other", "parameter": "Serial interval", "subtype": "", "subtype_id": "",
-        "records": 0, "checked": 0, "excluded": 1, "ranges": [], "definition": pc.DEFINITIONS["serial_interval"], "links": []}
+        "records": 0, "checked": 0, "excluded": 1, "ranges": [], "definition": pc.DEFINITIONS["serial_interval"]}
 
 
 def test_view_records_are_readable():
@@ -312,15 +315,15 @@ def test_malformed_values_do_not_break_the_overview():
 def test_overview_rows_follow_the_subtype_filter():
     card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
     html = render_body(pc.view(answer(card)))
-    overview = html[html.index("<h3>Parameters</h3>"):html.index("<h3>Evidence</h3>")]
-    assert "<th class=\"epi-col-subtype\">Subtype</th>" in overview and overview.count('data-subtype="a"') == 1 and overview.count('data-subtype="b"') == 1
+    assert "<th class=\"epi-col-subtype\">Subtype</th>" in html
+    # per subtype: the parameter row, the row holding its evidence, and the evidence record
+    assert html.count('data-subtype="a"') == 3 and html.count('data-subtype="b"') == 3
     one = render_body(pc.view(answer(values_card({"subtype": "a", "summary": {"mean": 1}}))))
     assert "epi-col-subtype" not in one
 
-
 def test_body_shows_the_values_of_each_parameter():
     html = render_body(pc.view(answer(values_card({"summary": {"mean": 1.9}}, {"summary": {"mean": 1.4}}))))
-    assert "mean 1.4–1.9 days" in html and "records)" not in html and "<th>Values</th>" in html
+    assert "mean 1.4–1.9 days" in html and "records)" not in html and '<th class="epi-col-values">Values</th>' in html
 
 
 # ── parameter definitions ─────────────────────────────────────────────────────
@@ -341,39 +344,40 @@ def test_every_parameter_of_the_spec_has_a_definition():
     assert found and set(found) == set(pc.DEFINITIONS)
 
 
-def test_parameter_names_in_both_tables_explain_the_parameter_on_hover():
+def test_parameter_names_explain_the_parameter_on_hover():
     html = render_body(pc.view(answer(values_card({"summary": {"mean": 1}}, {"parameter": "unknown_thing"}))))
     title = f'<span class="epi-card-term" title="{pc.DEFINITIONS["incubation_period"]}">Incubation period</span>'
-    assert html.count(title) == 2  # Parameters and Evidence
+    assert html.count(title) == 1  # the evidence of a row names its parameter in the heading of the box
     assert "<td>Unknown thing</td>" in html
-
 
 # ── row numbers and links from the overview ───────────────────────────────────
 
-def test_number_links_join_runs_of_consecutive_rows():
-    assert pc._number_links([]) == []
-    assert pc._number_links([1, 3, 4, 5, 9]) == [
-        {"label": "#1", "number": 1}, {"label": "#3–#5", "number": 3}, {"label": "#9", "number": 9}]
-
-
-def test_usable_records_are_numbered_first_and_the_overview_links_to_them():
+def test_usable_records_are_numbered_first_and_each_parameter_holds_its_evidence():
     card = values_card({"summary": {"mean": 1}, "excluded_reason": "x"}, {"summary": {"mean": 2}},
                        {"parameter": "generation_time", "summary": {"mean": 3}}, {"summary": {"mean": 4}})
     view = pc.view(answer(card))
     # without categories from the API: the parameters in the order they first appear
     assert [(r["id"], r["number"]) for r in view["records"]] == [("ev-0", 4), ("ev-1", 1), ("ev-2", 3), ("ev-3", 2)]
-    links = {r["parameter"]: [l["label"] for l in r["links"]] for r in view["parameters"]}
-    assert links == {"Incubation period": ["#1–#2"], "Generation time": ["#3"]}
+    evidence = {r["parameter"]: [e["number"] for e in r["evidence"]] for r in view["parameters"]}
+    assert evidence == {"Incubation period": [1, 2], "Generation time": [3]}
 
-
-def test_body_numbers_the_evidence_rows_and_links_the_overview_to_them():
+def test_body_puts_the_numbered_evidence_under_its_parameter_row():
     card = values_card({"summary": {"mean": 1}}, {"summary": {"mean": 2}}, {"summary": {"mean": 3}, "excluded_reason": "x"})
     html = render_body(pc.view(answer(card)))
     shown, collapsed = parts(html)
     assert '<th class="epi-col-number">#</th>' in shown
     assert 'id="epi-ev-1"' in shown and 'id="epi-ev-2"' in shown and 'id="epi-ev-3"' in collapsed
-    assert '<a href="#epi-ev-1">#1–#2</a>' in html and 'href="#epi-ev-3"' not in html
+    row = shown.index('class="epi-param-row epi-param-open"')
+    box = shown.index('class="epi-evidence-row"')
+    assert row < box < shown.index('id="epi-ev-1"') < shown.index('id="epi-ev-2"')
+    assert 'aria-controls="epi-par-other-1-ev"' in shown and 'id="epi-par-other-1-ev"' in shown
+    assert "2 evidence records" in shown and "Supporting evidence &mdash; Incubation period" in shown
 
+
+def test_a_parameter_without_evidence_in_use_has_no_box_to_open():
+    card = values_card({"summary": {"mean": 3}, "excluded_reason": "x"})
+    shown, _ = parts(render_body(pc.view(answer(card))))
+    assert "0 evidence records" in shown and "epi-param-toggle" not in shown and "epi-evidence-row" not in shown
 
 # ── subtype filter ────────────────────────────────────────────────────────────
 
@@ -401,17 +405,16 @@ def test_body_offers_a_filter_only_when_there_is_something_to_choose():
     html = render_body(pc.view(answer(two)))
     assert 'class="epi-subtype-filter"' in html and '<option value="">All subtypes</option>' in html
     assert '<option value="a">A (1)</option>' in html and '<option value="__none">' not in html
-    assert html.count('data-subtype="a"') == 2 and html.count('data-subtype="b"') == 2  # overview and evidence
+    assert html.count('data-subtype="a"') == 3 and html.count('data-subtype="b"') == 3  # row, its box, the record
     one = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "a", "summary": {"mean": 2}})
     assert "epi-subtype-filter" not in render_body(pc.view(answer(one)))
 
 
-def test_the_subtype_filter_comes_before_both_tables_it_filters():
+def test_the_subtype_filter_comes_before_the_table_it_filters():
     two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
     html = render_body(pc.view(answer(two)))
-    assert html.index("epi-subtype-filter") < html.index("<h3>Parameters</h3>") < html.index("<h3>Evidence</h3>")
+    assert html.index("epi-subtype-filter") < html.index(">Parameters</h3>")
     assert html.count("epi-subtype-filter") == 1
-
 
 def test_records_without_a_subtype_can_be_chosen():
     card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
@@ -436,29 +439,33 @@ def test_only_column_headings_sort_not_the_row_labels_of_the_identity_table():
     assert "closest('thead th')" in html and "t.tHead" in html
 
 
-def test_the_evidence_table_has_a_subtype_column_like_the_overview():
+def test_the_evidence_of_a_row_names_its_subtype_once():
     two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
     html = render_body(pc.view(answer(two)))
-    evidence = html[html.index("<h3>Evidence</h3>"):]
-    assert "<th>Parameter</th><th class=\"epi-col-subtype\">Subtype</th><th>Estimate</th>" in evidence
-    assert '<td class="epi-col-subtype">A</td>' in evidence and '<br><span class="epi-card-hint">A</span>' not in evidence
+    assert "Supporting evidence &mdash; Incubation period (A)" in html
+    assert "Supporting evidence &mdash; Incubation period (Not specified)" in html
+    assert '<th class="epi-col-number">#</th><th>Estimate</th>' in html  # no parameter or subtype column inside
     one = render_body(pc.view(answer(values_card({"subtype": "a", "summary": {"mean": 1}}))))
-    assert "epi-col-subtype" not in one[one.index("<h3>Evidence</h3>"):]
+    assert "Supporting evidence &mdash; Incubation period</div>" in one
 
+
+def test_the_records_not_in_use_name_their_parameter_and_subtype():
+    card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}, "excluded_reason": "x"})
+    _, collapsed = parts(render_body(pc.view(answer(card))))
+    assert '<th>Parameter</th><th class="epi-col-subtype">Subtype</th><th>Estimate</th>' in collapsed
+    assert '<td class="epi-col-subtype">B</td>' in collapsed
 
 def test_the_subtype_columns_are_marked_so_that_they_can_be_narrow():
     two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
     html = render_body(pc.view(answer(two)))
-    assert html.count('<th class="epi-col-subtype">Subtype</th>') == 2
-    assert html.count('<td class="epi-col-subtype">') == 2 + 2  # overview rows and evidence rows
-
+    assert html.count('<th class="epi-col-subtype">Subtype</th>') == 1
+    assert html.count('<td class="epi-col-subtype">') == 2  # the parameter rows
 
 def test_records_without_a_subtype_say_not_specified_not_a_dash():
     card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
     html = render_body(pc.view(answer(card)))
-    assert html.count('<td class="epi-col-subtype">Not specified</td>') == 2  # overview and evidence
+    assert html.count('<td class="epi-col-subtype">Not specified</td>') == 1
     assert '<td class="epi-col-subtype">–</td>' not in html
-
 
 # ── API access examples ───────────────────────────────────────────────────────
 
@@ -572,8 +579,8 @@ def test_without_categories_there_is_one_section():
 def test_body_has_a_heading_and_tables_per_category():
     card = values_card({"summary": {"mean": 1}}, {"parameter": "serial_interval", "summary": {"mean": 2}})
     html = render_body(pc.view(answer(card, categories=CATEGORIES)))
-    assert html.count('<h4 class="epi-card-category">Transmission</h4>') == 2      # parameters and evidence
-    assert html.count('<h4 class="epi-card-category">Course of infection</h4>') == 2
+    assert html.count('<h4 class="epi-card-category">Transmission</h4>') == 1
+    assert html.count('<h4 class="epi-card-category">Course of infection</h4>') == 1
     assert "Severity" not in html                                                   # no records, no heading
     assert html.index("Transmission") < html.index("Course of infection")
 

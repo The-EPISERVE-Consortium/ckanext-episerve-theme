@@ -187,18 +187,6 @@ def _values(found: list, usable: int) -> list[str]:
     return lines
 
 
-def _number_links(numbers: list[int]) -> list[dict]:
-    """Row numbers as link labels, runs of consecutive numbers joined: [1, 3, 4, 5] -> #1, #3–#5 (each to its first row)."""
-    links, start = [], None
-    for i, number in enumerate(numbers):
-        if start is None:
-            start = number
-        if i + 1 == len(numbers) or numbers[i + 1] != number + 1:
-            links.append({"label": f"#{start}" + (f"–#{number}" if number != start else ""), "number": start})
-            start = None
-    return links
-
-
 def _subtype_options(records: list, subtypes: dict) -> list[dict]:
     """The subtypes that records belong to (declared ones first, in their order), with record counts."""
     counts: dict = {}
@@ -319,7 +307,7 @@ def view(answer) -> dict | None:
         row = overview.setdefault((key, subtype), {
             "key": key, "parameter": _name(key), "definition": DEFINITIONS.get(key, ""),
             "subtype": subtypes.get(subtype, subtype), "subtype_id": subtype,
-            "records": 0, "checked": 0, "excluded": 0, "ranges": [], "numbers": []})
+            "records": 0, "checked": 0, "excluded": 0, "ranges": [], "evidence": []})
         if excluded or superseded_by:
             row["excluded"] += 1
         else:
@@ -375,8 +363,9 @@ def view(answer) -> dict | None:
     # each record keeps one number however the table is sorted or filtered: records in use first, then the others
     for number, record in enumerate(ordered + unused, start=1):
         record["number"] = number
-        if record in usable:
-            overview[(record["key"], record["subtype_id"])]["numbers"].append(number)
+    # the records in use of each parameter and subtype, shown when its row of the Parameters table is opened
+    for record in ordered:
+        overview[(record["key"], record["subtype_id"])]["evidence"].append(record)
     by_id = {r["id"]: r for r in records if r["id"]}
     for record in records:
         record["category"] = category_of.get(record["key"], "other")
@@ -387,7 +376,6 @@ def view(answer) -> dict | None:
     rows = []
     for key in sorted(overview, key=lambda k: (rank[k[0]], place[k[1]])):
         overview[key]["ranges"] = _values(found.get(key, []), overview[key]["records"])
-        overview[key]["links"] = _number_links(overview[key].pop("numbers"))
         overview[key]["category"] = category_of.get(key[0], "other")
         rows.append(overview[key])
     sections = []

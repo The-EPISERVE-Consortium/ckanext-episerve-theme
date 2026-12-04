@@ -10,18 +10,23 @@ Pathogen card tab: loaded from /pathogen-card-view/<QID> (plugin.py, pathogen_ca
   var status = root.querySelector('.epi-pathogen-card-status');
   var version = root.dataset.version;
   var failed = {{ _('The pathogen card is not available right now. Please reload the page to try again.')|tojson }};
-  // A row is shown if it has the chosen subtype and, for the row of a subgroup, its whole-group row is open.
+  // A row is shown if it has the chosen subtype; the row of a subgroup also needs its whole-group row open,
+  // and the evidence of a parameter its row of the Parameters table.
   var wanted = '';
+  function expanded(row, selector) {
+    var button = row && row.querySelector(selector);
+    return !!button && button.getAttribute('aria-expanded') === 'true';
+  }
   function refresh() {
     root.querySelectorAll('tr[data-subtype]').forEach(function (row) {
       var other = wanted !== '' && row.dataset.subtype !== (wanted === '__none' ? '' : wanted);
-      var head = row.dataset.parent && document.getElementById('epi-ev-' + row.dataset.parent);
-      var folded = head && head.querySelector('.epi-subgroup-toggle').getAttribute('aria-expanded') !== 'true';
-      row.hidden = other || !!folded;
+      var folded = row.dataset.parent && !expanded(document.getElementById('epi-ev-' + row.dataset.parent), '.epi-subgroup-toggle');
+      var closed = row.dataset.row && !expanded(document.getElementById(row.dataset.row), '.epi-param-toggle');
+      row.hidden = other || !!folded || !!closed;
     });
   }
-  function open(head, yes) {
-    var button = head && head.querySelector('.epi-subgroup-toggle');
+  function open(row, selector, yes) {
+    var button = row && row.querySelector(selector);
     if (button) button.setAttribute('aria-expanded', yes ? 'true' : 'false');
   }
   // the subtype selector of the loaded card: hide the rows of the other subtypes
@@ -30,41 +35,52 @@ Pathogen card tab: loaded from /pathogen-card-view/<QID> (plugin.py, pathogen_ca
     wanted = e.target.value;
     refresh();
   });
-  // a "subgroups" button opens or closes the rows by age group, sex or clinical group under its row;
-  // a link to a folded row opens its whole-group row first
   root.addEventListener('click', function (e) {
+    // a "subgroups" button opens or closes the rows by age group, sex or clinical group under its row
     var button = e.target.closest('.epi-subgroup-toggle');
     if (button) {
-      open(button.closest('tr'), button.getAttribute('aria-expanded') !== 'true');
+      open(button.closest('tr'), '.epi-subgroup-toggle', button.getAttribute('aria-expanded') !== 'true');
       refresh();
       return;
     }
+    // a link to an evidence row opens the rows that hold it: its parameter and its whole-group row
     var link = e.target.closest('a[href^="#epi-ev-"]');
     var target = link && document.getElementById(link.getAttribute('href').slice(1));
-    if (target && target.dataset.parent) {
-      open(document.getElementById('epi-ev-' + target.dataset.parent), true);
+    if (target) {
+      if (target.dataset.parent) open(document.getElementById('epi-ev-' + target.dataset.parent), '.epi-subgroup-toggle', true);
+      var holder = target.closest('tr.epi-evidence-row');
+      if (holder) open(document.getElementById(holder.dataset.row), '.epi-param-toggle', true);
+      refresh();
+      return;
+    }
+    // a click on a row of the Parameters table (not on a link) opens or closes its evidence
+    var row = e.target.closest('tr.epi-param-row');
+    if (row && !e.target.closest('a') && row.querySelector('.epi-param-toggle')) {
+      open(row, '.epi-param-toggle', !expanded(row, '.epi-param-toggle'));
       refresh();
     }
   });
-  // sort a table by a clicked column heading, by the text of the cells (numbers inside the text count as numbers)
+  // sort a table by a clicked column heading, by the text of the cells (numbers inside the text count as numbers);
+  // the rows that belong to a row (its subgroups, its evidence) stay under it
   var collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   root.addEventListener('click', function (e) {
     var th = e.target.closest('thead th');
     var table = th && th.closest('table.epi-card-table');
-    if (!table || !root.contains(table)) return;
+    if (!table || !root.contains(table) || th.classList.contains('epi-col-toggle')) return;
     var column = Array.prototype.indexOf.call(th.parentNode.children, th);
     var down = th.getAttribute('aria-sort') === 'ascending';
-    table.querySelectorAll('thead th').forEach(function (h) { h.removeAttribute('aria-sort'); });
+    table.tHead.querySelectorAll('th').forEach(function (h) { h.removeAttribute('aria-sort'); });
     th.setAttribute('aria-sort', down ? 'descending' : 'ascending');
     var body = table.tBodies[0];
-    var rows = Array.prototype.slice.call(body.rows);
-    // sort the rows of whole groups (and single rows); the rows of subgroups stay under their row
-    rows.filter(function (row) { return !row.dataset.parent; }).sort(function (a, b) {
-      return (down ? -1 : 1) * collator.compare(a.cells[column].textContent.trim(), b.cells[column].textContent.trim());
-    }).forEach(function (row) {
-      body.appendChild(row);
-      var number = row.id.replace('epi-ev-', '');
-      rows.forEach(function (sub) { if (sub.dataset.parent === number) body.appendChild(sub); });
+    var groups = [];
+    Array.prototype.forEach.call(body.rows, function (row) {
+      if (row.dataset.parent || row.dataset.row) groups[groups.length - 1].push(row);
+      else groups.push([row]);
+    });
+    groups.sort(function (a, b) {
+      return (down ? -1 : 1) * collator.compare(a[0].cells[column].textContent.trim(), b[0].cells[column].textContent.trim());
+    }).forEach(function (group) {
+      group.forEach(function (row) { body.appendChild(row); });
     });
   });
   fetch('/pathogen-card-view/' + encodeURIComponent(root.dataset.qid) + (version ? '?version=' + encodeURIComponent(version) : ''))

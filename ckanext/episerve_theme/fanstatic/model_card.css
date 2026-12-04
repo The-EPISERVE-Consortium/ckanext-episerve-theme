@@ -167,3 +167,39 @@
 .epi-subgroup-toggle[aria-expanded="true"]::before { content:"− "; }
 .epi-card-table tr.epi-subgroup td { background:#f8fafd; }
 .epi-card-table tr.epi-subgroup td:nth-child(2) { padding-left:1.4rem; }
+/* pathogen card: a label for the Pathogen and Parameters panels */
+.epi-model-page .epi-card-panel h3.epi-card-label { display:inline-block; margin:0 .9rem .6rem 0; padding:.2rem .75rem; border-radius:.3rem; background:#1e314f; color:#fff; font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.epi-card-parameters > .epi-card-hint { font-size:.8rem; }
+/* pathogen card: each row of the Parameters table opens the table of its evidence below it */
+.epi-param-table .epi-col-toggle { width:1.6rem; padding-right:0; }
+.epi-param-row.epi-param-open { cursor:pointer; }
+.epi-param-row.epi-param-open:hover td { background:#eef4fc; }
+.epi-param-toggle { width:1.2rem; height:1.2rem; padding:0; border:0; background:none; color:#344c70; cursor:pointer; line-height:1; }
+.epi-param-toggle::before { content:"\203A"; display:inline-block; font-size:1.15rem; font-weight:700; transition:transform .15s; }
+.epi-param-toggle[aria-expanded="true"]::before { transform:rotate(90deg); }
+.epi-param-row:has(.epi-param-toggle[aria-expanded="true"]) td { background:#eef4fc; border-bottom-color:transparent; }
+.epi-evidence-count { display:inline-block; padding:.05rem .6rem; border-radius:1rem; background:#e3edf9; color:#1e4f86; font-size:.78rem; white-space:nowrap; }
+.epi-evidence-count.epi-evidence-none { background:#eef1f5; color:#6b7a90; }
+.epi-model-page .epi-card-table tr.epi-evidence-row > td { padding:.15rem .5rem .8rem 1.6rem; background:#eef4fc; }
+.epi-evidence-box { border:1px solid #c9d8ee; border-radius:.4rem; background:#fff; padding:.5rem .6rem .3rem; }
+.epi-evidence-title { margin:0 0 .35rem; font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#344c70; }
+.epi-model-page .epi-evidence-table { font-size:.8rem; }
+.epi-model-page .epi-evidence-table tbody tr:last-child td { border-bottom:0; }
+.epi-card-table .epi-col-notes { max-width:16rem; }
+.epi-card-table .epi-col-notes summary { cursor:pointer; color:#344c70; }
+/* the Parameters table and the evidence inside it: narrow toggle and number columns, room for values and sources,
+   white rows (the zebra stripes of the other card tables would mix with the opened rows). The selectors repeat
+   .epi-card-table to outweigh the general width and stripe rules above. */
+.epi-model-page .epi-card-table.epi-param-table th:nth-child(n),
+.epi-model-page .epi-card-table.epi-evidence-table th:nth-child(n) { width:auto; }
+.epi-model-page .epi-card-table.epi-param-table th.epi-col-toggle { width:2rem; }
+.epi-model-page .epi-card-table.epi-evidence-table th.epi-col-number { width:2.2rem; }
+.epi-model-page .epi-card-table.epi-param-table th.epi-col-values { width:22%; }
+.epi-model-page .epi-card-table.epi-param-table th.epi-col-evidence { width:12rem; }
+.epi-model-page .epi-card-table.epi-evidence-table th.epi-col-study { width:17%; }
+.epi-model-page .epi-card-table.epi-evidence-table th.epi-col-source { width:26%; }
+.epi-model-page .epi-card-table.epi-param-table > tbody > tr:nth-child(n),
+.epi-model-page .epi-card-table.epi-evidence-table > tbody > tr:nth-child(n) { background:#fff; }
+.epi-model-page .epi-card-table.epi-param-table > tbody > tr > td,
+.epi-model-page .epi-card-table.epi-evidence-table td,
+.epi-model-page .epi-card-table.epi-evidence-table th { border-left:0; border-right:0; }

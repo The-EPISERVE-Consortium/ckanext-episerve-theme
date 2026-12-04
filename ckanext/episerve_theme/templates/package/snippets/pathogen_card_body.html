@@ -1,17 +1,24 @@
 {# The content of the Pathogen card tab. `view` is pathogen_card.view(...); every value may be empty. #}
-{% macro evidence_table(records) %}
-  <div class="epi-card-scroll"><table class="epi-card-table">
-    <thead><tr><th class="epi-col-number">#</th><th>{{ _('Parameter') }}</th>{% if view.subtype_options|length > 1 %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}{% if view.has_groups %}<th>{{ _('Group') }}</th>{% endif %}<th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th>{{ _('Study') }}</th><th>{{ _('Source') }}</th><th>{{ _('Review') }}</th></tr></thead>
+{# The evidence records of a table. Nested (in an opened row of the Parameters table), the parameter and
+   subtype are the ones of that row; the table of records not in use names them in every row. #}
+{% macro evidence_table(records, nested=False) %}
+  {% set by_subtype = not nested and view.subtype_options|length > 1 %}
+  <div class="epi-card-scroll"><table class="epi-card-table{% if nested %} epi-evidence-table{% endif %}">
+    <thead><tr><th class="epi-col-number">#</th>{% if not nested %}<th>{{ _('Parameter') }}</th>{% endif %}{% if by_subtype %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}{% if view.has_groups %}<th>{{ _('Group') }}</th>{% endif %}<th>{{ _('Estimate') }}</th><th>{{ _('Distribution') }}</th><th class="epi-col-study">{{ _('Study') }}</th><th class="epi-col-source">{{ _('Source') }}</th><th>{{ _('Review') }}</th><th>{{ _('Notes') }}</th></tr></thead>
     <tbody>
     {% for r in records %}
+    {% set toggle %}{% if r.subgroups %}<br><button type="button" class="epi-subgroup-toggle" aria-expanded="false" data-number="{{ r.number }}">{{ r.subgroups }} {{ _('subgroups') if r.subgroups > 1 else _('subgroup') }}</button>{% endif %}{% endset %}
     <tr data-subtype="{{ r.subtype_id }}" id="epi-ev-{{ r.number }}"{% if r.parent %} data-parent="{{ r.parent }}" class="epi-subgroup" hidden{% endif %}>
-      <td class="epi-col-number">{{ r.number }}</td><td>{% if r.definition %}<span class="epi-card-term" title="{{ r.definition }}">{{ r.parameter }}</span>{% else %}{{ r.parameter }}{% endif %}{% if r.subgroups %}<br><button type="button" class="epi-subgroup-toggle" aria-expanded="false" data-number="{{ r.number }}">{{ r.subgroups }} {{ _('subgroups') if r.subgroups > 1 else _('subgroup') }}</button>{% endif %}</td>{% if view.subtype_options|length > 1 %}<td class="epi-col-subtype">{{ r.subtype or _('Not specified') }}</td>{% endif %}
-      {% if view.has_groups %}<td>{{ r.group or _('All') }}</td>{% endif %}
-      <td>{% for line in r.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
+      <td class="epi-col-number">{{ r.number }}</td>
+      {% if not nested %}<td>{% if r.definition %}<span class="epi-card-term" title="{{ r.definition }}">{{ r.parameter }}</span>{% else %}{{ r.parameter }}{% endif %}{% if not view.has_groups %}{{ toggle }}{% endif %}</td>{% endif %}
+      {% if by_subtype %}<td class="epi-col-subtype">{{ r.subtype or _('Not specified') }}</td>{% endif %}
+      {% if view.has_groups %}<td>{{ r.group or _('All') }}{{ toggle }}</td>{% endif %}
+      <td>{% for line in r.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}{% if nested and r.kind %}<br><span class="epi-card-hint">{{ r.kind }}</span>{% endif %}{% if nested and not view.has_groups %}{{ toggle }}{% endif %}</td>
       <td>{{ r.distribution or '–' }}{% if r.derivation %}<br><span class="epi-card-hint">{{ _(r.derivation) }}</span>{% endif %}</td>
       <td>{% for line in r.context %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
-      <td>{% if r.source.url %}<a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.source.label }}</a>{% else %}{{ r.source.label }}{% endif %}{% if r.notes %}<details><summary>{{ _('Notes') }}</summary>{{ r.notes }}</details>{% endif %}</td>
+      <td>{% if r.source.url %}<a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.source.label }}</a>{% else %}{{ r.source.label }}{% endif %}</td>
       <td>{% if r.excluded %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Excluded') }}</span><br><span class="epi-card-hint">{{ r.excluded }}</span>{% elif r.superseded_by %}<span class="epi-card-badge">{{ _('Superseded') }}</span><br><span class="epi-card-hint">{{ _('by') }} {% if r.superseded_by_number %}<a href="#epi-ev-{{ r.superseded_by_number }}">#{{ r.superseded_by_number }}</a> ({{ r.superseded_by }}){% else %}{{ r.superseded_by }}{% endif %}</span>{% elif r.checked %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Checked') }}</span>{% else %}<span class="epi-card-badge">{{ _('Unchecked') }}</span>{% endif %}</td>
+      <td class="epi-col-notes">{% if r.notes|length > 160 %}<details><summary>{{ _('Show note') }}</summary>{{ r.notes }}</details>{% else %}{{ r.notes or '–' }}{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -42,7 +49,7 @@
     {% endif %}
   </section>
 
-  <section class="epi-card-panel"><h3>{{ _('Pathogen') }}</h3>
+  <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Pathogen') }}</h3>
   <div class="epi-card-scroll"><table class="epi-card-table">
     <tbody>
     {% for label, value, url in view.identity %}
@@ -63,32 +70,37 @@
     <span class="epi-card-hint">{{ _('Applies to the parameters and the evidence.') }}</span></p>
   {% endif %}
 
-  <section class="epi-card-panel"><h3>{{ _('Parameters') }}</h3>
+  {% set by_subtype = view.subtype_options|length > 1 %}
+  <section class="epi-card-panel epi-card-parameters"><h3 class="epi-card-label">{{ _('Parameters') }}</h3>
+  {% if view.usable_count %}<span class="epi-card-hint">{{ _('Click a row to show the supporting evidence.') }}</span>{% endif %}
   {% for c in view.categories %}
   {% if view.categories|length > 1 %}<h4 class="epi-card-category">{{ _(c.label) }}</h4>{% endif %}
-  <div class="epi-card-scroll"><table class="epi-card-table">
-    <thead><tr><th>{{ _('Parameter') }}</th>{% if view.subtype_options|length > 1 %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}<th>{{ _('Values') }}</th><th>{{ _('Usable records') }}</th><th>{{ _('Checked') }}</th><th>{{ _('Not in use') }}</th></tr></thead>
+  <div class="epi-card-scroll"><table class="epi-card-table epi-param-table">
+    <thead><tr><th class="epi-col-toggle"><span class="sr-only">{{ _('Show evidence') }}</span></th><th>{{ _('Parameter') }}</th>{% if by_subtype %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}<th class="epi-col-values">{{ _('Values') }}</th><th class="epi-col-evidence">{{ _('Evidence') }}</th><th>{{ _('Checked') }}</th><th>{{ _('Not in use') }}</th></tr></thead>
     <tbody>
     {% for p in c.parameters %}
-    <tr data-subtype="{{ p.subtype_id }}"><td>{% if p.definition %}<span class="epi-card-term" title="{{ p.definition }}">{{ p.parameter }}</span>{% else %}{{ p.parameter }}{% endif %}</td>{% if view.subtype_options|length > 1 %}<td class="epi-col-subtype">{{ p.subtype or _('Not specified') }}</td>{% endif %}<td>{% for line in p.ranges %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td><td>{{ p.records }}{% if p.links %} <span class="epi-card-links">({% for l in p.links %}<a href="#epi-ev-{{ l.number }}">{{ l.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %})</span>{% endif %}</td><td>{{ p.checked }}</td><td>{{ p.excluded }}</td></tr>
+    {% set row_id = 'epi-par-' ~ c.id ~ '-' ~ loop.index %}
+    <tr data-subtype="{{ p.subtype_id }}" id="{{ row_id }}" class="epi-param-row{% if p.evidence %} epi-param-open{% endif %}">
+      <td class="epi-col-toggle">{% if p.evidence %}<button type="button" class="epi-param-toggle" aria-expanded="false" aria-controls="{{ row_id }}-ev" aria-label="{{ _('Show evidence') }}: {{ p.parameter }}{% if p.subtype %} ({{ p.subtype }}){% endif %}"></button>{% endif %}</td>
+      <td>{% if p.definition %}<span class="epi-card-term" title="{{ p.definition }}">{{ p.parameter }}</span>{% else %}{{ p.parameter }}{% endif %}</td>{% if by_subtype %}<td class="epi-col-subtype">{{ p.subtype or _('Not specified') }}</td>{% endif %}
+      <td>{% for line in p.ranges %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
+      <td><span class="epi-evidence-count{% if not p.records %} epi-evidence-none{% endif %}">{{ p.records }} {{ _('evidence record') if p.records == 1 else _('evidence records') }}</span></td>
+      <td>{{ p.checked }}</td><td>{{ p.excluded }}</td>
+    </tr>
+    {% if p.evidence %}
+    <tr class="epi-evidence-row" id="{{ row_id }}-ev" data-subtype="{{ p.subtype_id }}" data-row="{{ row_id }}" hidden>
+      <td colspan="{{ 6 + (1 if by_subtype else 0) }}"><div class="epi-evidence-box">
+        <div class="epi-evidence-title">{{ _('Supporting evidence') }} &mdash; {{ p.parameter }}{% if by_subtype %} ({{ p.subtype or _('Not specified') }}){% endif %}</div>
+        {{ evidence_table(p.evidence, nested=True) }}
+      </div></td>
+    </tr>
+    {% endif %}
     {% endfor %}
     </tbody>
   </table></div>
   {% endfor %}
-  </section>
-
-  <section class="epi-card-panel"><h3>{{ _('Evidence') }}</h3>
-  {# Rows of subgroups (age group, sex, clinical group) are folded under the row of the whole group;
-     records that are not in use are collapsed, so that they are not read as evidence. #}
-  {% if view.usable_count %}
-  {% if view.records|selectattr('subgroups')|list %}<p class="epi-card-hint">{{ _('Rows with a subgroups button hold the result for the whole group; the button shows the results by age group, sex or clinical group.') }}</p>{% endif %}
-  {% for c in view.categories if c.records %}
-  {% if view.categories|length > 1 %}<h4 class="epi-card-category">{{ _(c.label) }}</h4>{% endif %}
-  {{ evidence_table(c.records) }}
-  {% endfor %}
-  {% else %}
-  <p class="epi-license-p">{{ _('No usable records.') }}</p>
-  {% endif %}
+  {% if not view.usable_count %}<p class="epi-license-p">{{ _('No usable records.') }}</p>{% endif %}
+  {# records that are not in use are collapsed, so that they are not read as evidence #}
   {% if view.unused %}
   <details class="epi-excluded">
     <summary>{{ _('Show records not in use') }} ({{ view.unused|length }})</summary>
