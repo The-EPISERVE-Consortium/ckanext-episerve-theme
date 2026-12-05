@@ -1,0 +1,76 @@
+{# The content of the Model inputs tab. `view` is model_inputs.view(...); `api_url` the API call it comes from. #}
+<div class="epi-card epi-mi">
+
+  <section class="epi-card-panel"><h3>{{ _('What this card gives a model') }}</h3>
+    <p class="epi-license-p">{{ _('A compartmental model needs a few numbers from the card: SIR the basic reproduction number R0 and the infectious period D_I, SEIR also the latent period D_E. For each subtype the table shows whether the card has exactly one usable estimate of each. Only means count, only a basic reproduction number counts as R0, and only estimates of that subtype; nothing is averaged. Click a cell for the estimates behind it.') }}</p>
+    <p class="epi-license-p">
+      {% if view.status == 'published' %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
+      {% else %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Draft') }}</span> <span class="epi-card-hint">{{ _('The card has not been reviewed.') }}</span>{% endif %}
+      {% if view.card_version %}<span class="epi-card-hint">{{ _('Card version') }} {{ view.card_version }}</span>{% endif %}
+    </p>
+  </section>
+
+  <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Overview') }}</h3>
+  <div class="epi-card-scroll"><table class="epi-card-table epi-mi-matrix">
+    <thead><tr><th>{{ _('Subtype') }}</th>{% for f in view.formalisms %}<th>{{ f.label }}<br><span class="epi-card-hint">{% for i in f.inputs %}{{ i.symbol }}{{ ', ' if not loop.last }}{% endfor %}</span></th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in view.rows %}
+    <tr><th scope="row">{{ _(row.label) }}</th>
+      {% for cell in row.cells %}
+      <td><button type="button" class="epi-mi-cell{% if cell.complete %} epi-mi-complete{% endif %}" data-target="{{ cell.target }}" aria-pressed="false">
+        {% for i in cell.inputs %}<span class="epi-mi-badge epi-mi-{{ i.css }}" title="{{ _(i.label) }}">{{ i.symbol }}</span>{% endfor %}
+        {% if cell.complete %}<span class="epi-mi-ok">{{ _('complete') }}</span>{% endif %}
+      </button></td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="epi-mi-legend">
+    <span class="epi-mi-badge epi-mi-ready">✓</span> {{ _('one usable estimate') }}
+    <span class="epi-mi-badge epi-mi-choice">?</span> {{ _('several; choose one') }}
+    <span class="epi-mi-badge epi-mi-invalid">!</span> {{ _('estimates exist, none usable') }}
+    <span class="epi-mi-badge epi-mi-missing">–</span> {{ _('no estimate in the card') }}
+  </p>
+  {% if not view.complete %}<p class="epi-card-hint">{{ _('No subtype has a usable estimate for every input yet.') }}</p>{% endif %}
+  </section>
+
+  {% for p in view.panels %}
+  <section class="epi-card-panel epi-mi-panel" id="{{ p.id }}" hidden>
+    <h3>{{ p.formalism }} &middot; {{ _(p.subtype_label) }}</h3>
+    <p class="epi-license-p">{% if p.complete %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Complete') }}</span> <span class="epi-card-hint">{{ _('Every input has one usable estimate.') }}</span>{% else %}<span class="epi-card-badge">{{ _('Incomplete') }}</span> <span class="epi-card-hint">{{ _('Not every input has one usable estimate.') }}</span>{% endif %}</p>
+    <div class="epi-card-scroll"><table class="epi-card-table epi-mi-inputs">
+      <thead><tr><th>{{ _('Input') }}</th><th>{{ _('Status') }}</th><th>{{ _('Value') }}</th><th>{{ _('Estimates in the card') }}</th></tr></thead>
+      <tbody>
+      {% for i in p.inputs %}
+      <tr>
+        <td><span class="epi-card-term"{% if i.definition %} title="{{ i.definition }}"{% endif %}>{{ i.label }}</span><br><span class="epi-card-hint">{{ i.symbol }}{% if i.unit == 'days' %}, {{ _('days') }}{% endif %}</span></td>
+        <td><span class="epi-mi-badge epi-mi-{{ i.css }}">{{ _(i.status_label) }}</span>{% for w in i.warnings %}<br><span class="epi-card-hint">{{ w }}</span>{% endfor %}</td>
+        <td>{% if i.value %}<b>{{ i.value }}</b><br><span class="epi-card-hint">{{ i.suggestion }}</span>{% else %}&ndash;{% endif %}</td>
+        <td>
+          {% for c in i.candidates %}
+          <div class="epi-mi-candidate{% if not c.usable %} epi-mi-unusable{% endif %}">
+            <b>{{ c.id }}</b>{% if c.value %} &middot; {{ c.value }}{% endif %}{% if c.kind %} &middot; {{ c.kind }}{% endif %}
+            {% if c.source.label %} &middot; {% if c.source.url %}<a href="{{ c.source.url }}" target="_blank" rel="noopener">{{ c.source.label }}</a>{% else %}{{ c.source.label }}{% endif %}{% endif %}
+            {% if c.context %}<br><span class="epi-card-hint">{{ c.context|join(' · ') }}</span>{% endif %}
+            {% for problem in c.problems %}<br><span class="epi-mi-problem">{{ _('Not usable') }}: {{ problem }}</span>{% endfor %}
+            {% for w in c.warnings %}<br><span class="epi-mi-warning">{{ w }}</span>{% endfor %}
+            {% if c.notes %}<details><summary>{{ _('Note') }}</summary>{{ c.notes }}</details>{% endif %}
+          </div>
+          {% else %}<span class="epi-card-hint">{{ _('none') }}</span>{% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="epi-license-p"><b>{{ _('Rates') }}:</b>
+      {% for r in p.rates %}{{ r.symbol }} = {{ r.formula }}{% if r.value %} = <b>{{ r.value }}</b>{% endif %}{{ '; ' if not loop.last }}{% endfor %}
+      {% if not p.complete %}<span class="epi-card-hint">({{ _('computed once every input has a usable estimate') }})</span>{% endif %}</p>
+    {% for w in p.warnings %}<p class="epi-mi-warning">{{ w }}</p>{% endfor %}
+    {% if p.unused %}<p class="epi-card-hint">{{ _('Also in the card for this subtype, not used by this model') }}:
+      {% for u in p.unused %}{{ u.label }} ({{ u.count }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </section>
+  {% endfor %}
+
+  <p class="epi-card-hint">{{ _('Computed from the card by the API server on every request (selection rules version') }} {{ view.rules }}): <a href="{{ api_url }}" target="_blank" rel="noopener">{{ api_url }}</a></p>
+</div>

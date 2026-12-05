@@ -10,7 +10,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    dates, extra_links, labels, lineage, model_card, pathogen_card, run_header, signing, simulation, versions,
+    dates, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, run_header, signing, simulation, versions,
 )
 
 
@@ -193,6 +193,51 @@ def pathogen_card_view(qid):
                     content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 
+def model_inputs_view(qid):
+    """The Model inputs tab's content: what the API derives from the card ``qid`` for SIR and SEIR models.
+
+    Asks ``GET /pathogen-cards/{qid}/model-parameters``, then ``…/model-parameters/{formalism}`` for each
+    formalism it lists, and renders them (see model_inputs.py). Same access rules and ``?version=`` as the
+    Pathogen card tab.
+    """
+    if not lineage.valid_qid(qid):
+        return Response("Invalid identifier.", status=400, content_type="text/plain")
+    try:
+        package = toolkit.get_action("package_show")(
+            {"user": getattr(toolkit.current_user, "name", None)}, {"id": qid.lower()})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return Response("Not found.", status=404, content_type="text/plain")
+    if not pathogen_card.qid_for(package):
+        return Response("Not a pathogen card.", status=404, content_type="text/plain")
+    requested = toolkit.request.args.get("version")
+    commit = versions.valid_commit(requested)
+    if requested is not None and not commit:
+        return Response("Invalid version.", status=400, content_type="text/plain")
+    base = f"/pathogen-cards/{qid.upper()}/model-parameters"
+    query = f"?version={commit}" if commit else ""
+
+    def fetch(path):
+        with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}{path}", timeout=30) as r:
+            return json.loads(r.read())
+
+    try:
+        overview = fetch(base + query)
+        names = [f.get("formalism") for f in overview.get("formalisms") or [] if isinstance(f, dict)]
+        details = {n: fetch(f"{base}/{n}{query}") for n in names
+                   if isinstance(n, str) and n.isalnum()}
+        view = model_inputs.view(overview, details)
+    except urllib.error.HTTPError as exc:
+        status = exc.code if exc.code in (403, 404) else 502
+        return Response("The model inputs are not available.", status=status, content_type="text/plain")
+    except Exception:
+        view = None
+    if view is None:
+        return Response("The model inputs are not available.", status=502, content_type="text/plain")
+    return Response(toolkit.render("package/snippets/model_inputs_body.html",
+                                   extra_vars={"view": view, "api_url": f"{API_PUBLIC_URL.rstrip('/')}{base}{query}"}),
+                    content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+
+
 def episerve_simulation(pkg):
     """Template helper: the Simulation tab of a run of a simulation model (see ``simulation.view``).
 
@@ -324,4 +369,5 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         bp.add_url_rule("/lineage-view/<qid>", view_func=lineage_view)
         bp.add_url_rule("/forecast-preview/<qid>", view_func=forecast_preview_view)
         bp.add_url_rule("/pathogen-card-view/<qid>", view_func=pathogen_card_view)
+        bp.add_url_rule("/model-inputs-view/<qid>", view_func=model_inputs_view)
         return bp

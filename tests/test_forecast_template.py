@@ -54,7 +54,7 @@ class Snippets(Extension):
             return Markup('<script src="/static/forecast_preview.js"></script>')
         if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/simulation_preview.html',
                             'package/snippets/pathogen_card.html',
-                            'package/snippets/pathogen_card_api.html'):
+                            'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 

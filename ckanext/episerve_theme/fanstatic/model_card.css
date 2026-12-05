@@ -208,3 +208,25 @@
 .epi-model-page .epi-model-kind { margin-top:.5rem; background:#eef2f8; color:#2b3a55; }
 /* The pathogen card parameter that supplies a model parameter, under its description */
 .epi-model-pathogen { display:block; margin-top:.2rem; }
+
+/* Model inputs tab of a pathogen card (package/snippets/model_inputs_body.html) */
+.epi-mi-matrix th[scope="row"] { white-space:nowrap; text-transform:none; letter-spacing:0; font-size:.85rem; color:inherit; }
+.epi-mi-cell { display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; width:100%; padding:.35rem .5rem; border:1px solid #d4dff0; border-radius:.5rem; background:#fff; cursor:pointer; text-align:left; }
+.epi-mi-cell:hover, .epi-mi-cell[aria-pressed="true"] { border-color:#344c70; background:#eef4fc; }
+.epi-mi-cell.epi-mi-complete { border-color:#1e7a3c; }
+.epi-mi-badge { display:inline-block; min-width:1.6rem; padding:.1rem .45rem; border-radius:.8rem; font-size:.75rem; font-weight:600; text-align:center; background:#f1f5f9; color:#5b6b82; }
+.epi-mi-ready { background:#e6f4ea; color:#1e7a3c; }
+.epi-mi-choice { background:#fff4d6; color:#8a6100; }
+.epi-mi-invalid { background:#fdecea; color:#b42318; }
+.epi-mi-missing { background:#f1f5f9; color:#5b6b82; }
+.epi-mi-cell .epi-mi-missing { text-decoration:line-through; }
+.epi-mi-ok { font-size:.75rem; font-weight:600; color:#1e7a3c; }
+.epi-mi-legend { margin:.6rem 0 0; font-size:.8rem; color:#5b6b82; }
+.epi-mi-legend .epi-mi-badge { margin-left:.6rem; }
+.epi-mi-legend .epi-mi-badge:first-child { margin-left:0; }
+.epi-mi-candidate { padding:.25rem 0; border-bottom:1px dashed #d4dff0; }
+.epi-mi-candidate:last-child { border-bottom:0; }
+.epi-mi-unusable { color:#5b6b82; }
+.epi-mi-problem { font-size:.8rem; color:#b42318; }
+.epi-mi-warning { font-size:.8rem; color:#8a6100; margin:.25rem 0; }
+.epi-mi-candidate summary { cursor:pointer; color:#344c70; font-size:.8rem; }

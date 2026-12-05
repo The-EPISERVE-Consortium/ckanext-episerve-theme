@@ -23,6 +23,12 @@ curl "{{ card }}/evidence?parameter={{ ex.parameter }}{% if ex.subtype %}&subtyp
 # including the records not in use (excluded or superseded)
 curl "{{ card }}/evidence?include_excluded=true"
 
+# what the card gives a model: per formalism (sir, seir) and subtype, which inputs are ready
+curl "{{ card }}/model-parameters"
+
+# the inputs of SEIR with their candidate estimates, status and the rates derived from them
+curl "{{ card }}/model-parameters/seir{% if ex.subtype %}?subtype={{ ex.subtype }}{% endif %}"
+
 # the card as it was at an earlier lakeFS commit
 curl "{{ card }}?version=&lt;commit&gt;"
 
@@ -48,6 +54,8 @@ for record in answer["records"]:
 episerve pathogen-card evidence {{ ex.qid }}{% if ex.subtype %} --subtype {{ ex.subtype }}{% endif %}{% if ex.parameter %} --parameter {{ ex.parameter }}{% endif %}
 episerve pathogen-card evidence {{ ex.qid }} --category severity
 episerve pathogen-card evidence {{ ex.qid }} --subtype none --include-excluded
+episerve pathogen-card model-parameters {{ ex.qid }}
+episerve pathogen-card model-parameters {{ ex.qid }} seir{% if ex.subtype %} --subtype {{ ex.subtype }}{% endif %}
 
 # in Python
 from episerve_client import EpiserveApiClient

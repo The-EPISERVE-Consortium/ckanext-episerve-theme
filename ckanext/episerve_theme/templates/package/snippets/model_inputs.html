@@ -1,0 +1,39 @@
+{#
+Model inputs tab of a pathogen card: loaded from /model-inputs-view/<QID> (plugin.py, model_inputs.py) when the tab
+is opened; the route asks the API server what it derives from the card for SIR and SEIR models.
+#}
+<div class="epi-model-inputs" data-qid="{{ qid }}" data-version="{{ version or '' }}">
+  <p class="epi-api-intro epi-model-inputs-status">{{ _('Open this tab to see what the card gives a model.') }}</p>
+</div>
+<script>
+window.epiModelInputs = (function () {
+  var root = document.querySelector('.epi-model-inputs');
+  var loaded = false;
+  var failed = {{ _('The model inputs are not available right now. Please reload the page to try again.')|tojson }};
+  // a click on a cell of the overview shows the details of that model and subtype
+  function show(id) {
+    root.querySelectorAll('.epi-mi-panel').forEach(function (p) { p.hidden = p.id !== id; });
+    root.querySelectorAll('.epi-mi-cell').forEach(function (c) {
+      c.setAttribute('aria-pressed', c.dataset.target === id ? 'true' : 'false');
+    });
+    var panel = document.getElementById(id);
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  root.addEventListener('click', function (e) {
+    var cell = e.target.closest('.epi-mi-cell');
+    if (cell) show(cell.dataset.target);
+  });
+  return function () {
+    if (loaded) return;
+    loaded = true;
+    var status = root.querySelector('.epi-model-inputs-status');
+    status.textContent = {{ _('Loading…')|tojson }};
+    var version = root.dataset.version;
+    fetch('/model-inputs-view/' + encodeURIComponent(root.dataset.qid) + (version ? '?version=' + encodeURIComponent(version) : ''))
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      // the route renders the server-side template, which escapes every value
+      .then(function (html) { root.innerHTML = html; })
+      .catch(function () { loaded = false; status.textContent = failed; });
+  };
+})();
+</script>

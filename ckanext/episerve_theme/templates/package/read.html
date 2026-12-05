@@ -105,6 +105,9 @@
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab{% if first_tab == 'pathogen-card' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-pathogen-card')">{{ _('Pathogen card') }}</button>
       </li>
+      <li class="nav-item" role="presentation">
+        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-model-inputs'); epiModelInputs()">{{ _('Model inputs') }}</button>
+      </li>
       {% endif %}
       {% if not hide_files %}
       <li class="nav-item" role="presentation">
@@ -142,6 +145,9 @@
       {% if card_qid %}
       <div class="epi-pane" id="tab-pathogen-card"{% if first_tab != 'pathogen-card' %} style="display:none"{% endif %}>
         {% snippet "package/snippets/pathogen_card.html", qid=card_qid, version=ver.commit if ver else None %}
+      </div>
+      <div class="epi-pane" id="tab-model-inputs" style="display:none">
+        {% snippet "package/snippets/model_inputs.html", qid=card_qid, version=ver.commit if ver else None %}
       </div>
       {% endif %}
       {% if not hide_files %}
