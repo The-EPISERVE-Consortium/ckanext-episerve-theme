@@ -40,3 +40,10 @@ def test_snippet_loads_its_own_asset_and_names_the_run():
     text = TEMPLATE.read_text()
     assert "{% asset 'episerve_theme/simulation_preview' %}" in text
     assert 'class="epi-simulation" data-qid="{{ qid }}"' in text
+
+
+def test_translated_text_has_no_percent_sign():
+    """CKAN's _() formats its string with %, so a literal % in the text breaks it ("5–95 % range" → "5–95 {}ange")."""
+    import re
+    for text in re.findall(r"_\('([^']*)'\)", TEMPLATE.read_text()):
+        assert '%' not in text, text
