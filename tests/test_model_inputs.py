@@ -31,6 +31,18 @@ def panel(v, formalism, subtype):
 
 
 # ── view ──────────────────────────────────────────────────────────────────────
+def test_the_column_headers_explain_the_formalism_and_its_inputs():
+    sir, seir = view()["formalisms"]
+    assert seir["title"] == ("SEIR model: S → E → I → R. Needs R0 (basic reproduction number), D_E (latent period), "
+                             "D_I (infectious period). Rates: β = R0 / D_I; σ = 1 / D_E; γ = 1 / D_I.")
+    assert sir["title"].startswith("SIR model: S → I → R. Needs R0 (")
+    r0, latent, _ = seir["inputs"]
+    assert r0["title"].startswith("R0: Basic reproduction number. Average number")
+    assert r0["title"].endswith("Taken from the card: the mean of records with reproduction_type basic of the subtype.")
+    assert latent["title"] == ("D_E: Latent period. Time from infection until the person becomes infectious. "
+                               "Taken from the card: the mean in days of records of the subtype.")
+
+
 
 def test_the_overview_has_a_row_per_subtype_and_a_column_per_formalism():
     v = view()

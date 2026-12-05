@@ -12,7 +12,7 @@
 
   <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Overview') }}</h3>
   <div class="epi-card-scroll"><table class="epi-card-table epi-mi-matrix">
-    <thead><tr><th>{{ _('Subtype') }}</th>{% for f in view.formalisms %}<th>{{ f.label }}<br><span class="epi-card-hint">{% for i in f.inputs %}{{ i.symbol }}{{ ', ' if not loop.last }}{% endfor %}</span></th>{% endfor %}</tr></thead>
+    <thead><tr><th>{{ _('Subtype') }}</th>{% for f in view.formalisms %}<th><span class="epi-card-term" title="{{ f.title }}">{{ f.label }}</span><br><span class="epi-card-hint">{% for i in f.inputs %}<span class="epi-card-term" title="{{ i.title }}">{{ i.symbol }}</span>{{ ', ' if not loop.last }}{% endfor %}</span></th>{% endfor %}</tr></thead>
     <tbody>
     {% for row in view.rows %}
     <tr><th scope="row">{{ _(row.label) }}</th>

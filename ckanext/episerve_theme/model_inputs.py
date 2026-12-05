@@ -41,6 +41,36 @@ def _formula(formula: str) -> str:
     return formula
 
 
+def _input_name(item: dict) -> str:
+    """Basic reproduction number, Latent period, ..."""
+    name, kind = _name(_text(item.get("parameter"))), _text(item.get("reproduction_type"))
+    return f"{kind.capitalize()} {name.lower()}" if kind else name
+
+
+def _input_title(item: dict) -> str:
+    """Tooltip of an input symbol: what it is and which records can fill it."""
+    key = _text(item.get("parameter"))
+    kind = _text(item.get("reproduction_type"))
+    text = f"{_text(item.get('symbol'))}: {_input_name(item)}"
+    if DEFINITIONS.get(key):
+        text += f". {DEFINITIONS[key]}"
+    unit = " in days" if _text(item.get("unit")) == "days" else ""
+    of = f"records with reproduction_type {kind}" if kind else "records"
+    return text + f" Taken from the card: the mean{unit} of {of} of the subtype."
+
+
+def _formalism_title(name: str, inputs: list[dict], rates: list[dict]) -> str:
+    """Tooltip of a formalism column: its compartments, the inputs it needs and the rates they give."""
+    compartments = {"sir": "S → I → R", "seir": "S → E → I → R"}.get(name, "")
+    needs = ", ".join(f"{_text(i.get('symbol'))} ({_input_name(i).lower()})" for i in inputs)
+    text = f"{name.upper()} model" + (f": {compartments}" if compartments else "") + "."
+    if needs:
+        text += f" Needs {needs}."
+    if rates:
+        text += " Rates: " + "; ".join(f"{r['symbol']} = {r['formula']}" for r in rates) + "."
+    return text
+
+
 def _candidate(candidate: dict, unit: str) -> dict:
     """A record that matches an input; ``value`` is in the unit of the input."""
     record = _dict(candidate.get("record"))
@@ -102,11 +132,13 @@ def view(overview, details) -> dict | None:
         if not name:
             continue
         inputs = _dicts(formalism.get("inputs"))
+        rates = [{"symbol": SYMBOLS.get(_text(r.get("name")), _text(r.get("name"))),
+                  "formula": _formula(_text(r.get("formula")))} for r in _dicts(formalism.get("rates"))]
         formalisms.append({
-            "name": name, "label": name.upper(),
-            "inputs": [{"symbol": _text(i.get("symbol")), "label": _name(_text(i.get("parameter")))} for i in inputs],
-            "rates": [{"symbol": SYMBOLS.get(_text(r.get("name")), _text(r.get("name"))),
-                       "formula": _formula(_text(r.get("formula")))} for r in _dicts(formalism.get("rates"))]})
+            "name": name, "label": name.upper(), "title": _formalism_title(name, inputs, rates),
+            "inputs": [{"symbol": _text(i.get("symbol")), "label": _name(_text(i.get("parameter"))),
+                        "title": _input_title(i)} for i in inputs],
+            "rates": rates})
         symbols = {_text(i.get("parameter")): _text(i.get("symbol")) for i in inputs}
         for readiness in _dicts(formalism.get("subtypes")):
             subtype = _text(readiness.get("subtype"))
