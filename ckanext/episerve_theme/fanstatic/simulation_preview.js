@@ -1,7 +1,10 @@
-/* Simulation-run preview: median and 5–95 % band per state and flow, with a lazy, pinned ApexCharts renderer. */
+/* Simulation tab: reads the run's output (Parquet, from the DOIP gateway) in the browser and charts the median and
+ * 5–95 % band across replicates per state and flow, with a lazy, pinned ApexCharts renderer. */
 (function () {
   'use strict';
   var state = {loading: false, loaded: false, charts: [], apexPromise: null};
+  var QUANTILES = [0.05, 0.5, 0.95];
+  var MAX_BYTES = 64 * 1024 * 1024, MAX_ROWS = 2000000, MAX_POINTS = 750;
   var PALETTE = ['#1f5fa8', '#e07b1a', '#c62828', '#2e7d32', '#6a1b9a', '#00838f', '#8d6e63', '#ad1457', '#558b2f', '#37474f', '#f9a825', '#5c6bc0'];
 
   /** Create an element using textContent so artifact values remain inert text. */
@@ -34,6 +37,100 @@
       script.remove(); state.apexPromise = null; throw error;
     });
     return state.apexPromise;
+  }
+
+  /** Quantile of sorted numbers with linear interpolation (as numpy and pandas by default). */
+  function quantile(sorted, p) {
+    if (!sorted.length) return null;
+    var h = (sorted.length - 1) * p, lo = Math.floor(h), hi = Math.min(lo + 1, sorted.length - 1);
+    return sorted[lo] + (h - lo) * (sorted[hi] - sorted[lo]);
+  }
+
+  /** Indexes of at most MAX_POINTS evenly spaced time steps, always including the first and the last. */
+  function thin(count) {
+    var keep = [], i;
+    if (count <= MAX_POINTS) { for (i = 0; i < count; i++) keep.push(i); return keep; }
+    for (i = 0; i < MAX_POINTS; i++) {
+      var index = Math.round(i * (count - 1) / (MAX_POINTS - 1));
+      if (keep[keep.length - 1] !== index) keep.push(index);
+    }
+    return keep;
+  }
+
+  function toNumber(value) {
+    if (value === null || value === undefined) return null;
+    var number = typeof value === 'bigint' ? Number(value) : value;
+    return typeof number === 'number' && Number.isFinite(number) ? number : null;
+  }
+
+  /** Summarise output rows across replicates: per time step and column, the median and the 5 % and 95 % quantiles.
+   *
+   * Args:
+   *   rows: Output rows as objects (column name to value).
+   *   spec: Columns by role (time, replicate, series) from the model card.
+   *
+   * Returns:
+   *   Time values, replicate count and per column median, lower and upper arrays.
+   */
+  function summarise(rows, spec) {
+    var time = spec.time.name, replicate = spec.replicate ? spec.replicate.name : null, steps = new Map(), replicates = new Set();
+    rows.forEach(function (row) {
+      var t = toNumber(row[time]);
+      if (t === null) throw new Error('The time column ' + time + ' is not numeric.');
+      if (!steps.has(t)) steps.set(t, spec.series.map(function () { return []; }));
+      var values = steps.get(t);
+      spec.series.forEach(function (column, index) {
+        var value = toNumber(row[column.name]);
+        if (value !== null) values[index].push(value);
+      });
+      if (replicate) replicates.add(String(row[replicate]));
+    });
+    var times = Array.from(steps.keys()).sort(function (a, b) { return a - b; });
+    var keep = thin(times.length);
+    var series = spec.series.map(function (column, index) {
+      var band = {median: [], lower: [], upper: []};
+      keep.forEach(function (k) {
+        var sorted = steps.get(times[k])[index].slice().sort(function (a, b) { return a - b; });
+        band.lower.push(quantile(sorted, QUANTILES[0]));
+        band.median.push(quantile(sorted, QUANTILES[1]));
+        band.upper.push(quantile(sorted, QUANTILES[2]));
+      });
+      return {name: column.name, role: column.role, description: column.description, median: band.median, lower: band.lower, upper: band.upper};
+    });
+    return {time: {name: time, values: keep.map(function (k) { return times[k]; })},
+            replicates: replicate ? replicates.size : 1, rows: rows.length, sampled: keep.length < times.length,
+            quantiles: [QUANTILES[0], QUANTILES[2]], series: series};
+  }
+
+  async function fetchBytes(url, what) {
+    var response = await fetch(url, {credentials: 'omit', cache: 'no-store'});
+    if (!response.ok) throw new Error(what + ' could not be read (HTTP ' + response.status + ').');
+    var length = Number(response.headers.get('Content-Length'));
+    if (length > MAX_BYTES) throw new Error(what + ' is too large to chart in the browser.');
+    var data = await response.arrayBuffer();
+    if (data.byteLength > MAX_BYTES) throw new Error(what + ' is too large to chart in the browser.');
+    return data;
+  }
+
+  /** Read the run's output and config and summarise the output across replicates. */
+  async function load(spec) {
+    if (!spec.output_url) throw new Error('The model card declares no simulation output that this run has as a file.');
+    if (!window.hyparquet) throw new Error('The Parquet reader is unavailable. Please retry.');
+    var reads = [fetchBytes(spec.output_url, spec.file)];
+    if (spec.config_url) reads.push(fetchBytes(spec.config_url, 'config.json').then(function (data) {
+      try { return JSON.parse(new TextDecoder().decode(data)); } catch (error) { return {}; }
+    }).catch(function () { return {}; }));
+    var results = await Promise.all(reads), data = results[0];
+    var metadata = window.hyparquet.parquetMetadata(data), available = metadata.schema.map(function (s) { return s.name; });
+    if (Number(metadata.num_rows) > MAX_ROWS) throw new Error(spec.file + ' has too many rows to chart in the browser.');
+    var columns = [spec.time.name].concat(spec.replicate ? [spec.replicate.name] : [], spec.series.map(function (c) { return c.name; }));
+    var missing = columns.filter(function (name) { return available.indexOf(name) < 0; });
+    if (missing.length) throw new Error(spec.file + ' lacks the declared column(s): ' + missing.join(', ') + '.');
+    var rows = await window.hyparquet.parquetReadObjects({file: data, columns: columns});
+    var result = summarise(rows, spec);
+    result.file = spec.file;
+    result.config = results[1] && typeof results[1] === 'object' ? results[1] : {};
+    return result;
   }
 
   function formatNumber(value) {
@@ -120,24 +217,21 @@
     });
   }
 
-  /** Fetch the preview JSON when the Simulation tab is opened, allowing retries. */
+  /** Read and chart the run's output when the Simulation tab is opened, allowing retries. */
   window.epiSimulation = async function () {
     var root = document.querySelector('.epi-simulation');
     if (!root || state.loading || state.loaded) return;
     var status = root.querySelector('.epi-forecast-status'), retry = root.querySelector('.epi-forecast-retry');
     var content = root.querySelector('.epi-forecast-content');
     state.loading = true; retry.hidden = true;
-    status.textContent = 'Preparing simulation preview…';
+    status.textContent = 'Reading the simulation output…';
     try {
-      var url = '/simulation-preview/' + encodeURIComponent(root.dataset.qid);
-      if (root.dataset.version) url += '?version=' + encodeURIComponent(root.dataset.version);
-      var response = await fetch(url, {credentials: 'same-origin', cache: 'no-store'});
-      var result = await response.json();
-      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Preview unavailable.');
+      var spec = JSON.parse(root.dataset.simulation || '{}') || {};
+      var result = await load(spec);
       state.charts.forEach(function (instance) { instance.destroy(); });
       state.charts = [];
       content.replaceChildren();
-      status.textContent = 'Run artifact version ' + result.artifact_commit.slice(0, 12) + ' · ' + (result.cached ? 'Saved preview' : 'Preview prepared');
+      status.textContent = 'Read from ' + result.file + ' of this run.';
       var spread = result.replicates > 1
         ? 'Median and ' + Math.round(result.quantiles[0] * 100) + '–' + Math.round(result.quantiles[1] * 100) + ' % range across ' + result.replicates + ' replicates'
         : 'One run (no spread across replicates)';
@@ -159,7 +253,7 @@
       retry.hidden = state.loaded;
       if (chartError) status.textContent = chartError.message;
     } catch (error) {
-      status.textContent = error.message || 'Preview unavailable. Please retry.';
+      status.textContent = error.message || 'The simulation output could not be read. Please retry.';
       retry.hidden = false;
     } finally { state.loading = false; }
     retry.onclick = function () { window.epiSimulation(); };

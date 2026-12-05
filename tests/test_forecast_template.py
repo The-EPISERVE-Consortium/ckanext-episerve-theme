@@ -60,7 +60,7 @@ class Snippets(Extension):
 
 
 def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
-                card_qid=None, run_kind='forecast'):
+                card_qid=None, simulation=None):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -69,7 +69,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         authenticated: Whether the fixture visitor is signed in.
         package: Optional real catalog metadata for header validation.
         run_header: Optional prepared run header for template validation.
-        run_kind: Kind of the run's model, as the ``episerve_run_kind`` helper reports it.
+        simulation: What the ``episerve_simulation`` helper reports (None: not a simulation run).
 
     Returns:
         Complete page HTML suitable for unit and browser validation.
@@ -85,7 +85,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
     pkg = package if package is not None else pkg
     helpers = SimpleNamespace(
         episerve_version=lambda pkg: None, episerve_run_header=lambda pkg: run_header,
-        episerve_run_kind=lambda pkg: run_kind,
+        episerve_simulation=lambda pkg: simulation,
         url_for=lambda route, id, **kwargs: "/dataset/" + id + ("?version=" + kwargs["version"] if kwargs.get("version") else ""),
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
         episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
@@ -149,11 +149,12 @@ def test_simulation_runs_get_a_simulation_tab_instead_of_input_and_forecast(entr
         authenticated: Fixture login state.
         visible: Expected presence of the simulation tab.
     """
-    html = render_page(entry_type, restricted, authenticated, run_kind='simulation')
+    html = render_page(entry_type, restricted, authenticated, simulation={'file': 'states.parquet', 'output_url': "https://doip.example/Q1/output/it's.parquet"})
     assert 'Input &amp; Forecast' not in html and 'id="tab-forecast"' not in html
     assert ('id="tab-simulation"' in html) is visible
     if visible:
         assert "epi-ds-tab active\" type=\"button\" onclick=\"epiTab(this,'tab-simulation'); epiSimulation()" in html
         assert '<div class="epi-pane" id="tab-simulation">' in html
         assert 'class="epi-simulation" data-qid="q1793997474911"' in html
+        assert "data-simulation='{\"file\": \"states.parquet\", \"output_url\": \"https://doip.example/Q1/output/it\\u0027s.parquet\"}'" in html
         assert '<div class="epi-pane" id="tab-resources" style="display:none">' in html

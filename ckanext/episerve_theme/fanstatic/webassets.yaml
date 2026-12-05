@@ -13,4 +13,5 @@ forecast_preview:
 simulation_preview:
   output: episerve_theme/simulation_preview.js
   contents:
+    - vendor/hyparquet.min.js
     - simulation_preview.js
