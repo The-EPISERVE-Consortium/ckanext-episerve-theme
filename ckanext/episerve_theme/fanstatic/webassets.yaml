@@ -9,3 +9,8 @@ forecast_preview:
   output: episerve_theme/forecast_preview.js
   contents:
     - forecast_preview.js
+
+simulation_preview:
+  output: episerve_theme/simulation_preview.js
+  contents:
+    - simulation_preview.js

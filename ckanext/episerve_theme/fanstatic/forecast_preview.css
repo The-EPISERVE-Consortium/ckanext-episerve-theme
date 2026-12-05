@@ -24,3 +24,7 @@
 .epi-forecast-full-range { border:0; background:transparent; color:#52657d; font-size:.75rem; padding:0 .2rem; white-space:nowrap; cursor:pointer; }
 .epi-forecast-chart .apexcharts-toolbar { max-width:none; gap:.15rem; }
 .epi-forecast-chart .apexcharts-toolbar-custom-icon { width:auto; }
+
+.epi-simulation-params table { font-size:.85rem; border-collapse:collapse; margin:.4rem 0 1rem; }
+.epi-simulation-params th,.epi-simulation-params td { padding:.3rem .7rem; border:1px solid #d5dce6; text-align:left; }
+.epi-simulation-params th { font-weight:600; color:#334155; background:#f4f6fa; }

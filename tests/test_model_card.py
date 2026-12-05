@@ -131,7 +131,7 @@ def _seir_extras():
     from importlib import resources
 
     card = json.loads(resources.files("episerve_specs.specs.model_card").joinpath(
-        "examples/model__simulation__generic__seir.json").read_text())
+        "examples/model__simulation__generic__seir-epiworld.json").read_text())
     return _extras(**{s: card[f"episerve:{s}"] for s in MODEL_CARD_SECTIONS if f"episerve:{s}" in card})
 
 

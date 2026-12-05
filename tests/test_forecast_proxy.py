@@ -116,6 +116,34 @@ def test_proxy_preserves_version_and_disables_http_caching(proxy):
     assert response.headers['Cache-Control'] == 'no-store'
 
 
+def test_simulation_proxy_calls_the_simulation_endpoint(proxy):
+    """The Simulation tab's route proxies the API's simulation preview with the same checks."""
+    module, state = proxy
+    response = module.simulation_preview_view('q1793997474911')
+    assert response.status_code == 200
+    assert state['calls'] == [module.API_INTERNAL_URL.rstrip('/') + '/model-runs/Q1793997474911/simulation-preview']
+    state['denied'] = True
+    assert module.simulation_preview_view('q1793997474911').status_code == 404 and len(state['calls']) == 1
+
+
+@pytest.mark.parametrize('task,kind', [
+    ('{"type": "simulation", "stochastic": true}', 'simulation'), ('{"type": "forecast"}', 'forecast'),
+    (None, 'forecast'), ('not json', 'forecast'),
+])
+def test_run_kind_follows_the_task_of_the_run_model(proxy, task, kind):
+    """A run is a simulation run when the model named by its model_qid has a simulation task."""
+    module, state = proxy
+    state['package'] = {'extras': [] if task is None else [{'key': 'model_task', 'value': task}]}
+    assert module.run_kind({'extras': [{'key': 'model_qid', 'value': 'Q5992154267193'}]}) == kind
+
+
+def test_run_kind_defaults_to_forecast_without_a_readable_model(proxy):
+    module, state = proxy
+    assert module.run_kind({'extras': []}) == 'forecast'
+    state['denied'] = True
+    assert module.run_kind({'extras': [{'key': 'model_qid', 'value': 'Q1'}]}) == 'forecast'
+
+
 @pytest.mark.parametrize('case,status', [('denied', 404), ('invalid-version', 400), ('wrong-kind', 404)])
 def test_proxy_refuses_unauthorized_or_invalid_requests_before_upstream(proxy, case, status):
     """Avoid triggering preview generation for denied or malformed requests.

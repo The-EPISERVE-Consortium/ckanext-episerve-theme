@@ -52,14 +52,15 @@ class Snippets(Extension):
         """
         if tag == 'asset':
             return Markup('<script src="/static/forecast_preview.js"></script>')
-        if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/pathogen_card.html',
+        if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/simulation_preview.html',
+                            'package/snippets/pathogen_card.html',
                             'package/snippets/pathogen_card_api.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
 
 def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
-                card_qid=None):
+                card_qid=None, run_kind='forecast'):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -68,6 +69,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         authenticated: Whether the fixture visitor is signed in.
         package: Optional real catalog metadata for header validation.
         run_header: Optional prepared run header for template validation.
+        run_kind: Kind of the run's model, as the ``episerve_run_kind`` helper reports it.
 
     Returns:
         Complete page HTML suitable for unit and browser validation.
@@ -83,6 +85,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
     pkg = package if package is not None else pkg
     helpers = SimpleNamespace(
         episerve_version=lambda pkg: None, episerve_run_header=lambda pkg: run_header,
+        episerve_run_kind=lambda pkg: run_kind,
         url_for=lambda route, id, **kwargs: "/dataset/" + id + ("?version=" + kwargs["version"] if kwargs.get("version") else ""),
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
         episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
@@ -132,3 +135,25 @@ def test_run_header_retains_links_and_escapes_recorded_sql():
     assert '&lt;script&gt;source&lt;/script&gt;' in html
     assert '&lt;script&gt;alert(1)&lt;/script&gt;' in html
     assert '<script>source</script>' not in html
+
+
+@pytest.mark.parametrize('entry_type,restricted,authenticated,visible', [
+    ('model-run', False, False, True), ('model-run', True, False, False), ('model', False, False, False),
+])
+def test_simulation_runs_get_a_simulation_tab_instead_of_input_and_forecast(entry_type, restricted, authenticated, visible):
+    """A run of a simulation model opens on its Simulation tab and has no Input & Forecast tab.
+
+    Args:
+        entry_type: Entry kind under test.
+        restricted: Whether source file tabs require authentication.
+        authenticated: Fixture login state.
+        visible: Expected presence of the simulation tab.
+    """
+    html = render_page(entry_type, restricted, authenticated, run_kind='simulation')
+    assert 'Input &amp; Forecast' not in html and 'id="tab-forecast"' not in html
+    assert ('id="tab-simulation"' in html) is visible
+    if visible:
+        assert "epi-ds-tab active\" type=\"button\" onclick=\"epiTab(this,'tab-simulation'); epiSimulation()" in html
+        assert '<div class="epi-pane" id="tab-simulation">' in html
+        assert 'class="epi-simulation" data-qid="q1793997474911"' in html
+        assert '<div class="epi-pane" id="tab-resources" style="display:none">' in html

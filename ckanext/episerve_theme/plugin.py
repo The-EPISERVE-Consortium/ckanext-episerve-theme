@@ -193,11 +193,48 @@ def pathogen_card_view(qid):
                     content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 
+def run_kind(pkg):
+    """Whether a model run was made by a simulation or a forecast model.
+
+    The run's ``model_qid`` extra names the model entry, whose ``model_task``
+    extra holds the task of its model card.
+
+    Args:
+        pkg: Package dict of a model run.
+
+    Returns:
+        ``"simulation"`` for a simulation model, otherwise ``"forecast"`` (also
+        when the model entry cannot be read).
+    """
+    extras = {e.get("key"): e.get("value") for e in (pkg or {}).get("extras") or []}
+    model_qid = extras.get("model_qid")
+    if not model_qid:
+        return "forecast"
+    try:
+        model = toolkit.get_action("package_show")(
+            {"user": getattr(toolkit.current_user, "name", None)}, {"id": str(model_qid).lower()})
+        task = json.loads({e["key"]: e["value"] for e in model.get("extras", [])}.get("model_task") or "{}")
+    except Exception:
+        return "forecast"
+    return "simulation" if isinstance(task, dict) and task.get("type") == "simulation" else "forecast"
+
+
 def forecast_preview_view(qid):
+    """Proxy the input and forecast preview of a public run (see ``_preview_proxy``)."""
+    return _preview_proxy(qid, "forecast-preview")
+
+
+def simulation_preview_view(qid):
+    """Proxy the replicate summary of a public simulation run (see ``_preview_proxy``)."""
+    return _preview_proxy(qid, "simulation-preview")
+
+
+def _preview_proxy(qid, endpoint):
     """Proxy a public run preview after checking the catalog visitor's access.
 
     Args:
         qid: Model-run identifier supplied by the tab.
+        endpoint: API preview endpoint under ``/model-runs/<QID>/``.
 
     Returns:
         Bounded API JSON with no browser or intermediary caching.
@@ -224,7 +261,7 @@ def forecast_preview_view(qid):
     if requested is not None and not commit:
         return Response(json.dumps({"detail": "Invalid run version."}), status=400,
                         content_type="application/json", headers=headers)
-    url = f"{API_INTERNAL_URL.rstrip('/')}/model-runs/{qid.upper()}/forecast-preview"
+    url = f"{API_INTERNAL_URL.rstrip('/')}/model-runs/{qid.upper()}/{endpoint}"
     if commit:
         url += "?" + urllib.parse.urlencode({"version": commit})
     try:
@@ -270,6 +307,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_lineage_qid": lineage.qid_for,
             "episerve_with_created": dates.with_created,
             "episerve_run_header": episerve_run_header,
+            "episerve_run_kind": run_kind,
             "episerve_lineage_api_url": lambda qid, version=None: (
                 f"{API_PUBLIC_URL.rstrip('/')}/lineage/events?object={qid}" + (f"&version={version}" if version else "")),
         }
@@ -279,7 +317,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         toolkit.add_resource("fanstatic", "episerve_theme")
 
     def get_blueprint(self):
-        """Register the theme proxy routes for lineage, forecast previews and pathogen cards.
+        """Register the theme proxy routes for lineage, run previews and pathogen cards.
 
         Returns:
             Flask blueprint containing the theme endpoints.
@@ -291,5 +329,6 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         )
         bp.add_url_rule("/lineage-view/<qid>", view_func=lineage_view)
         bp.add_url_rule("/forecast-preview/<qid>", view_func=forecast_preview_view)
+        bp.add_url_rule("/simulation-preview/<qid>", view_func=simulation_preview_view)
         bp.add_url_rule("/pathogen-card-view/<qid>", view_func=pathogen_card_view)
         return bp
