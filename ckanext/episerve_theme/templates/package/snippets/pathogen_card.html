@@ -83,12 +83,32 @@ Pathogen card tab: loaded from /pathogen-card-view/<QID> (plugin.py, pathogen_ca
       group.forEach(function (row) { body.appendChild(row); });
     });
   });
+  // a link to a record by its id (…/dataset/<qid>#ev-0126, e.g. from the Explorer of episerve.zib.de):
+  // show all subtypes, open the rows that hold the record, scroll to it and mark it
+  function reveal() {
+    var match = /^#(ev-\d+)$/.exec(window.location.hash);
+    var target = match && root.querySelector('tr[data-record="' + match[1] + '"]');
+    if (!target) return;
+    var filter = root.querySelector('.epi-subtype-filter');
+    if (filter && wanted !== '') { filter.value = ''; wanted = ''; }
+    if (target.dataset.parent) open(document.getElementById('epi-ev-' + target.dataset.parent), '.epi-subgroup-toggle', true);
+    var holder = target.closest('tr.epi-evidence-row');
+    if (holder) open(document.getElementById(holder.dataset.row), '.epi-param-toggle', true);
+    var details = target.closest('details');
+    if (details) details.open = true;
+    refresh();
+    root.querySelectorAll('tr.epi-ev-target').forEach(function (row) { row.classList.remove('epi-ev-target'); });
+    target.classList.add('epi-ev-target');
+    target.scrollIntoView({ block: 'center' });
+  }
+  window.addEventListener('hashchange', reveal);
   fetch('/pathogen-card-view/' + encodeURIComponent(root.dataset.qid) + (version ? '?version=' + encodeURIComponent(version) : ''))
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
     // the route renders the server-side template, which escapes every value of the card
     .then(function (html) {
       root.innerHTML = html;
       root.querySelectorAll('table.epi-card-table').forEach(function (t) { if (t.tHead) t.classList.add('epi-sortable'); });
+      reveal();
     })
     .catch(function () { status.textContent = failed; });
 })();

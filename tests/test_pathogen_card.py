@@ -374,6 +374,14 @@ def test_body_puts_the_numbered_evidence_under_its_parameter_row():
     assert "2 evidence records" in shown and "Supporting evidence &mdash; Incubation period" in shown
 
 
+def test_a_record_can_be_linked_by_its_id():
+    card = values_card({"summary": {"mean": 1}}, {"summary": {"mean": 3}, "excluded_reason": "x"})
+    shown, collapsed = parts(render_body(pc.view(answer(card))))
+    assert 'id="epi-ev-1" data-record="ev-0"' in shown and 'id="epi-ev-2" data-record="ev-1"' in collapsed
+    # the page opens the rows that hold the record named in the URL (#ev-0126) once the card is loaded
+    html = render_page(package=package(), card_qid=QID)
+    assert "tr[data-record=" in html and "reveal();" in html and "'hashchange', reveal" in html
+
 def test_a_parameter_without_evidence_in_use_has_no_box_to_open():
     card = values_card({"summary": {"mean": 3}, "excluded_reason": "x"})
     shown, _ = parts(render_body(pc.view(answer(card))))
