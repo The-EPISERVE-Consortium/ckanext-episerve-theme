@@ -1,0 +1,90 @@
+{# The content of the Scenario tab. `view` is scenario_card.view(...); every value may be empty. #}
+<div class="epi-card">
+
+  <section class="epi-card-panel epi-card-status"><h3>{{ _('Status') }}</h3>
+    {% if view.status == 'published' %}
+    <span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
+    <span class="epi-card-hint">{{ _('Released for use by its author.') }}</span>
+    {% else %}
+    <span class="epi-card-badge epi-card-badge-bad">{{ _('Draft') }}</span>
+    <span class="epi-card-hint">{{ _('This scenario is a draft. Do not rely on it.') }}</span>
+    {% endif %}
+    {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Scenario card invalid') }}</span>{% endif %}
+    {% if view.card_version %}<p class="epi-license-p">{{ _('Card version') }} {{ view.card_version }}</p>{% endif %}
+    {% if view.description %}<p class="epi-license-p">{{ view.description }}</p>{% endif %}
+    {% if view.notes %}<p class="epi-license-p">{{ view.notes }}</p>{% endif %}
+    {% if view.errors or view.warnings %}
+    <details>
+      <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>
+      <ul class="epi-card-issues">
+        {% for i in view.errors %}<li class="epi-card-issue-error"><b>{{ _('Error') }}</b>{% if i.path %} <code>{{ i.path }}</code>{% endif %}: {{ i.message }}</li>{% endfor %}
+        {% for i in view.warnings %}<li class="epi-card-issue-warning"><b>{{ _('Warning') }}</b>{% if i.path %} <code>{{ i.path }}</code>{% endif %}: {{ i.message }}</li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </section>
+
+  <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Scenario') }}</h3>
+  <div class="epi-card-scroll"><table class="epi-card-table">
+    <tbody>
+    {% for label, value in view.identity %}<tr><th scope="row">{{ _(label) }}</th><td>{{ value }}</td></tr>
+    {% endfor %}
+    {% if view.pinned %}
+    <tr><th scope="row">{{ _('Pathogen card') }}</th><td><a href="{{ view.pinned.url }}">{{ view.pinned.qid }}</a>
+      <span class="epi-card-hint">{{ _('at commit') }} <code>{{ view.pinned.commit[:12] }}</code>{% if view.checked %} &middot; {{ _('checksum verified') }}{% endif %}</span></td></tr>
+    {% endif %}
+    </tbody>
+  </table></div>
+  {% if view.assumptions %}
+  <h4 class="epi-card-category">{{ _('Assumptions') }}</h4>
+  <ul>{% for a in view.assumptions %}<li>{{ a }}</li>{% endfor %}</ul>
+  {% endif %}
+  </section>
+
+  <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Parameters') }}</h3>
+  {% if view.parameters %}
+  <div class="epi-card-scroll"><table class="epi-card-table">
+    <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('From') }}</th><th>{{ _('Value') }}</th><th>{{ _('Distribution') }}</th><th>{{ _('Source') }}</th></tr></thead>
+    <tbody>
+    {% for p in view.parameters %}
+    <tr>
+      <td>{% if p.definition %}<span class="epi-card-term" title="{{ p.definition }}">{{ p.parameter }}</span>{% else %}{{ p.parameter }}{% endif %}</td>
+      {% if p.type == 'record' %}
+      <td>{{ _('Pathogen card record') }}</td>
+      <td colspan="3">{% if p.record_url %}<a href="{{ p.record_url }}">{{ p.record }}</a>{% else %}{{ p.record or '–' }}{% endif %}</td>
+      {% else %}
+      <td>{{ _('Set by hand') }}</td>
+      <td>{% for line in p.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
+      <td>{{ p.distribution or '–' }}</td>
+      <td class="epi-col-notes">{{ p.source or '–' }}</td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="epi-license-p">{{ _('No parameters.') }}</p>{% endif %}
+  </section>
+
+  {% set pop = view.population %}
+  <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Population and initial state') }}</h3>
+  {% if pop.count %}<p class="epi-license-p">{{ _('Population') }}: {{ pop.count }}</p>{% endif %}
+  {% if pop.groups or pop.states %}
+  <div class="epi-card-scroll"><table class="epi-card-table">
+    {% if pop.groups %}
+    <thead><tr><th></th>{% for g in pop.groups %}<th>{{ _('Age') }} {{ g.label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    <tr><th scope="row">{{ _('Share of the population') }}</th>{% for g in pop.groups %}<td>{{ g.share or '–' }}</td>{% endfor %}</tr>
+    {% for s in pop.states %}<tr><th scope="row">{{ s.state }}</th>{% for v in s.fractions %}<td{% if not s.by_group %} colspan="{{ pop.groups|length }}"{% endif %}>{{ v or '–' }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+    {% else %}
+    <thead><tr><th>{{ _('State at t₀') }}</th><th>{{ _('Share of the population') }}</th></tr></thead>
+    <tbody>{% for s in pop.states %}<tr><th scope="row">{{ s.state }}</th><td>{{ s.fractions|join(', ') }}</td></tr>{% endfor %}</tbody>
+    {% endif %}
+  </table></div>
+  <p class="epi-card-hint">{{ _('Everyone not in a listed state is susceptible.') }}</p>
+  {% endif %}
+  <p class="epi-card-hint">{{ _('Also available from the API:') }} <a href="{{ api_url }}" target="_blank" rel="noopener">{{ api_url }}</a></p>
+  </section>
+
+</div>

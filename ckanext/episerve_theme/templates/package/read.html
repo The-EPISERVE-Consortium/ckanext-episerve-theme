@@ -32,8 +32,10 @@
 {% set has_forecast = is_run and not has_simulation %}
 {# Pathogen card entries get a "Pathogen card" tab (opened first), loaded from the API. #}
 {% set card_qid = h.episerve_pathogen_card_qid(pkg) if not hide_files else none %}
-{% set first_tab = 'simulation' if has_simulation else 'forecast' if has_forecast else ('pathogen-card' if card_qid else ('card' if card else ('resources' if not hide_files else 'info'))) %}
-<div class="primary col-12{% if card or card_qid %} epi-model-page{% endif %}" role="main">
+{# Scenario card entries get a "Scenario" tab (opened first), loaded from the API. #}
+{% set scenario_qid = h.episerve_scenario_card_qid(pkg) if not hide_files else none %}
+{% set first_tab = 'simulation' if has_simulation else 'forecast' if has_forecast else 'scenario' if scenario_qid else ('pathogen-card' if card_qid else ('card' if card else ('resources' if not hide_files else 'info'))) %}
+<div class="primary col-12{% if card or card_qid or scenario_qid %} epi-model-page{% endif %}" role="main">
 
   {% if h.check_access('package_update', {'id': pkg.id }) %}
   <div class="mb-2 text-end">
@@ -101,6 +103,11 @@
                 onclick="epiTab(this,'tab-card')">{{ _('Model card') }}</button>
       </li>
       {% endif %}
+      {% if scenario_qid %}
+      <li class="nav-item" role="presentation">
+        <button class="epi-ds-tab{% if first_tab == 'scenario' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-scenario')">{{ _('Scenario') }}</button>
+      </li>
+      {% endif %}
       {% if card_qid %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab{% if first_tab == 'pathogen-card' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-pathogen-card')">{{ _('Pathogen card') }}</button>
@@ -140,6 +147,11 @@
       {% if card %}
       <div class="epi-pane" id="tab-card"{% if first_tab != 'card' %} style="display:none"{% endif %}>
         {% snippet "package/snippets/model_card.html", card=card %}
+      </div>
+      {% endif %}
+      {% if scenario_qid %}
+      <div class="epi-pane" id="tab-scenario"{% if first_tab != 'scenario' %} style="display:none"{% endif %}>
+        {% snippet "package/snippets/scenario_card.html", qid=scenario_qid, version=ver.commit if ver else None %}
       </div>
       {% endif %}
       {% if card_qid %}

@@ -1,0 +1,149 @@
+"""The "Scenario" tab: turn a scenario card, as the API returns it, into rows for the page.
+
+The page asks ``/scenario-card-view/<QID>`` (plugin.py), which fetches ``GET /scenario-cards/{qid}`` from the
+API server inside the cluster and renders ``view(...)``. A card is written by hand and may be invalid: every
+function tolerates a missing or malformed value. A value taken from a pathogen card links to that card's entry
+at the pinned commit, to the record. Nothing here imports CKAN, so it can be tested on its own.
+"""
+
+import re
+from urllib.parse import quote
+
+from ckanext.episerve_theme.pathogen_card import DEFINITIONS, _dict, _dicts, _distribution, _estimate, _name, _text
+
+_QID = re.compile(r"[Qq]\d{6,}")
+_COMMIT = re.compile(r"[0-9a-f]{64}")
+_RECORD = re.compile(r"ev-\d+")
+GROUP = "type-scenario-card"
+DATASET_TYPE = "scenario-card"
+# Extras of the CKAN entry that are only for programs; the "Additional Info" tab leaves them out.
+HIDDEN_EXTRAS = {"card_checksum", "fdo_checksum", "scenario_card_valid", "scenario_card_validation"}
+PURPOSES = {
+    "situational_awareness": "Situational awareness",
+    "forecasting": "Forecasting",
+    "scenario_projection": "Scenario projection",
+    "policy_evaluation": "Policy evaluation",
+    "sensitivity_analysis": "Sensitivity analysis",
+    "method_development": "Method development",
+}
+SCHEMES = {"ags": "AGS", "nuts": "NUTS", "iso3166": "ISO 3166"}
+
+
+def qid_for(pkg: dict) -> str | None:
+    """The QID of a scenario card entry, or None for any other entry."""
+    extras = {e.get("key"): e.get("value") for e in pkg.get("extras") or [] if isinstance(e, dict)}
+    is_card = extras.get("dataset_type") == DATASET_TYPE or any(
+        (g or {}).get("name") == GROUP for g in pkg.get("groups") or [])
+    name = pkg.get("name") or ""
+    return name.upper() if is_card and _QID.fullmatch(name) else None
+
+
+def _number(value):
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _percent(value) -> str:
+    number = _number(value)
+    return "" if number is None else f"{number * 100:.4g}%"
+
+
+def _pinned(pathogen: dict) -> dict | None:
+    """The pathogen card the scenario pins, with a link to its catalog entry at the pinned commit."""
+    card = _dict(pathogen.get("card"))
+    qid, commit = _text(card.get("qid")), _text(card.get("commit"))
+    if not _QID.fullmatch(qid):
+        return None
+    url = f"/dataset/{qid.lower()}" + (f"?version={commit}" if _COMMIT.fullmatch(commit) else "")
+    return {"qid": qid.upper(), "commit": commit, "sha256": _text(card.get("sha256")), "url": url}
+
+
+def _parameters(pathogen: dict, pinned: dict | None) -> list[dict]:
+    rows = []
+    for key, value in _dict(pathogen.get("parameters")).items():
+        value = _dict(value)
+        row = {"key": key, "parameter": _name(key), "definition": DEFINITIONS.get(key, ""),
+               "type": _text(value.get("type")), "record": "", "record_url": None,
+               "estimate": [], "distribution": "", "source": ""}
+        if row["type"] == "record":
+            record = _text(value.get("record"))
+            row["record"] = record
+            if pinned and _RECORD.fullmatch(record):
+                row["record_url"] = f"{pinned['url']}#{quote(record)}"
+        else:
+            row["estimate"] = _estimate(value)
+            kind = _text(value.get("reproduction_type"))
+            if kind:
+                row["estimate"].append(kind)
+            row["distribution"] = _distribution(_dict(value.get("distribution")))
+            row["source"] = _text(value.get("source"))
+        rows.append(row)
+    return rows
+
+
+def _population(population: dict) -> dict:
+    """The count, the age groups with their shares, and the initial fraction of each state (per age group)."""
+    bounds = [b for b in population.get("age_groups") or [] if _number(b) is not None] \
+        if isinstance(population.get("age_groups"), list) else []
+    shares = population.get("age_shares") if isinstance(population.get("age_shares"), list) else []
+    labels = []
+    for n, lower in enumerate(bounds):
+        upper = bounds[n + 1] if n + 1 < len(bounds) else None
+        labels.append(f"{_text(lower)}–{_text(upper - 1)}" if upper is not None and upper == int(upper)
+                      else f"{_text(lower)}+")
+    groups = [{"label": label, "share": _percent(shares[n]) if n < len(shares) else ""}
+              for n, label in enumerate(labels)]
+    states = []
+    for state, fraction in _dict(population.get("initial")).items():
+        values = fraction if isinstance(fraction, list) else [fraction]
+        states.append({"state": _name(state), "fractions": [_percent(v) for v in values],
+                       "by_group": isinstance(fraction, list)})
+    count = _number(population.get("count"))
+    return {"count": f"{int(count):,}".replace(",", " ") if count is not None else "",
+            "groups": groups, "states": states}
+
+
+def view(answer) -> dict | None:
+    """What the tab shows of the API's answer; None when it holds no card."""
+    if not isinstance(answer, dict) or not isinstance(answer.get("card"), dict) or not answer["card"]:
+        return None
+    card = answer["card"]
+    scenario, pathogen = _dict(card.get("scenario")), _dict(card.get("pathogen"))
+    pinned = _pinned(pathogen)
+    location = _dict(scenario.get("location"))
+    place = _text(location.get("name"))
+    code = _text(location.get("code"))
+    if code:
+        code = f"{SCHEMES.get(_text(location.get('scheme')), _text(location.get('scheme')))} {code}".strip()
+        place = f"{place} ({code})" if place else code
+    purpose = _text(scenario.get("purpose"))
+    rows = [
+        ("Name", _text(scenario.get("name"))),
+        ("Identifier", _text(scenario.get("id"))),
+        ("Start (t₀)", _text(scenario.get("start_date"))),
+        ("Data until", _text(scenario.get("data_cutoff"))),
+        ("Purpose", PURPOSES.get(purpose, purpose)),
+        ("Location", place),
+        ("Pathogen", _text(pathogen.get("name"))),
+        ("NCBI Taxonomy ID", _text(pathogen.get("ncbi_taxon"))),
+        ("ICD-11", _text(pathogen.get("disease_icd11"))),
+        ("Subtype", _text(pathogen.get("subtype"))),
+    ]
+    issues = _dicts(answer.get("issues"))
+    return {
+        "status": "published" if answer.get("status") == "published" else "draft",
+        "valid": answer.get("valid") is True,
+        "checked": answer.get("pathogen_card_checked") is True,
+        "version": _text(answer.get("version")),
+        "card_version": _text(_dict(card.get("card")).get("card_version")),
+        "description": _text(scenario.get("description")),
+        "notes": _text(scenario.get("notes")),
+        "identity": [row for row in rows if row[1]],
+        "assumptions": [_text(a) for a in scenario.get("assumptions") or [] if _text(a)]
+        if isinstance(scenario.get("assumptions"), list) else [],
+        "pinned": pinned,
+        "parameters": _parameters(pathogen, pinned),
+        "population": _population(_dict(card.get("population"))),
+        **{f"{severity}s": [{"path": _text(i.get("path")), "message": _text(i.get("message"))}
+                            for i in issues if i.get("severity") == severity]
+           for severity in ("error", "warning")},
+    }

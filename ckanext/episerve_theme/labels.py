@@ -28,6 +28,12 @@ LABELS = {
     "model_qid": "Model ID",
     "modified": "Last processed",
     "ncbi_taxon": "NCBI Taxonomy ID",
+    "pathogen_card_commit": "Pathogen card version (lakeFS commit)",
+    "pathogen_card_qid": "Pathogen card",
+    "initial_states": "Initial states",
+    "scenario_id": "Scenario ID",
+    "start_date": "Start (t₀)",
+    "data_cutoff": "Data until",
     "output_format": "Output format",
     "paper_doi": "Paper (DOI)",
     "qid": "ID (QID)",
@@ -44,6 +50,8 @@ BY_ENTRY_TYPE = {
     ("modified", "raw-data"): "Last checked",
     ("modified", "benchmark-data"): "Generated",
     ("modified", "pathogen-card"): "Last changed",
+    ("modified", "scenario-card"): "Last changed",
+    ("age_groups", "scenario-card"): "Number of age groups",
 }
 
 ENTRY_TYPES = {
@@ -52,6 +60,7 @@ ENTRY_TYPES = {
     "model": "Model",
     "model-run": "Model run",
     "pathogen-card": "Pathogen card",
+    "scenario-card": "Scenario card",
 }
 
 

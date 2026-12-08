@@ -1,0 +1,176 @@
+"""The "Scenario" tab: the view of a scenario card, its route and its templates."""
+
+import json
+from importlib import resources
+from io import BytesIO
+import urllib.error
+
+import jinja2
+import pytest
+
+from ckanext.episerve_theme import labels, scenario_card as sc
+from test_forecast_proxy import proxy  # noqa: F401  (fixture: the plugin with CKAN and Flask stubs)
+from test_forecast_template import TEMPLATES, render_page
+
+QID = "Q2455992909918"
+COMMIT = "a" * 64
+PINNED = "7eeeb7e4c729e658485c8bf42a2168e1f7ef49135a6f3ed719cefa54aae8bc6b"
+
+
+def example(name):
+    return json.loads(resources.files("episerve_specs.specs.scenario_card").joinpath(
+        f"examples/{name}.json").read_text(encoding="utf-8"))
+
+
+DELTA, BERLIN = example("covid-delta-homogeneous-1m"), example("berlin-omicron-2022-08")
+
+
+def answer(card=DELTA, **changes):
+    """What GET /scenario-cards/{qid} of the API returns."""
+    return {"qid": QID, "status": "draft", "version": COMMIT, "card": card, "valid": True, "issues": [],
+            "pathogen_card_checked": True, **changes}
+
+
+def package(**extra):
+    extras = {"dataset_type": "scenario-card", "qid": QID, **extra}
+    return {"id": "id", "name": QID.lower(), "type": "dataset", "state": "active", "notes": "", "resources": [],
+            "groups": [{"name": "type-scenario-card"}], "extras": [{"key": k, "value": v} for k, v in extras.items()]}
+
+
+def render_body(view):
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(TEMPLATES), autoescape=True)
+    return env.get_template("package/snippets/scenario_card_body.html").render(
+        view=view, api_url="https://api.example/scenario-cards/" + QID, _=lambda text: text)
+
+
+def test_scenario_card_entries_are_recognised():
+    assert sc.qid_for(package()) == QID
+    assert sc.qid_for({**package(), "extras": []}) == QID
+    assert sc.qid_for({**package(), "groups": []}) == QID
+    assert sc.qid_for({"name": "q1", "groups": [{"name": "type-pathogen-card"}], "extras": []}) is None
+
+
+def test_view_links_records_to_the_pinned_pathogen_card():
+    view = sc.view(answer())
+    assert view["status"] == "draft" and view["valid"] and view["checked"]
+    assert view["pinned"] == {"qid": "Q8256210769484", "commit": PINNED, "sha256": DELTA["pathogen"]["card"]["sha256"],
+                              "url": f"/dataset/q8256210769484?version={PINNED}"}
+    by_key = {p["key"]: p for p in view["parameters"]}
+    assert by_key["reproduction_number"]["record_url"] == f"/dataset/q8256210769484?version={PINNED}#ev-0126"
+    assert by_key["infectious_period"]["estimate"] == ["mean 6.0 days"]
+    assert "Assumption" in by_key["infectious_period"]["source"]
+    assert dict(view["identity"])["Purpose"] == "Sensitivity analysis"
+    assert view["population"]["count"] == "1 000 000"
+    assert view["population"]["states"] == [{"state": "Exposed", "fractions": ["0.002%"], "by_group": False},
+                                            {"state": "Infectious", "fractions": ["0.003%"], "by_group": False}]
+    assert len(view["assumptions"]) == 3
+
+
+def test_view_of_a_scenario_without_a_pathogen_card():
+    view = sc.view(answer(BERLIN, pathogen_card_checked=False))
+    assert view["pinned"] is None
+    identity = dict(view["identity"])
+    assert identity["Location"] == "Berlin (AGS 11000000)" and identity["Data until"] == "2022-07-29"
+    assert identity["NCBI Taxonomy ID"] == "2697049"
+    assert [g["label"] for g in view["population"]["groups"]] == ["0–4", "5–17", "18–64", "65+"]
+    assert view["population"]["groups"][0]["share"] == "4.7%"
+    assert view["population"]["states"][2]["fractions"] == ["30%", "35%", "40%", "30%"]
+    by_key = {p["key"]: p for p in view["parameters"]}
+    assert by_key["reproduction_number"]["estimate"] == ["mean 8.0 (95% interval 6.0–10.0)", "basic"]
+    assert by_key["latent_period"]["distribution"] == "Gamma (shape 3.0, scale 1.0)"
+
+
+@pytest.mark.parametrize("body", [None, [], {"card": 1}, {}, {"card": {}}])
+def test_an_unusable_answer_gives_no_view(body):
+    assert sc.view(body) is None
+
+
+@pytest.mark.parametrize("card", [
+    {"scenario": 1, "pathogen": [], "population": "x"},
+    {"pathogen": {"card": {"qid": "nope"}, "parameters": {"r": 1, "s": {"type": "manual", "summary": 2}}},
+     "population": {"age_groups": [0, "a", 5.5], "age_shares": "x", "initial": {"exposed": [None, 0.1]}}},
+])
+def test_a_malformed_card_is_still_shown(card):
+    view = sc.view(answer(card, valid=False, issues=[1, {"severity": "error", "path": "p", "message": "m"}]))
+    assert view["errors"] == [{"path": "p", "message": "m"}]
+    render_body(view)
+
+
+def test_body_shows_status_link_and_escapes():
+    card = json.loads(json.dumps(DELTA))
+    card["scenario"]["assumptions"].append("<script>alert(1)</script>")
+    html = render_body(sc.view(answer(card)))
+    assert "Draft" in html and "checksum verified" in html
+    assert f'href="/dataset/q8256210769484?version={PINNED}#ev-0126"' in html
+    assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
+    assert "https://api.example/scenario-cards/" + QID in html
+
+
+def test_body_of_an_age_structured_scenario():
+    html = render_body(sc.view(answer(BERLIN, status="published")))
+    assert "Published" in html and "Age 65+" in html and "Set by hand" in html
+
+
+def test_the_page_opens_the_scenario_tab():
+    html = render_page(package=package(), scenario_qid=QID)
+    assert "epi-ds-tab active\" type=\"button\" onclick=\"epiTab(this,'tab-scenario')" in html
+    assert 'id="tab-scenario"' in html and "/scenario-card-view/" in html
+    assert "tab-pathogen-card" not in html
+
+
+def test_other_pages_have_no_scenario_tab():
+    assert "tab-scenario" not in render_page("raw-data")
+
+
+def test_restricted_scenarios_are_hidden_from_anonymous_visitors():
+    assert "tab-scenario" not in render_page(package=package(access="restricted"), scenario_qid=QID)
+
+
+def serve(monkeypatch, proxy, result=None, error=None, query=None):
+    module, state = proxy
+    state["package"] = package()
+    state["query"].update(query or {})
+    asked = []
+
+    def urlopen(url, timeout=None):
+        asked.append(url)
+        if error:
+            raise error
+        return BytesIO(json.dumps(result if result is not None else answer()).encode())
+
+    monkeypatch.setattr(module.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(module.toolkit, "render", lambda template, extra_vars: f"{template}:{extra_vars['view']['status']}",
+                        raising=False)
+    return module.scenario_card_view(QID.lower()), asked
+
+
+def test_route_renders_the_card_of_the_version_shown(monkeypatch, proxy):
+    response, asked = serve(monkeypatch, proxy, query={"version": COMMIT})
+    assert response.status_code == 200
+    assert response.body == "package/snippets/scenario_card_body.html:draft"
+    assert asked[0].endswith(f"/scenario-cards/{QID}?version={COMMIT}")
+
+
+@pytest.mark.parametrize("kwargs,status", [
+    ({"query": {"version": "main"}}, 400),
+    ({"error": urllib.error.HTTPError("u", 404, "no", {}, None)}, 404),
+    ({"error": urllib.error.HTTPError("u", 500, "no", {}, None)}, 502),
+    ({"error": OSError("down")}, 502), ({"result": []}, 502),
+])
+def test_route_errors(monkeypatch, proxy, kwargs, status):
+    response, _ = serve(monkeypatch, proxy, **kwargs)
+    assert response.status_code == status
+
+
+def test_route_refuses_other_entries(monkeypatch, proxy):
+    module, state = proxy
+    state["package"] = {"groups": [{"name": "type-pathogen-card"}], "name": QID.lower()}
+    assert module.scenario_card_view(QID.lower()).status_code == 404
+    assert module.scenario_card_view("../x").status_code == 400
+
+
+def test_extras_have_readable_names_and_technical_ones_are_hidden():
+    assert labels.label("modified", "scenario-card") == "Last changed"
+    assert labels.label("pathogen_card_qid", "scenario-card") == "Pathogen card"
+    assert labels.value("dataset_type", "scenario-card") == "Scenario card"
+    assert {"card_checksum", "fdo_checksum", "scenario_card_valid", "scenario_card_validation"} <= sc.HIDDEN_EXTRAS

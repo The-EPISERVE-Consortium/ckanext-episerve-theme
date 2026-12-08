@@ -10,7 +10,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    dates, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, run_header, signing, simulation, versions,
+    dates, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, run_header, scenario_card, signing, simulation, versions,
 )
 
 
@@ -193,6 +193,40 @@ def pathogen_card_view(qid):
                     content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 
+def scenario_card_view(qid):
+    """The Scenario tab's content: the API's scenario card of ``qid``, rendered (see scenario_card.py).
+
+    The visitor must be allowed to see the catalog entry. ``?version=`` shows the card at that commit.
+    """
+    if not lineage.valid_qid(qid):
+        return Response("Invalid identifier.", status=400, content_type="text/plain")
+    try:
+        package = toolkit.get_action("package_show")(
+            {"user": getattr(toolkit.current_user, "name", None)}, {"id": qid.lower()})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return Response("Not found.", status=404, content_type="text/plain")
+    if not scenario_card.qid_for(package):
+        return Response("Not a scenario card.", status=404, content_type="text/plain")
+    requested = toolkit.request.args.get("version")
+    commit = versions.valid_commit(requested)
+    if requested is not None and not commit:
+        return Response("Invalid version.", status=400, content_type="text/plain")
+    path = f"/scenario-cards/{qid.upper()}" + (f"?version={commit}" if commit else "")
+    try:
+        with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}{path}", timeout=30) as r:
+            view = scenario_card.view(json.loads(r.read()))
+    except urllib.error.HTTPError as exc:
+        status = exc.code if exc.code in (403, 404) else 502
+        return Response("The scenario card is not available.", status=status, content_type="text/plain")
+    except Exception:
+        view = None
+    if view is None:
+        return Response("The scenario card is not available.", status=502, content_type="text/plain")
+    return Response(toolkit.render("package/snippets/scenario_card_body.html",
+                                   extra_vars={"view": view, "api_url": f"{API_PUBLIC_URL.rstrip('/')}{path}"}),
+                    content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+
+
 def model_inputs_view(qid):
     """The Model inputs tab's content: what the API derives from the card ``qid`` for SIR and SEIR models.
 
@@ -340,8 +374,9 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_version": episerve_version,
             "episerve_file_url": episerve_file_url,
             "episerve_model_card": model_card.model_card,
-            "episerve_is_card_extra": lambda key: key in model_card.CARD_EXTRAS | pathogen_card.HIDDEN_EXTRAS,
+            "episerve_is_card_extra": lambda key: key in model_card.CARD_EXTRAS | pathogen_card.HIDDEN_EXTRAS | scenario_card.HIDDEN_EXTRAS,
             "episerve_pathogen_card_qid": pathogen_card.qid_for,
+            "episerve_scenario_card_qid": scenario_card.qid_for,
             "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
             "episerve_lineage_qid": lineage.qid_for,
             "episerve_with_created": dates.with_created,
@@ -369,5 +404,6 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         bp.add_url_rule("/lineage-view/<qid>", view_func=lineage_view)
         bp.add_url_rule("/forecast-preview/<qid>", view_func=forecast_preview_view)
         bp.add_url_rule("/pathogen-card-view/<qid>", view_func=pathogen_card_view)
+        bp.add_url_rule("/scenario-card-view/<qid>", view_func=scenario_card_view)
         bp.add_url_rule("/model-inputs-view/<qid>", view_func=model_inputs_view)
         return bp
