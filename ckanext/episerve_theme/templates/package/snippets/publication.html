@@ -3,16 +3,18 @@
 
   <section class="epi-card-panel">
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Publication record invalid') }}</span>{% endif %}
-    {% if view.authors %}<p class="epi-license-p">{{ view.authors | join('; ') }}</p>{% endif %}
-    <p class="epi-license-p">
-      {% if view.venue %}{{ view.venue }}{% endif %}{% if view.venue and view.year %}, {% endif %}{% if view.year %}{{ view.year }}{% endif %}
-      {% if view.type %}<span class="epi-card-hint">&middot; {{ _(view.type) }}</span>{% endif %}
-    </p>
-    <p class="epi-license-p">
-      {% if view.doi_url %}<a class="btn btn-primary" href="{{ view.doi_url }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> {{ _('Open the paper') }}</a>
-      <span class="epi-card-hint">DOI <code>{{ view.doi }}</code></span>
-      {% elif view.url %}<a class="btn btn-primary" href="{{ view.url }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> {{ _('Open the paper') }}</a>{% endif %}
-    </p>
+    <div class="epi-card-scroll"><table class="epi-card-table">
+      <tbody>
+        {% if view.authors %}<tr><th scope="row">{{ _('Authors') }}</th><td>{{ view.authors | join('; ') }}</td></tr>{% endif %}
+        {% if view.year %}<tr><th scope="row">{{ _('Published') }}</th><td>{{ view.year }}</td></tr>{% endif %}
+        {% if view.venue %}<tr><th scope="row">{{ _('Journal') if view.type == 'Article' else _('Published in') }}</th><td>{{ view.venue }}</td></tr>{% endif %}
+        {% if view.type %}<tr><th scope="row">{{ _('Type') }}</th><td>{{ _(view.type) }}</td></tr>{% endif %}
+        {% if view.doi %}<tr><th scope="row">{{ _('DOI') }}</th><td><a href="{{ view.doi_url }}" target="_blank" rel="noopener">{{ view.doi }}</a></td></tr>{% endif %}
+      </tbody>
+    </table></div>
+    {% if view.doi_url or view.url %}
+    <p class="epi-license-p"><a class="btn btn-primary" href="{{ view.doi_url or view.url }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> {{ _('Open the paper') }}</a></p>
+    {% endif %}
     {% if view.version %}<p class="epi-card-hint epi-card-version">{{ _('Record version') }} {{ view.version }}</p>{% endif %}
   </section>
 

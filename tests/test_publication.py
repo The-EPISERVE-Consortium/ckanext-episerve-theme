@@ -82,6 +82,18 @@ def test_the_body():
     assert 'href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
 
 
+def test_the_main_facts_are_in_the_first_block():
+    html = render_body(pub.view(package()))
+    for label, value in (("Authors", "Tuite, A. R.; Greer, A. L."), ("Published", "2009"),
+                         ("Journal", "Canadian Medical Association Journal"), ("Type", "Article"), ("DOI", "10.1503/cmaj.091807")):
+        assert f'<th scope="row">{label}</th><td>' in html and value in html
+    other = render_body(pub.view(package(extras={"publication_type": "preprint"})))
+    assert '<th scope="row">Published in</th>' in other and '<th scope="row">Journal</th>' not in other
+    sparse = render_body(pub.view(package(extras={"venue": "", "year": "", "authors": "", "doi": ""}, url="")))
+    for label in ("Authors", "Published", "Journal", "Published in", "DOI"):
+        assert f'<th scope="row">{label}</th>' not in sparse
+
+
 def test_the_body_escapes_what_the_record_says():
     html = render_body(pub.view(package(title="<script>alert(1)</script>", extras={"abstract": "<img src=x onerror=1>"})))
     assert "<script>alert" not in html and "<img src=x" not in html
