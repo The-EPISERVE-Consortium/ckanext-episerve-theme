@@ -56,7 +56,7 @@ def test_a_sparse_publication():
                                                     "publication_type": "", "keywords": ""}))
     assert view["authors"] == [] and view["doi_url"] == "" and view["abstract"] == [] and view["keywords"] == []
     html = render_body(view)
-    assert "No abstract is stored" in html and "no keywords yet" in html and "Open the paper" not in html
+    assert "No abstract is stored" in html and "Open the paper" not in html
 
 
 def test_a_doi_is_encoded_and_a_url_must_be_http():
@@ -79,7 +79,7 @@ def test_the_body():
     assert "Tuite, A. R., Greer, A. L." in html
     assert 'href="https://doi.org/10.1503/cmaj.091807"' in html and "Open the paper" in html
     assert "<p class=\"epi-license-p\">First paragraph.</p>" in html and "Second paragraph." in html
-    assert 'href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
+    assert "Keywords" not in html                       # the keywords are in the page header
 
 
 def test_the_head_is_editorial():
@@ -115,3 +115,10 @@ def test_internal_extras_are_not_listed_twice():
     for key in ("record_checksum", "publication_validation", "keywords", "abstract", "authors", "doi"):
         assert key in pub.HIDDEN_EXTRAS
     assert "record_version" not in pub.HIDDEN_EXTRAS
+
+
+def test_the_header_lists_the_keywords_instead_of_the_title():
+    html = render_page(package=package(), publication=pub.view(package()))
+    assert 'class="epi-pub-keyword" href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
+    assert '<h1 class="epi-ds-title">' not in html
+    assert '<h1 class="epi-ds-title">' in render_page("raw-data")

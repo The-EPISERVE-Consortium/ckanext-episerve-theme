@@ -59,6 +59,12 @@
     {% if ver %}
     {% snippet "package/snippets/version_banner.html", ver=ver, latest_url=h.url_for(pkg.type ~ '.read', id=pkg.name) %}
     {% endif %}
+    {% if publication %}
+    {# A publication's title and citation are in its tab; the header lists the keywords. #}
+    <div class="epi-pub-keywords">
+      {% for k in publication.keywords %}<a class="epi-pub-keyword" href="{{ k.url }}">{{ k.name }}</a>{% else %}<span class="epi-card-hint">{{ _('No keywords yet') }}</span>{% endfor %}
+    </div>
+    {% else %}
     <h1 class="epi-ds-title">
       {{ run_header.title if run_header else h.dataset_display_name(pkg) }}
       {% if pkg.state.startswith('draft') %} [{{ _('Draft') }}]{% endif %}
@@ -83,6 +89,7 @@
     </div>
     {% elif pkg.notes %}
     <div class="epi-ds-desc">{{ h.render_markdown(h.get_translated(pkg, 'notes')) }}</div>
+    {% endif %}
     {% endif %}
   </div>
 
