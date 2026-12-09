@@ -91,7 +91,7 @@ def test_the_head_is_editorial():
     many = pub.view(package(extras={"authors": "A. One; B. Two; C. Three; D. Four; E. Five"}))
     assert many["authors_short"] == ["A. One", "B. Two"] and many["authors_last"] == "E. Five"
     html = render_body(many)
-    assert "A. One, B. Two," in html and "[...]" in html and "E. Five" in html and "C. Three" in html
+    assert "A. One, B. Two, [...]<br>E. Five" in html and "All authors (5)" in html and "C. Three" in html
     other = render_body(pub.view(package(extras={"publication_type": "preprint", "year": "", "venue": ""})))
     assert "Preprint" in other and 'class="epi-pub-date"' not in other
 

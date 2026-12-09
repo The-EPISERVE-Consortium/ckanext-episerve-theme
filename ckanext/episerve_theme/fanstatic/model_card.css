@@ -250,8 +250,6 @@
 .epi-pub-type + .epi-pub-date { margin-left:0; }
 .epi-pub-title { margin:0 0 1rem; font-size:1.9rem; line-height:1.25; font-weight:800; color:#0b0b0b; letter-spacing:-.01em; }
 .epi-pub-authors { margin:0 0 .5rem; font-size:1.05rem; color:#6b6f76; line-height:1.6; }
-.epi-pub-all { display:inline; }
-.epi-pub-all summary { display:inline; cursor:pointer; list-style:none; }
-.epi-pub-all summary::-webkit-details-marker { display:none; }
-.epi-pub-allnames { display:none; font-size:.9rem; }
-.epi-pub-head:has(.epi-pub-all[open]) .epi-pub-allnames { display:block; }
+.epi-pub-allnames { margin:0 0 .6rem; font-size:.85rem; color:#6b6f76; }
+.epi-pub-allnames summary { cursor:pointer; }
+.epi-pub-allnames .epi-pub-authors { font-size:.9rem; margin:.4rem 0 0; }
