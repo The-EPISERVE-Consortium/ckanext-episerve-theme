@@ -81,7 +81,8 @@ def test_validation_issues():
 
 def test_the_body():
     html = render_body(pub.view(package()))
-    assert 'href="https://doi.org/10.1503/cmaj.091807"' in html and "Open the paper" in html
+    assert "Open the paper" not in html and "10.1503/cmaj.091807" not in html          # the DOI is in the header
+    assert "<h3>Keywords</h3>" in html
     assert "<p class=\"epi-license-p\">First paragraph.</p>" in html and "Second paragraph." in html
     assert 'class="epi-pub-keyword" href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
     assert "Estimated parameters" not in html and "Tuite" not in html              # title and authors are in the header
@@ -94,6 +95,10 @@ def test_the_head_is_editorial():
     assert 'class="epi-pub-date">Canadian Medical Association Journal' in html
     assert '<h1 class="epi-pub-title">Estimated parameters</h1>' in html
     assert "Tuite, A. R.; Greer, A. L." in html
+    assert '<p class="epi-pub-doi">DOI <a href="https://doi.org/10.1503/cmaj.091807"' in html
+    assert html.index("Tuite") < html.index("epi-pub-doi")                                   # under the authors
+    assert 'href="https://example.org/p"' in render_head(pub.view(package(url="https://example.org/p", extras={"doi": ""})))
+    assert "epi-pub-doi" not in render_head(pub.view(package(url="", extras={"doi": ""})))
     many = pub.view(package(extras={"authors": "A. One; B. Two; C. Three; D. Four; E. Five"}))
     html = render_head(many)
     assert "A. One; B. Two; C. Three; D. Four; E. Five" in html                  # every author, nothing folded
@@ -111,7 +116,7 @@ def test_the_body_escapes_what_the_record_says():
 def test_the_page_opens_the_publication_tab():
     html = render_page(package=package(), publication=pub.view(package()))
     assert "epi-ds-tab active\" type=\"button\" onclick=\"epiTab(this,'tab-publication')" in html
-    assert 'id="tab-publication"' in html and "Open the paper" in html
+    assert 'id="tab-publication"' in html and "Open the paper" not in html
 
 
 def test_other_pages_have_no_publication_tab():

@@ -1,15 +1,11 @@
 {# The content of the Publication tab. `view` is publication.view(pkg); every value may be empty. #}
 <div class="epi-card">
 
-  <section class="epi-card-panel">
+  <section class="epi-card-panel"><h3>{{ _('Keywords') }}</h3>
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Publication record invalid') }}</span>{% endif %}
     <div class="epi-pub-keywords">
       {% for k in view.keywords %}<a class="epi-pub-keyword" href="{{ k.url }}">{{ k.name }}</a>{% else %}<span class="epi-card-hint">{{ _('No keywords yet') }}</span>{% endfor %}
     </div>
-    <p class="epi-license-p">
-      {% if view.doi_url or view.url %}<a class="btn btn-primary" href="{{ view.doi_url or view.url }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> {{ _('Open the paper') }}</a>{% endif %}
-      {% if view.doi %}<span class="epi-card-hint">DOI <a href="{{ view.doi_url }}" target="_blank" rel="noopener">{{ view.doi }}</a></span>{% endif %}
-    </p>
     {% if view.version %}<p class="epi-card-hint epi-card-version">{{ _('Record version') }} {{ view.version }}</p>{% endif %}
   </section>
 
