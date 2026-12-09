@@ -1,7 +1,7 @@
 {# The content of the Publication tab. `view` is publication.view(pkg); every value may be empty. #}
 <div class="epi-card">
 
-  <section class="epi-card-panel"><h3>{{ _('Publication') }}</h3>
+  <section class="epi-card-panel">
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Publication record invalid') }}</span>{% endif %}
     {% if view.authors %}<p class="epi-license-p">{{ view.authors | join('; ') }}</p>{% endif %}
     <p class="epi-license-p">
