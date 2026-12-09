@@ -1,0 +1,74 @@
+"""The "Publication" tab: turn the CKAN entry of a publication into what the page shows.
+
+Everything the page needs is in the entry itself (the sync flow writes it as extras, the keywords as tags), so
+nothing is fetched. A publication is written by hand or imported by DOI and may be sparse: every value may be
+empty. Nothing here imports CKAN, so it can be tested on its own.
+"""
+
+import json
+import re
+from urllib.parse import quote, urlencode
+
+_QID = re.compile(r"[Qq]\d{6,}")
+GROUP = "type-publication"
+DATASET_TYPE = "publication"
+# Extras of the CKAN entry the "Additional Info" tab leaves out: they are for programs, or shown in the tab.
+HIDDEN_EXTRAS = {"record_checksum", "fdo_checksum", "publication_valid", "publication_validation", "keywords",
+                 "abstract", "publication_id", "authors", "doi", "venue", "year", "publication_type"}
+TYPES = {"article": "Article", "preprint": "Preprint", "report": "Report", "book": "Book", "chapter": "Book chapter",
+         "thesis": "Thesis", "other": "Other"}
+
+
+def _extras(pkg: dict) -> dict:
+    return {e.get("key"): e.get("value") for e in pkg.get("extras") or [] if isinstance(e, dict)}
+
+
+def _paragraphs(text: str) -> list[str]:
+    return [p.strip() for p in re.split(r"\n\s*\n", text or "") if p.strip()]
+
+
+def qid_for(pkg) -> str | None:
+    """The QID of a publication entry, or None for any other entry."""
+    if not isinstance(pkg, dict):
+        return None
+    is_publication = _extras(pkg).get("dataset_type") == DATASET_TYPE or any(
+        (g or {}).get("name") == GROUP for g in pkg.get("groups") or [])
+    name = pkg.get("name") or ""
+    return name.upper() if is_publication and _QID.fullmatch(name) else None
+
+
+def view(pkg) -> dict | None:
+    """What the Publication tab shows, or None when the entry is not a publication.
+
+    Keys: ``title``, ``authors`` (list), ``year``, ``type``, ``venue``, ``doi``, ``doi_url``, ``url``
+    (where to read the paper), ``abstract`` (paragraphs), ``keywords`` (``name`` and a ``url`` to the
+    publications with that tag), ``version`` (of the record), ``valid`` and the ``errors`` and ``warnings``
+    of its validation.
+    """
+    if qid_for(pkg) is None:
+        return None
+    extras = _extras(pkg)
+    doi = (extras.get("doi") or "").strip()
+    url = (pkg.get("url") or "").strip()
+    try:
+        validation = json.loads(extras.get("publication_validation") or "{}")
+    except ValueError:
+        validation = {}
+    issues = [i for i in (validation.get("issues") if isinstance(validation, dict) else None) or [] if isinstance(i, dict)]
+    tags = [t.get("name") for t in pkg.get("tags") or [] if isinstance(t, dict) and t.get("name")]
+    return {
+        "title": pkg.get("title") or "",
+        "authors": [a for a in (extras.get("authors") or "").split("; ") if a],
+        "year": extras.get("year") or "",
+        "type": TYPES.get(extras.get("publication_type") or "", ""),
+        "venue": extras.get("venue") or "",
+        "doi": doi,
+        "doi_url": f"https://doi.org/{quote(doi, safe='/()')}" if doi else "",
+        "url": url if url.startswith(("http://", "https://")) else "",
+        "abstract": _paragraphs(extras.get("abstract") or ""),
+        "keywords": [{"name": t, "url": "/dataset/?" + urlencode({"groups": GROUP, "tags": t})} for t in tags],
+        "version": extras.get("record_version") or "",
+        "valid": extras.get("publication_valid") != "false",
+        "errors": [i for i in issues if i.get("severity") == "error"],
+        "warnings": [i for i in issues if i.get("severity") != "error"],
+    }

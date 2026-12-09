@@ -54,13 +54,14 @@ class Snippets(Extension):
             return Markup('<script src="/static/forecast_preview.js"></script>')
         if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/simulation_preview.html',
                             'package/snippets/pathogen_card.html', 'package/snippets/scenario_card.html',
-                            'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html'):
+                            'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html',
+                            'package/snippets/publication.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
 
 def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
-                card_qid=None, simulation=None, scenario_qid=None):
+                card_qid=None, simulation=None, scenario_qid=None, publication=None):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -70,6 +71,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         package: Optional real catalog metadata for header validation.
         run_header: Optional prepared run header for template validation.
         simulation: What the ``episerve_simulation`` helper reports (None: not a simulation run).
+        publication: What the ``episerve_publication`` helper reports (None: not a publication).
 
     Returns:
         Complete page HTML suitable for unit and browser validation.
@@ -91,7 +93,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
         check_access=lambda *args: False, dataset_display_name=lambda pkg: 'Model run fixture',
         episerve_with_created=lambda pkg: pkg, episerve_pathogen_card_qid=lambda pkg: card_qid,
-        episerve_scenario_card_qid=lambda pkg: scenario_qid,
+        episerve_scenario_card_qid=lambda pkg: scenario_qid, episerve_publication=lambda pkg: publication,
         episerve_pathogen_card_examples=lambda pkg: pathogen_card.api_examples(pkg, 'https://api.example'),
     )
     return env.get_template('package/read.html').render(pkg=pkg, h=helpers, _=lambda text: text,

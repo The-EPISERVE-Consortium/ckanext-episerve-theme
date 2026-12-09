@@ -1,0 +1,45 @@
+{# The content of the Publication tab. `view` is publication.view(pkg); every value may be empty. #}
+<div class="epi-card">
+
+  <section class="epi-card-panel"><h3>{{ _('Publication') }}</h3>
+    {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Publication record invalid') }}</span>{% endif %}
+    <p class="epi-license-p epi-card-lead"><b>{{ view.title }}</b></p>
+    {% if view.authors %}<p class="epi-license-p">{{ view.authors | join('; ') }}</p>{% endif %}
+    <p class="epi-license-p">
+      {% if view.venue %}{{ view.venue }}{% endif %}{% if view.venue and view.year %}, {% endif %}{% if view.year %}{{ view.year }}{% endif %}
+      {% if view.type %}<span class="epi-card-hint">&middot; {{ _(view.type) }}</span>{% endif %}
+    </p>
+    <p class="epi-license-p">
+      {% if view.doi_url %}<a class="btn btn-primary" href="{{ view.doi_url }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> {{ _('Open the paper') }}</a>
+      <span class="epi-card-hint">DOI <code>{{ view.doi }}</code></span>
+      {% elif view.url %}<a class="btn btn-primary" href="{{ view.url }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> {{ _('Open the paper') }}</a>{% endif %}
+    </p>
+    {% if view.version %}<p class="epi-card-hint epi-card-version">{{ _('Record version') }} {{ view.version }}</p>{% endif %}
+  </section>
+
+  <section class="epi-card-panel"><h3>{{ _('Abstract') }}</h3>
+    {% for paragraph in view.abstract %}<p class="epi-license-p">{{ paragraph }}</p>
+    {% else %}<p class="epi-card-hint">{{ _('No abstract is stored for this publication.') }}</p>{% endfor %}
+  </section>
+
+  <section class="epi-card-panel"><h3>{{ _('Keywords') }}</h3>
+    {% if view.keywords %}
+    <p class="epi-license-p">{% for k in view.keywords %}<a class="epi-tag-link" href="{{ k.url }}">{{ k.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    <p class="epi-card-hint">{{ _('From a fixed vocabulary. Click a keyword to see the publications that have it.') }}</p>
+    {% else %}
+    <p class="epi-card-hint">{{ _('This publication has no keywords yet.') }}</p>
+    {% endif %}
+  </section>
+
+  {% if view.errors or view.warnings %}
+  <section class="epi-card-panel">
+    <details>
+      <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>
+      <ul class="epi-card-issues">
+        {% for i in view.errors %}<li class="epi-card-issue-error"><b>{{ _('Error') }}</b>{% if i.path %} <code>{{ i.path }}</code>{% endif %}: {{ i.message }}</li>{% endfor %}
+        {% for i in view.warnings %}<li class="epi-card-issue-warning"><b>{{ _('Warning') }}</b>{% if i.path %} <code>{{ i.path }}</code>{% endif %}: {{ i.message }}</li>{% endfor %}
+      </ul>
+    </details>
+  </section>
+  {% endif %}
+</div>

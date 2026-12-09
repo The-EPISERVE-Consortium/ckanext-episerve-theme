@@ -10,7 +10,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    dates, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, run_header, scenario_card, signing, simulation, versions,
+    dates, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, publication, run_header, scenario_card, signing, simulation, versions,
 )
 
 
@@ -386,9 +386,10 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_version": episerve_version,
             "episerve_file_url": episerve_file_url,
             "episerve_model_card": model_card.model_card,
-            "episerve_is_card_extra": lambda key: key in model_card.CARD_EXTRAS | pathogen_card.HIDDEN_EXTRAS | scenario_card.HIDDEN_EXTRAS,
+            "episerve_is_card_extra": lambda key: key in model_card.CARD_EXTRAS | pathogen_card.HIDDEN_EXTRAS | scenario_card.HIDDEN_EXTRAS | publication.HIDDEN_EXTRAS,
             "episerve_pathogen_card_qid": pathogen_card.qid_for,
             "episerve_scenario_card_qid": scenario_card.qid_for,
+            "episerve_publication": publication.view,
             "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
             "episerve_lineage_qid": lineage.qid_for,
             "episerve_with_created": dates.with_created,
