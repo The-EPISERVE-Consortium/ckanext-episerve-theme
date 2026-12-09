@@ -14,7 +14,7 @@ hide_resources - If true hides the format badges.
   <div class="dataset-card">
 
     <div class="epi-card-icon" aria-hidden="true">
-      <i class="fa fa-database"></i>
+      <i class="fa {{ 'fa-file-lines' if package.groups | selectattr('name', 'equalto', 'type-publication') | list else 'fa-database' }}"></i>
     </div>
 
     <div class="epi-card-body">

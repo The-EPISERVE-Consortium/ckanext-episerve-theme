@@ -3,7 +3,6 @@
 
   <section class="epi-card-panel"><h3>{{ _('Publication') }}</h3>
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Publication record invalid') }}</span>{% endif %}
-    <p class="epi-license-p epi-card-lead"><b>{{ view.title }}</b></p>
     {% if view.authors %}<p class="epi-license-p">{{ view.authors | join('; ') }}</p>{% endif %}
     <p class="epi-license-p">
       {% if view.venue %}{{ view.venue }}{% endif %}{% if view.venue and view.year %}, {% endif %}{% if view.year %}{{ view.year }}{% endif %}

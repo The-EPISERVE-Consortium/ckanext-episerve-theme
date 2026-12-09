@@ -76,7 +76,7 @@ def test_validation_issues():
 
 def test_the_body():
     html = render_body(pub.view(package()))
-    assert "Estimated parameters" in html and "Tuite, A. R.; Greer, A. L." in html
+    assert "Tuite, A. R.; Greer, A. L." in html and "Estimated parameters" not in html     # the title is in the header
     assert 'href="https://doi.org/10.1503/cmaj.091807"' in html and "Open the paper" in html
     assert "<p class=\"epi-license-p\">First paragraph.</p>" in html and "Second paragraph." in html
     assert 'href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
