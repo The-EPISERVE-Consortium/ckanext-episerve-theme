@@ -174,7 +174,9 @@ def _document(document: dict) -> dict | None:
     url = _text(document.get("url"))
     if not url.startswith(("https://", "http://")):
         return None
-    return {"title": _text(document.get("title")), "url": url}
+    preview = _text(document.get("preview_url"))
+    return {"title": _text(document.get("title")), "url": url,
+            "preview_url": preview if preview.startswith(("https://", "http://")) else ""}
 
 
 def view(answer) -> dict | None:

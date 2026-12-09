@@ -1,7 +1,8 @@
 {# The content of the Scenario tab. `view` is scenario_card.view(...); every value may be empty. #}
 <div class="epi-card">
 
-  <section class="epi-card-panel epi-card-status"><h3>{{ _('Status') }}</h3>
+  <div class="epi-card-top{% if view.document %} epi-card-with-document{% endif %}">
+  <section class="epi-card-panel epi-card-status"><h3>{{ _('Summary') }}</h3>
     {% if view.status == 'published' %}
     <span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
     <span class="epi-card-hint">{{ _('Released for use by its author.') }}</span>
@@ -16,11 +17,6 @@
     <h4 class="epi-card-category">{{ _('Notes') }}</h4>
     {% for paragraph in view.notes %}<p class="epi-license-p">{{ paragraph|urlize }}</p>{% endfor %}
     {% endif %}
-    {% if view.document %}
-    <h4 class="epi-card-category">{{ _('Scenario document') }}</h4>
-    <p class="epi-license-p"><a href="{{ view.document.url }}" target="_blank" rel="noopener">{{ view.document.title or _('Scenario description (PDF)') }}</a></p>
-    <p class="epi-card-hint">{{ _('Written separately by the authors and attached to this card. It is informal and may differ from the card, which is what a run uses.') }}</p>
-    {% endif %}
     {% if view.errors or view.warnings %}
     <details>
       <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>
@@ -31,6 +27,16 @@
     </details>
     {% endif %}
   </section>
+  {% if view.document %}
+  <section class="epi-card-panel epi-card-preview"><h3>{{ _('Scenario document') }}</h3>
+    {% if view.document.preview_url %}<a href="{{ view.document.url }}" target="_blank" rel="noopener" title="{{ _('Open the PDF') }}">
+      <img src="{{ view.document.preview_url }}" alt="{{ _('First page of') }} {{ view.document.title or _('the scenario description (PDF)') }}" loading="lazy">
+    </a>{% endif %}
+    <p class="epi-license-p"><a href="{{ view.document.url }}" target="_blank" rel="noopener">{{ view.document.title or _('Scenario description (PDF)') }}</a></p>
+    <p class="epi-card-hint">{{ _('Written separately by the authors and attached to this card. It is informal and may differ from the card, which is what a run uses.') }}</p>
+  </section>
+  {% endif %}
+  </div>
 
   <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Scenario') }}</h3>
   <div class="epi-card-scroll"><table class="epi-card-table">

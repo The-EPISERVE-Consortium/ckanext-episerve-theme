@@ -246,15 +246,31 @@ def test_view_shows_the_vaccination_levels():
 
 
 def test_view_links_the_pdf_of_the_card():
-    link = {"component": "scenario-description.pdf", "title": "Report", "url": "https://api.example/scenario-cards/Q1/pdf?version=abc"}
-    assert sc.view(answer(document=link))["document"] == {"title": "Report", "url": link["url"]}
+    link = {"component": "scenario-description.pdf", "title": "Report", "url": "https://api.example/scenario-cards/Q1/pdf?version=abc",
+            "preview_url": "https://api.example/scenario-cards/Q1/pdf/preview.png?version=abc"}
+    assert sc.view(answer(document=link))["document"] == {"title": "Report", "url": link["url"], "preview_url": link["preview_url"]}
     assert sc.view(answer())["document"] is None
     assert sc.view(answer(document={**link, "url": "javascript:alert(1)"}))["document"] is None
+    assert sc.view(answer(document={**link, "preview_url": "javascript:alert(1)"}))["document"]["preview_url"] == ""
 
 
-def test_the_tab_shows_the_pdf_with_its_caveat_and_nothing_without_one():
-    link = {"title": "Report <1>", "url": "https://api.example/scenario-cards/Q1/pdf?version=abc"}
+def test_the_summary_shares_the_row_with_the_first_page_of_the_pdf():
+    link = {"title": "Report <1>", "url": "https://api.example/scenario-cards/Q1/pdf?version=abc",
+            "preview_url": "https://api.example/scenario-cards/Q1/pdf/preview.png?version=abc"}
     html = render_body(sc.view(answer(document=link)))
-    assert 'href="https://api.example/scenario-cards/Q1/pdf?version=abc"' in html and "Report &lt;1&gt;" in html
-    assert "may differ from the card" in html
-    assert "Scenario document" not in render_body(sc.view(answer()))
+    assert "epi-card-with-document" in html and "Summary" in html and ">Status<" not in html
+    assert '<a href="https://api.example/scenario-cards/Q1/pdf?version=abc" target="_blank"' in html
+    assert '<img src="https://api.example/scenario-cards/Q1/pdf/preview.png?version=abc"' in html
+    assert "Report &lt;1&gt;" in html and "may differ from the card" in html
+    assert html.index("epi-card-status") < html.index("epi-card-preview")
+
+
+def test_without_a_pdf_the_summary_has_the_whole_row():
+    html = render_body(sc.view(answer()))
+    assert "epi-card-with-document" not in html and "epi-card-preview" not in html and "Summary" in html
+
+
+def test_a_pdf_without_a_preview_is_only_a_link():
+    link = {"title": "Report", "url": "https://api.example/x/pdf"}
+    html = render_body(sc.view(answer(document=link)))
+    assert "<img" not in html and 'href="https://api.example/x/pdf"' in html
