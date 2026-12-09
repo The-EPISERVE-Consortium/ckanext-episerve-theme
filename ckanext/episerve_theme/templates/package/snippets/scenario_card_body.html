@@ -68,21 +68,21 @@
   {% set pop = view.population %}
   <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Population and initial state') }}</h3>
   {% if pop.count %}<p class="epi-license-p">{{ _('Population') }}: {{ pop.count }}</p>{% endif %}
-  {% if pop.groups or pop.states %}
+  {% if pop.groups or pop.states or pop.protection %}
   <div class="epi-card-scroll"><table class="epi-card-table">
     {% if pop.groups %}
     <thead><tr><th></th>{% for g in pop.groups %}<th>{{ _('Age') }} {{ g.label }}</th>{% endfor %}</tr></thead>
     <tbody>
     <tr><th scope="row">{{ _('Share of the population') }}</th>{% for g in pop.groups %}<td>{{ g.share or '–' }}</td>{% endfor %}</tr>
-    {% for s in pop.states %}<tr><th scope="row">{{ s.state }}</th>{% for v in s.fractions %}<td{% if not s.by_group %} colspan="{{ pop.groups|length }}"{% endif %}>{{ v or '–' }}</td>{% endfor %}</tr>
+    {% for s in pop.states + pop.protection %}<tr><th scope="row">{{ s.state }}</th>{% for v in s.fractions %}<td{% if not s.by_group %} colspan="{{ pop.groups|length }}"{% endif %}>{{ v or '–' }}</td>{% endfor %}</tr>
     {% endfor %}
     </tbody>
     {% else %}
     <thead><tr><th>{{ _('State at t₀') }}</th><th>{{ _('Share of the population') }}</th></tr></thead>
-    <tbody>{% for s in pop.states %}<tr><th scope="row">{{ s.state }}</th><td>{{ s.fractions|join(', ') }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for s in pop.states + pop.protection %}<tr><th scope="row">{{ s.state }}</th><td>{{ s.fractions|join(', ') }}</td></tr>{% endfor %}</tbody>
     {% endif %}
   </table></div>
-  <p class="epi-card-hint">{{ _('Everyone not in a listed state is susceptible.') }}</p>
+  <p class="epi-card-hint">{{ _('Everyone not in a listed state is susceptible.') }}{% if pop.protection %} {{ _('Protection is the average reduction in risk of the people still susceptible at t₀, from vaccination and past infection.') }}{% endif %}</p>
   {% endif %}
   <p class="epi-card-hint">{{ _('Also available from the API:') }} <a href="{{ api_url }}" target="_blank" rel="noopener">{{ api_url }}</a></p>
   </section>

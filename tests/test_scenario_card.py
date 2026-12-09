@@ -66,6 +66,14 @@ def test_view_links_records_to_the_pinned_pathogen_card():
     assert len(view["assumptions"]) == 3
 
 
+def test_view_shows_the_protection_by_age_group():
+    view = sc.view(answer(BERLIN, pathogen_card_checked=False))
+    protection = view["population"]["protection"]
+    assert [p["state"] for p in protection] == ["Protection against infection", "Protection against severe disease"]
+    assert protection[0]["fractions"] == ["10%", "15%", "20%", "30%"] and protection[0]["by_group"]
+    assert sc.view(answer(DELTA))["population"]["protection"] == []
+
+
 def test_view_of_a_scenario_without_a_pathogen_card():
     view = sc.view(answer(BERLIN, pathogen_card_checked=False))
     assert view["pinned"] is None

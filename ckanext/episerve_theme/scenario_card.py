@@ -97,9 +97,15 @@ def _population(population: dict) -> dict:
         values = fraction if isinstance(fraction, list) else [fraction]
         states.append({"state": _name(state), "fractions": [_percent(v) for v in values],
                        "by_group": isinstance(fraction, list)})
+    names = {"infection": "Protection against infection", "severe_disease": "Protection against severe disease"}
+    protection = []
+    for kind, fraction in _dict(population.get("protection")).items():
+        values = fraction if isinstance(fraction, list) else [fraction]
+        protection.append({"state": names.get(kind, _name(kind)), "fractions": [_percent(v) for v in values],
+                           "by_group": isinstance(fraction, list)})
     count = _number(population.get("count"))
     return {"count": f"{int(count):,}".replace(",", " ") if count is not None else "",
-            "groups": groups, "states": states}
+            "groups": groups, "states": states, "protection": protection}
 
 
 def view(answer) -> dict | None:
