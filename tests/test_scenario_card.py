@@ -120,7 +120,7 @@ def test_view_shows_the_protection_by_age_group():
     view = sc.view(answer(BERLIN, pathogen_card_checked=False))
     protection = view["population"]["protection"]
     assert [p["state"] for p in protection] == ["Protection against infection", "Protection against severe disease"]
-    assert protection[0]["fractions"] == ["10%", "15%", "20%", "30%"] and protection[0]["by_group"]
+    assert protection[0]["fractions"] == ["0%", "3%", "9.5%", "13%"] and protection[0]["by_group"]
     assert sc.view(answer(DELTA))["population"]["protection"] == []
 
 
@@ -232,3 +232,14 @@ def test_extras_have_readable_names_and_technical_ones_are_hidden():
     assert labels.label("pathogen_card_qid", "scenario-card") == "Pathogen card"
     assert labels.value("dataset_type", "scenario-card") == "Scenario card"
     assert {"card_checksum", "fdo_checksum", "scenario_card_valid", "scenario_card_validation"} <= sc.HIDDEN_EXTRAS
+
+
+def test_view_shows_the_vaccination_levels():
+    vaccination = sc.view(answer(BERLIN, pathogen_card_checked=False))["population"]["vaccination"]
+    rows = {r["state"]: r for r in vaccination["rows"]}
+    assert rows["Two doses (mRNA): coverage"]["fractions"] == ["0%", "30%", "65%", "70%"]
+    assert rows["Two doses (mRNA): coverage"]["by_group"]
+    assert rows["Booster (mRNA): effectiveness against infection"]["fractions"] == ["30%"]
+    assert not rows["Booster (mRNA): effectiveness against infection"]["by_group"]
+    assert vaccination["as_of"] == "2022-08-01"
+    assert sc.view(answer(DELTA))["population"]["vaccination"] is None

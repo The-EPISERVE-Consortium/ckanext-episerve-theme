@@ -146,7 +146,27 @@ def _population(population: dict) -> dict:
                            "by_group": isinstance(fraction, list)})
     count = _number(population.get("count"))
     return {"count": f"{int(count):,}".replace(",", " ") if count is not None else "",
-            "groups": groups, "states": states, "protection": protection}
+            "groups": groups, "states": states, "protection": protection,
+            "vaccination": _vaccination(_dict(population.get("vaccination")), names)}
+
+
+def _vaccination(vaccination: dict, kinds: dict) -> dict | None:
+    """Coverage and effectiveness of each vaccination level, one row each (per age group where given so)."""
+    rows = []
+    for level in vaccination.get("status") or []:
+        level = _dict(level)
+        name = _name(_text(level.get("name")))
+        vaccine = _text(level.get("vaccine"))
+        label = f"{name} ({vaccine})" if vaccine else name
+        entries = [(f"{label}: coverage", level.get("coverage"))]
+        entries += [(f"{label}: {kinds.get(kind, _name(kind)).lower().replace('protection', 'effectiveness')}", value)
+                    for kind, value in _dict(level.get("effectiveness")).items()]
+        for text, value in entries:
+            values = value if isinstance(value, list) else [value]
+            rows.append({"state": text, "fractions": [_percent(v) for v in values], "by_group": isinstance(value, list)})
+    if not rows:
+        return None
+    return {"rows": rows, "as_of": _text(vaccination.get("as_of")), "source": _text(vaccination.get("source"))}
 
 
 def view(answer) -> dict | None:

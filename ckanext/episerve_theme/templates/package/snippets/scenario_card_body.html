@@ -95,6 +95,20 @@
   </table></div>
   <p class="epi-card-hint">{{ _('Everyone not in a listed state is susceptible.') }}{% if pop.protection %} {{ _('Protection is the average reduction in risk of the people still susceptible at t₀, from vaccination and past infection.') }}{% endif %}</p>
   {% endif %}
+  {% if pop.vaccination %}
+  <h4 class="epi-card-label">{{ _('Vaccination') }}{% if pop.vaccination.as_of %} ({{ pop.vaccination.as_of }}){% endif %}</h4>
+  <div class="epi-card-scroll"><table class="epi-card-table">
+    {% if pop.groups %}
+    <thead><tr><th></th>{% for g in pop.groups %}<th>{{ _('Age') }} {{ g.label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for s in pop.vaccination.rows %}<tr><th scope="row">{{ s.state }}</th>{% for v in s.fractions %}<td{% if not s.by_group %} colspan="{{ pop.groups|length }}"{% endif %}>{{ v or '–' }}</td>{% endfor %}</tr>
+    {% endfor %}</tbody>
+    {% else %}
+    <thead><tr><th></th><th></th></tr></thead>
+    <tbody>{% for s in pop.vaccination.rows %}<tr><th scope="row">{{ s.state }}</th><td>{{ s.fractions|join(', ') }}</td></tr>{% endfor %}</tbody>
+    {% endif %}
+  </table></div>
+  <p class="epi-card-hint">{{ _('Coverage is the share of the population whose highest level is this one; the rest is unvaccinated.') }}{% if pop.vaccination.source %} {{ _('Source') }}: {{ pop.vaccination.source }}{% endif %}</p>
+  {% endif %}
   <p class="epi-card-hint">{{ _('Also available from the API:') }} <a href="{{ api_url }}" target="_blank" rel="noopener">{{ api_url }}</a></p>
   </section>
 
