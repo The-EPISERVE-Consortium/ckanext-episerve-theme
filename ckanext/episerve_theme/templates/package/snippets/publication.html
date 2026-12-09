@@ -1,20 +1,22 @@
 {# The content of the Publication tab. `view` is publication.view(pkg); every value may be empty. #}
 <div class="epi-card">
 
-  <section class="epi-card-panel">
+  <section class="epi-card-panel epi-pub-head">
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Publication record invalid') }}</span>{% endif %}
-    <div class="epi-card-scroll"><table class="epi-card-table">
-      <tbody>
-        {% if view.authors %}<tr><th scope="row">{{ _('Authors') }}</th><td>{{ view.authors | join('; ') }}</td></tr>{% endif %}
-        {% if view.year %}<tr><th scope="row">{{ _('Published') }}</th><td>{{ view.year }}</td></tr>{% endif %}
-        {% if view.venue %}<tr><th scope="row">{{ _('Journal') if view.type == 'Article' else _('Published in') }}</th><td>{{ view.venue }}</td></tr>{% endif %}
-        {% if view.type %}<tr><th scope="row">{{ _('Type') }}</th><td>{{ _(view.type) }}</td></tr>{% endif %}
-        {% if view.doi %}<tr><th scope="row">{{ _('DOI') }}</th><td><a href="{{ view.doi_url }}" target="_blank" rel="noopener">{{ view.doi }}</a></td></tr>{% endif %}
-      </tbody>
-    </table></div>
-    {% if view.doi_url or view.url %}
-    <p class="epi-license-p"><a class="btn btn-primary" href="{{ view.doi_url or view.url }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> {{ _('Open the paper') }}</a></p>
+    <p class="epi-pub-kicker">
+      {% if view.type %}<span class="epi-pub-type">{{ _(view.type) }}</span>{% endif %}
+      {% if view.year %}<span class="epi-pub-date">{{ view.year }}</span>{% endif %}
+      {% if view.venue %}<span class="epi-pub-date">{{ view.venue }}</span>{% endif %}
+    </p>
+    <h2 class="epi-pub-title">{{ view.title }}</h2>
+    {% if view.authors %}
+    <p class="epi-pub-authors">{{ view.authors_short | join(', ') }}{% if view.authors_last %}, <details class="epi-pub-all"><summary title="{{ _('Show all authors') }}">[...]</summary></details> <br>{{ view.authors_last }}{% endif %}</p>
+    {% if view.authors_last %}<p class="epi-pub-authors epi-pub-allnames">{{ view.authors | join(', ') }}</p>{% endif %}
     {% endif %}
+    <p class="epi-license-p">
+      {% if view.doi_url or view.url %}<a class="btn btn-primary" href="{{ view.doi_url or view.url }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> {{ _('Open the paper') }}</a>{% endif %}
+      {% if view.doi %}<span class="epi-card-hint">DOI <a href="{{ view.doi_url }}" target="_blank" rel="noopener">{{ view.doi }}</a></span>{% endif %}
+    </p>
     {% if view.version %}<p class="epi-card-hint epi-card-version">{{ _('Record version') }} {{ view.version }}</p>{% endif %}
   </section>
 

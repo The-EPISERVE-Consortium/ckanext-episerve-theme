@@ -56,9 +56,12 @@ def view(pkg) -> dict | None:
         validation = {}
     issues = [i for i in (validation.get("issues") if isinstance(validation, dict) else None) or [] if isinstance(i, dict)]
     tags = [t.get("name") for t in pkg.get("tags") or [] if isinstance(t, dict) and t.get("name")]
+    authors = [a for a in (extras.get("authors") or "").split("; ") if a]
     return {
         "title": pkg.get("title") or "",
-        "authors": [a for a in (extras.get("authors") or "").split("; ") if a],
+        "authors": authors,
+        "authors_short": authors if len(authors) <= 3 else authors[:2],
+        "authors_last": authors[-1] if len(authors) > 3 else "",
         "year": extras.get("year") or "",
         "type": TYPES.get(extras.get("publication_type") or "", ""),
         "venue": extras.get("venue") or "",

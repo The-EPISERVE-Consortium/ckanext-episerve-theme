@@ -76,22 +76,24 @@ def test_validation_issues():
 
 def test_the_body():
     html = render_body(pub.view(package()))
-    assert "Tuite, A. R.; Greer, A. L." in html and "Estimated parameters" not in html     # the title is in the header
+    assert "Tuite, A. R., Greer, A. L." in html
     assert 'href="https://doi.org/10.1503/cmaj.091807"' in html and "Open the paper" in html
     assert "<p class=\"epi-license-p\">First paragraph.</p>" in html and "Second paragraph." in html
     assert 'href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
 
 
-def test_the_main_facts_are_in_the_first_block():
+def test_the_head_is_editorial():
     html = render_body(pub.view(package()))
-    for label, value in (("Authors", "Tuite, A. R.; Greer, A. L."), ("Published", "2009"),
-                         ("Journal", "Canadian Medical Association Journal"), ("Type", "Article"), ("DOI", "10.1503/cmaj.091807")):
-        assert f'<th scope="row">{label}</th><td>' in html and value in html
-    other = render_body(pub.view(package(extras={"publication_type": "preprint"})))
-    assert '<th scope="row">Published in</th>' in other and '<th scope="row">Journal</th>' not in other
-    sparse = render_body(pub.view(package(extras={"venue": "", "year": "", "authors": "", "doi": ""}, url="")))
-    for label in ("Authors", "Published", "Journal", "Published in", "DOI"):
-        assert f'<th scope="row">{label}</th>' not in sparse
+    assert 'class="epi-pub-type">Article' in html and 'class="epi-pub-date">2009' in html
+    assert 'class="epi-pub-date">Canadian Medical Association Journal' in html
+    assert '<h2 class="epi-pub-title">Estimated parameters</h2>' in html
+    assert "Tuite, A. R., Greer, A. L." in html and "[...]" not in html          # two authors: all shown
+    many = pub.view(package(extras={"authors": "A. One; B. Two; C. Three; D. Four; E. Five"}))
+    assert many["authors_short"] == ["A. One", "B. Two"] and many["authors_last"] == "E. Five"
+    html = render_body(many)
+    assert "A. One, B. Two," in html and "[...]" in html and "E. Five" in html and "C. Three" in html
+    other = render_body(pub.view(package(extras={"publication_type": "preprint", "year": "", "venue": ""})))
+    assert "Preprint" in other and 'class="epi-pub-date"' not in other
 
 
 def test_the_body_escapes_what_the_record_says():

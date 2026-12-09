@@ -241,3 +241,17 @@
 .epi-model-page .epi-card-preview a:hover img { box-shadow:0 2px 10px rgba(30,45,70,.35); }
 .epi-model-page .epi-card-preview .epi-license-p { margin:.6rem 0 .2rem; }
 @media (max-width:800px) { .epi-model-page .epi-card-with-document { flex-direction:column; } .epi-model-page .epi-card-with-document > * { flex:none; width:100%; } }
+
+/* Publication tab: editorial head (type | date, large title, grey authors). */
+.epi-pub-head { padding-top:1.4rem; padding-bottom:1.2rem; }
+.epi-pub-kicker { display:flex; flex-wrap:wrap; align-items:center; margin:0 0 .9rem; font-size:.95rem; font-weight:700; letter-spacing:.02em; text-transform:uppercase; }
+.epi-pub-type { color:#3b72b0; padding-right:.9rem; }
+.epi-pub-date { color:#6b6f76; padding:0 .9rem; border-left:2px solid #2b2f36; line-height:1.5; }
+.epi-pub-type + .epi-pub-date { margin-left:0; }
+.epi-pub-title { margin:0 0 1rem; font-size:1.9rem; line-height:1.25; font-weight:800; color:#0b0b0b; letter-spacing:-.01em; }
+.epi-pub-authors { margin:0 0 .5rem; font-size:1.05rem; color:#6b6f76; line-height:1.6; }
+.epi-pub-all { display:inline; }
+.epi-pub-all summary { display:inline; cursor:pointer; list-style:none; }
+.epi-pub-all summary::-webkit-details-marker { display:none; }
+.epi-pub-allnames { display:none; font-size:.9rem; }
+.epi-pub-head:has(.epi-pub-all[open]) .epi-pub-allnames { display:block; }
