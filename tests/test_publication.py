@@ -33,6 +33,11 @@ def render_body(view):
     return env.get_template("package/snippets/publication.html").render(view=view, _=lambda text: text)
 
 
+def render_head(view):
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(TEMPLATES), autoescape=True)
+    return env.get_template("package/snippets/publication_head.html").render(view=view, _=lambda text: text)
+
+
 def test_qid_of_a_publication_entry():
     assert pub.qid_for(package()) == QID
     assert pub.qid_for(package(groups=[], extras={"dataset_type": "raw-data"})) is None
@@ -76,28 +81,30 @@ def test_validation_issues():
 
 def test_the_body():
     html = render_body(pub.view(package()))
-    assert "Tuite, A. R., Greer, A. L." in html
     assert 'href="https://doi.org/10.1503/cmaj.091807"' in html and "Open the paper" in html
     assert "<p class=\"epi-license-p\">First paragraph.</p>" in html and "Second paragraph." in html
-    assert "Keywords" not in html                       # the keywords are in the page header
+    assert 'class="epi-pub-keyword" href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
+    assert "Estimated parameters" not in html and "Tuite" not in html              # title and authors are in the header
+    assert "No keywords yet" in render_body(pub.view(package(tags=[])))
 
 
 def test_the_head_is_editorial():
-    html = render_body(pub.view(package()))
+    html = render_head(pub.view(package()))
     assert 'class="epi-pub-type">Article' in html and 'class="epi-pub-date">2009' in html
     assert 'class="epi-pub-date">Canadian Medical Association Journal' in html
-    assert '<h2 class="epi-pub-title">Estimated parameters</h2>' in html
+    assert '<h1 class="epi-pub-title">Estimated parameters</h1>' in html
     assert "Tuite, A. R., Greer, A. L." in html and "[...]" not in html          # two authors: all shown
     many = pub.view(package(extras={"authors": "A. One; B. Two; C. Three; D. Four; E. Five"}))
     assert many["authors_short"] == ["A. One", "B. Two"] and many["authors_last"] == "E. Five"
-    html = render_body(many)
+    html = render_head(many)
     assert "A. One, B. Two, [...]<br>E. Five" in html and "All authors (5)" in html and "C. Three" in html
-    other = render_body(pub.view(package(extras={"publication_type": "preprint", "year": "", "venue": ""})))
+    other = render_head(pub.view(package(extras={"publication_type": "preprint", "year": "", "venue": ""})))
     assert "Preprint" in other and 'class="epi-pub-date"' not in other
 
 
 def test_the_body_escapes_what_the_record_says():
-    html = render_body(pub.view(package(title="<script>alert(1)</script>", extras={"abstract": "<img src=x onerror=1>"})))
+    view = pub.view(package(title="<script>alert(1)</script>", extras={"abstract": "<img src=x onerror=1>"}))
+    html = render_body(view) + render_head(view)
     assert "<script>alert" not in html and "<img src=x" not in html
 
 
@@ -117,10 +124,11 @@ def test_internal_extras_are_not_listed_twice():
     assert "record_version" not in pub.HIDDEN_EXTRAS
 
 
-def test_the_header_lists_the_keywords_instead_of_the_title():
+def test_the_page_header_is_the_paper_head():
     html = render_page(package=package(), publication=pub.view(package()))
-    assert 'class="epi-pub-keyword" href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
+    assert '<h1 class="epi-pub-title">Estimated parameters</h1>' in html and 'class="epi-pub-type">Article' in html
     assert '<h1 class="epi-ds-title">' not in html
+    assert html.index("epi-pub-title") < html.index('id="tab-publication"') < html.index("epi-pub-keyword")
     assert '<h1 class="epi-ds-title">' in render_page("raw-data")
 
 

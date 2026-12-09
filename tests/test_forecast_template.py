@@ -55,7 +55,8 @@ class Snippets(Extension):
         if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/simulation_preview.html',
                             'package/snippets/pathogen_card.html', 'package/snippets/scenario_card.html',
                             'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html',
-                            'package/snippets/publication.html', 'package/snippets/publication_links.html'):
+                            'package/snippets/publication.html', 'package/snippets/publication_links.html',
+                            'package/snippets/publication_head.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
