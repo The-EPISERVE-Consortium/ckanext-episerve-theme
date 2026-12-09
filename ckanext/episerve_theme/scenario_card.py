@@ -57,18 +57,48 @@ def _pinned(pathogen: dict) -> dict | None:
     return {"qid": qid.upper(), "commit": commit, "sha256": _text(card.get("sha256")), "url": url}
 
 
-def _parameters(pathogen: dict, pinned: dict | None) -> list[dict]:
+def _paragraphs(text: str) -> list[str]:
+    """Text split at blank lines."""
+    return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+
+
+def _record_source(record: dict) -> dict:
+    """Where a resolved record comes from: the DOI, and the country and period it describes."""
+    doi = _text(record.get("doi"))
+    context = _dict(record.get("context"))
+    period = "–".join(p for p in (_text(context.get("start_date")), _text(context.get("end_date"))) if p)
+    return {"doi": doi, "doi_url": f"https://doi.org/{quote(doi, safe='/()')}" if doi else None,
+            "where": ", ".join(p for p in (_text(context.get("country")), period) if p)}
+
+
+def _parameters(pathogen: dict, pinned: dict | None, resolved: dict | None = None) -> list[dict]:
     rows = []
     for key, value in _dict(pathogen.get("parameters")).items():
         value = _dict(value)
         row = {"key": key, "parameter": _name(key), "definition": DEFINITIONS.get(key, ""),
                "type": _text(value.get("type")), "record": "", "record_url": None,
-               "estimate": [], "distribution": "", "source": ""}
+               "estimate": [], "distribution": "", "source": "", "resolved": False, "not_found": False,
+               "doi": "", "doi_url": None, "where": "", "flag": ""}
         if row["type"] == "record":
             record = _text(value.get("record"))
             row["record"] = record
             if pinned and _RECORD.fullmatch(record):
                 row["record_url"] = f"{pinned['url']}#{quote(record)}"
+            found = _dict(_dict(resolved).get(key))
+            if found.get("found") is False:
+                row["not_found"] = True
+            elif found:
+                row["resolved"] = True
+                row["estimate"] = _estimate(found)
+                kind = _text(found.get("reproduction_type"))
+                if kind:
+                    row["estimate"].append(kind)
+                row["distribution"] = _distribution(_dict(found.get("distribution")))
+                row.update(_record_source(found))
+                if _text(found.get("excluded_reason")):
+                    row["flag"] = f"excluded: {_text(found.get('excluded_reason'))}"
+                elif _text(found.get("superseded_by")):
+                    row["flag"] = f"superseded by {_text(found.get('superseded_by'))}"
         else:
             row["estimate"] = _estimate(value)
             kind = _text(value.get("reproduction_type"))
@@ -141,13 +171,13 @@ def view(answer) -> dict | None:
         "checked": answer.get("pathogen_card_checked") is True,
         "version": _text(answer.get("version")),
         "card_version": _text(_dict(card.get("card")).get("card_version")),
-        "description": _text(scenario.get("description")),
-        "notes": _text(scenario.get("notes")),
+        "description": _paragraphs(_text(scenario.get("description"))),
+        "notes": _paragraphs(_text(scenario.get("notes"))),
         "identity": [row for row in rows if row[1]],
         "assumptions": [_text(a) for a in scenario.get("assumptions") or [] if _text(a)]
         if isinstance(scenario.get("assumptions"), list) else [],
         "pinned": pinned,
-        "parameters": _parameters(pathogen, pinned),
+        "parameters": _parameters(pathogen, pinned, _dict(answer.get("resolved"))),
         "population": _population(_dict(card.get("population"))),
         **{f"{severity}s": [{"path": _text(i.get("path")), "message": _text(i.get("message"))}
                             for i in issues if i.get("severity") == severity]

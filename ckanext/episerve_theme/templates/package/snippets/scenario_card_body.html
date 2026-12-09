@@ -10,9 +10,12 @@
     <span class="epi-card-hint">{{ _('This scenario is a draft. Do not rely on it.') }}</span>
     {% endif %}
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Scenario card invalid') }}</span>{% endif %}
-    {% if view.card_version %}<p class="epi-license-p">{{ _('Card version') }} {{ view.card_version }}</p>{% endif %}
-    {% if view.description %}<p class="epi-license-p">{{ view.description }}</p>{% endif %}
-    {% if view.notes %}<p class="epi-license-p">{{ view.notes }}</p>{% endif %}
+    {% if view.card_version %}<p class="epi-card-hint epi-card-version">{{ _('Card version') }} {{ view.card_version }}</p>{% endif %}
+    {% for paragraph in view.description %}<p class="epi-license-p epi-card-lead">{{ paragraph|urlize }}</p>{% endfor %}
+    {% if view.notes %}
+    <h4 class="epi-card-category">{{ _('Notes') }}</h4>
+    {% for paragraph in view.notes %}<p class="epi-license-p">{{ paragraph|urlize }}</p>{% endfor %}
+    {% endif %}
     {% if view.errors or view.warnings %}
     <details>
       <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>
@@ -50,8 +53,16 @@
     <tr>
       <td>{% if p.definition %}<span class="epi-card-term" title="{{ p.definition }}">{{ p.parameter }}</span>{% else %}{{ p.parameter }}{% endif %}</td>
       {% if p.type == 'record' %}
-      <td>{{ _('Pathogen card record') }}</td>
-      <td colspan="3">{% if p.record_url %}<a href="{{ p.record_url }}">{{ p.record }}</a>{% else %}{{ p.record or '–' }}{% endif %}</td>
+      <td>{{ _('Pathogen card record') }}<br>{% if p.record_url %}<a href="{{ p.record_url }}">{{ p.record }}</a>{% else %}{{ p.record or '–' }}{% endif %}
+        {% if p.flag %}<br><span class="epi-card-badge epi-card-badge-bad">{{ p.flag }}</span>{% endif %}
+        {% if p.not_found %}<br><span class="epi-card-badge epi-card-badge-bad">{{ _('not on the pinned card') }}</span>{% endif %}</td>
+      {% if p.resolved %}
+      <td>{% for line in p.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
+      <td>{{ p.distribution or '–' }}</td>
+      <td class="epi-col-notes">{% if p.doi_url %}<a href="{{ p.doi_url }}" target="_blank" rel="noopener">{{ p.doi }}</a>{% endif %}{% if p.where %}<br>{{ p.where }}{% endif %}{% if not p.doi_url and not p.where %}–{% endif %}</td>
+      {% else %}
+      <td colspan="3"><span class="epi-card-hint">{{ _('The value is in the record of the pathogen card.') }}</span></td>
+      {% endif %}
       {% else %}
       <td>{{ _('Set by hand') }}</td>
       <td>{% for line in p.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>

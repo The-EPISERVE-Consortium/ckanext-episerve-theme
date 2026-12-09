@@ -1,5 +1,6 @@
 """The "Scenario" tab: the view of a scenario card, its route and its templates."""
 
+import copy
 import json
 from importlib import resources
 from io import BytesIO
@@ -64,6 +65,39 @@ def test_view_links_records_to_the_pinned_pathogen_card():
     assert view["population"]["states"] == [{"state": "Exposed", "fractions": ["0.002%"], "by_group": False},
                                             {"state": "Infectious", "fractions": ["0.003%"], "by_group": False}]
     assert len(view["assumptions"]) == 3
+
+
+def test_description_and_notes_are_paragraphs():
+    card = copy.deepcopy(DELTA)
+    card["scenario"]["description"] = "First.\n\nSecond."
+    card["scenario"]["notes"] = "Source: https://example.org/a.\n\n\nMore."
+    view = sc.view(answer(card))
+    assert view["description"] == ["First.", "Second."] and view["notes"] == ["Source: https://example.org/a.", "More."]
+    assert sc.view(answer(DELTA))["notes"] in ([], [DELTA["scenario"].get("notes")])
+
+
+def test_records_show_what_the_pinned_card_says():
+    resolved = {"reproduction_number": {"record": "ev-0126", "found": True, "unit": "1", "reproduction_type": "basic",
+                                        "summary": {"mean": 4.9}, "doi": "10.2807/1560-7917.ES.2022.27.10.2100815",
+                                        "context": {"country": "China", "start_date": "2021-05-21", "end_date": "2021-05-25"}}}
+    view = sc.view(answer(DELTA, resolved=resolved))
+    row = {p["key"]: p for p in view["parameters"]}["reproduction_number"]
+    assert row["resolved"] and row["estimate"] == ["mean 4.9", "basic"]
+    assert row["doi_url"] == "https://doi.org/10.2807/1560-7917.ES.2022.27.10.2100815"
+    assert row["where"] == "China, 2021-05-21–2021-05-25" and row["flag"] == ""
+
+
+def test_a_record_that_is_excluded_or_missing_is_flagged():
+    resolved = {"reproduction_number": {"record": "ev-0126", "found": True, "excluded_reason": "duplicate"},
+                "latent_period": {"record": "ev-9999", "found": False}}
+    rows = {p["key"]: p for p in sc.view(answer(DELTA, resolved=resolved))["parameters"]}
+    assert rows["reproduction_number"]["flag"] == "excluded: duplicate"
+    assert rows["latent_period"]["not_found"] and not rows["latent_period"]["resolved"]
+
+
+def test_without_resolved_records_the_row_has_only_the_link():
+    row = {p["key"]: p for p in sc.view(answer(DELTA))["parameters"]}["reproduction_number"]
+    assert not row["resolved"] and row["record_url"]
 
 
 def test_every_purpose_of_the_spec_has_a_label():
