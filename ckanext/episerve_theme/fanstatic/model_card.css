@@ -234,7 +234,7 @@
 .epi-mi-candidate summary { cursor:pointer; color:#344c70; font-size:.8rem; }
 
 /* The summary of a scenario card; with a PDF it takes two thirds and the first page stands to the right. */
-.epi-model-page .epi-card-with-document { display:flex; gap:.9rem; align-items:flex-start; }
+.epi-model-page .epi-card-with-document { display:flex; gap:.9rem; align-items:stretch; }
 .epi-model-page .epi-card-with-document > .epi-card-status { flex:2 1 0; min-width:0; margin-bottom:.9rem; }
 .epi-model-page .epi-card-with-document > .epi-card-preview { flex:1 1 0; min-width:0; margin-bottom:.9rem; }
 .epi-model-page .epi-card-preview img { display:block; width:100%; height:auto; border:1px solid #cfd8e6; border-radius:.3rem; box-shadow:0 1px 4px rgba(30,45,70,.18); background:#fff; }
