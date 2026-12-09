@@ -34,6 +34,7 @@ RESULT = {
 def test_tab_only_for_objects_with_upstream():
     assert l.qid_for({"name": "q1792420591934", "groups": [{"name": "type-model-run"}]}) == "Q1792420591934"
     assert l.qid_for({"name": "q7611536028271", "groups": [{"name": "type-model"}]}) is None
+    assert l.qid_for({"name": "q1892357895797", "groups": [{"name": "type-publication"}]}) is None
     assert l.qid_for({"name": "some-dataset", "groups": []}) is None
     assert l.valid_qid("Q1792420591934") and not l.valid_qid("Q1/../x") and not l.valid_qid("")
 

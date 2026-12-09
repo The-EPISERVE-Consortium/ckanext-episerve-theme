@@ -82,7 +82,7 @@ def test_validation_issues():
 def test_the_body():
     html = render_body(pub.view(package()))
     assert "Open the paper" not in html and "10.1503/cmaj.091807" not in html          # the DOI is in the header
-    assert "<h3>Keywords</h3>" in html
+    assert "<h3>Keywords</h3>" in html and "Record version" not in html
     assert "<p class=\"epi-license-p\">First paragraph.</p>" in html and "Second paragraph." in html
     assert 'class="epi-pub-keyword" href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
     assert "Estimated parameters" not in html and "Tuite" not in html              # title and authors are in the header

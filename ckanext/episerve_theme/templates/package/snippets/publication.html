@@ -6,7 +6,6 @@
     <div class="epi-pub-keywords">
       {% for k in view.keywords %}<a class="epi-pub-keyword" href="{{ k.url }}">{{ k.name }}</a>{% else %}<span class="epi-card-hint">{{ _('No keywords yet') }}</span>{% endfor %}
     </div>
-    {% if view.version %}<p class="epi-card-hint epi-card-version">{{ _('Record version') }} {{ view.version }}</p>{% endif %}
   </section>
 
   <section class="epi-card-panel"><h3>{{ _('Abstract') }}</h3>
