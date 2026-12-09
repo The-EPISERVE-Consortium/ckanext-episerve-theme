@@ -60,8 +60,6 @@ def view(pkg) -> dict | None:
     return {
         "title": pkg.get("title") or "",
         "authors": authors,
-        "authors_short": authors if len(authors) <= 3 else authors[:2],
-        "authors_last": authors[-1] if len(authors) > 3 else "",
         "year": extras.get("year") or "",
         "type": TYPES.get(extras.get("publication_type") or "", ""),
         "venue": extras.get("venue") or "",

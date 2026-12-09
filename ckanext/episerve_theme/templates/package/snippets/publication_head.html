@@ -6,8 +6,5 @@
     {% if view.venue %}<span class="epi-pub-date">{{ view.venue }}</span>{% endif %}
   </p>
   <h1 class="epi-pub-title">{{ view.title }}</h1>
-  {% if view.authors %}
-  <p class="epi-pub-authors">{{ view.authors_short | join(', ') }}{% if view.authors_last %}, [...]<br>{{ view.authors_last }}{% endif %}</p>
-  {% if view.authors_last %}<details class="epi-pub-allnames"><summary>{{ _('All authors') }} ({{ view.authors | length }})</summary><p class="epi-pub-authors">{{ view.authors | join(', ') }}</p></details>{% endif %}
-  {% endif %}
+  {% if view.authors %}<p class="epi-pub-authors">{{ view.authors | join('; ') }}</p>{% endif %}
 </div>

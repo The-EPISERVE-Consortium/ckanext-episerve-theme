@@ -93,11 +93,11 @@ def test_the_head_is_editorial():
     assert 'class="epi-pub-type">Article' in html and 'class="epi-pub-date">2009' in html
     assert 'class="epi-pub-date">Canadian Medical Association Journal' in html
     assert '<h1 class="epi-pub-title">Estimated parameters</h1>' in html
-    assert "Tuite, A. R., Greer, A. L." in html and "[...]" not in html          # two authors: all shown
+    assert "Tuite, A. R.; Greer, A. L." in html
     many = pub.view(package(extras={"authors": "A. One; B. Two; C. Three; D. Four; E. Five"}))
-    assert many["authors_short"] == ["A. One", "B. Two"] and many["authors_last"] == "E. Five"
     html = render_head(many)
-    assert "A. One, B. Two, [...]<br>E. Five" in html and "All authors (5)" in html and "C. Three" in html
+    assert "A. One; B. Two; C. Three; D. Four; E. Five" in html                  # every author, nothing folded
+    assert "[...]" not in html and "<details" not in html and "All authors" not in html
     other = render_head(pub.view(package(extras={"publication_type": "preprint", "year": "", "venue": ""})))
     assert "Preprint" in other and 'class="epi-pub-date"' not in other
 
