@@ -19,12 +19,12 @@ DATASET_TYPE = "scenario-card"
 # Extras of the CKAN entry that are only for programs; the "Additional Info" tab leaves them out.
 HIDDEN_EXTRAS = {"card_checksum", "fdo_checksum", "scenario_card_valid", "scenario_card_validation"}
 PURPOSES = {
-    "situational_awareness": "Situational awareness",
-    "forecasting": "Forecasting",
-    "scenario_projection": "Scenario projection",
-    "policy_evaluation": "Policy evaluation",
+    "decision_making": "Decision making",
     "sensitivity_analysis": "Sensitivity analysis",
-    "method_development": "Method development",
+    "situational_awareness": "Situational awareness",
+    "horizon_scanning": "Horizon scanning",
+    "forecasting": "Forecasting",
+    "value_of_information": "Value of information",
 }
 SCHEMES = {"ags": "AGS", "nuts": "NUTS", "iso3166": "ISO 3166"}
 

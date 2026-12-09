@@ -66,6 +66,12 @@ def test_view_links_records_to_the_pinned_pathogen_card():
     assert len(view["assumptions"]) == 3
 
 
+def test_every_purpose_of_the_spec_has_a_label():
+    from episerve_specs import load_schema
+    purposes = load_schema("scenario-card", "1")["properties"]["scenario"]["properties"]["purpose"]["enum"]
+    assert set(sc.PURPOSES) == {p for p in purposes if p}
+
+
 def test_view_shows_the_protection_by_age_group():
     view = sc.view(answer(BERLIN, pathogen_card_checked=False))
     protection = view["population"]["protection"]
