@@ -62,6 +62,18 @@ def episerve_signed_url(url):
     )
 
 
+# How to report a vulnerability (RFC 9116), served at /.well-known/security.txt.
+SECURITY_TXT = """Contact: mailto:conrad@zib.de
+Expires: 2027-12-09T00:00:00.000Z
+Preferred-Languages: en, de
+Canonical: https://data.episerve.zib.de/.well-known/security.txt
+"""
+
+
+def security_txt():
+    return Response(SECURITY_TXT, content_type="text/plain; charset=utf-8")
+
+
 def metabase_proxy(card_id):
     url = f"http://metabase.default.svc.cluster.local/api/public/card/{card_id}/query/json?"
     try:
@@ -401,6 +413,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "/metabase-proxy/<card_id>",
             view_func=metabase_proxy,
         )
+        bp.add_url_rule("/.well-known/security.txt", view_func=security_txt)
         bp.add_url_rule("/lineage-view/<qid>", view_func=lineage_view)
         bp.add_url_rule("/forecast-preview/<qid>", view_func=forecast_preview_view)
         bp.add_url_rule("/pathogen-card-view/<qid>", view_func=pathogen_card_view)
