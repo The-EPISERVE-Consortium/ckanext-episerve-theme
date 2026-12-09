@@ -169,6 +169,14 @@ def _vaccination(vaccination: dict, kinds: dict) -> dict | None:
     return {"rows": rows, "as_of": _text(vaccination.get("as_of")), "source": _text(vaccination.get("source"))}
 
 
+def _document(document: dict) -> dict | None:
+    """The PDF of the card: its title and link (the API's), or None."""
+    url = _text(document.get("url"))
+    if not url.startswith(("https://", "http://")):
+        return None
+    return {"title": _text(document.get("title")), "url": url}
+
+
 def view(answer) -> dict | None:
     """What the tab shows of the API's answer; None when it holds no card."""
     if not isinstance(answer, dict) or not isinstance(answer.get("card"), dict) or not answer["card"]:
@@ -204,6 +212,7 @@ def view(answer) -> dict | None:
         "card_version": _text(_dict(card.get("card")).get("card_version")),
         "description": _paragraphs(_text(scenario.get("description"))),
         "notes": _paragraphs(_text(scenario.get("notes"))),
+        "document": _document(_dict(answer.get("document"))),
         "identity": [row for row in rows if row[1]],
         "assumptions": [_assumption(_text(a)) for a in scenario.get("assumptions") or [] if _text(a)]
         if isinstance(scenario.get("assumptions"), list) else [],

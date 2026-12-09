@@ -243,3 +243,18 @@ def test_view_shows_the_vaccination_levels():
     assert not rows["Booster (mRNA): effectiveness against infection"]["by_group"]
     assert vaccination["as_of"] == "2022-08-01"
     assert sc.view(answer(DELTA))["population"]["vaccination"] is None
+
+
+def test_view_links_the_pdf_of_the_card():
+    link = {"component": "scenario-description.pdf", "title": "Report", "url": "https://api.example/scenario-cards/Q1/pdf?version=abc"}
+    assert sc.view(answer(document=link))["document"] == {"title": "Report", "url": link["url"]}
+    assert sc.view(answer())["document"] is None
+    assert sc.view(answer(document={**link, "url": "javascript:alert(1)"}))["document"] is None
+
+
+def test_the_tab_shows_the_pdf_with_its_caveat_and_nothing_without_one():
+    link = {"title": "Report <1>", "url": "https://api.example/scenario-cards/Q1/pdf?version=abc"}
+    html = render_body(sc.view(answer(document=link)))
+    assert 'href="https://api.example/scenario-cards/Q1/pdf?version=abc"' in html and "Report &lt;1&gt;" in html
+    assert "may differ from the card" in html
+    assert "Scenario document" not in render_body(sc.view(answer()))

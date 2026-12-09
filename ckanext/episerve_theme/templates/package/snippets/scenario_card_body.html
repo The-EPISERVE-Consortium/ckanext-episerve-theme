@@ -16,6 +16,11 @@
     <h4 class="epi-card-category">{{ _('Notes') }}</h4>
     {% for paragraph in view.notes %}<p class="epi-license-p">{{ paragraph|urlize }}</p>{% endfor %}
     {% endif %}
+    {% if view.document %}
+    <h4 class="epi-card-category">{{ _('Scenario document') }}</h4>
+    <p class="epi-license-p"><a href="{{ view.document.url }}" target="_blank" rel="noopener">{{ view.document.title or _('Scenario description (PDF)') }}</a></p>
+    <p class="epi-card-hint">{{ _('Written separately by the authors and attached to this card. It is informal and may differ from the card, which is what a run uses.') }}</p>
+    {% endif %}
     {% if view.errors or view.warnings %}
     <details>
       <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>
