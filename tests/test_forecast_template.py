@@ -55,13 +55,13 @@ class Snippets(Extension):
         if filename not in ('package/snippets/forecast_preview.html', 'package/snippets/simulation_preview.html',
                             'package/snippets/pathogen_card.html', 'package/snippets/scenario_card.html',
                             'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html',
-                            'package/snippets/publication.html'):
+                            'package/snippets/publication.html', 'package/snippets/publication_links.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
 
 def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
-                card_qid=None, simulation=None, scenario_qid=None, publication=None):
+                card_qid=None, simulation=None, scenario_qid=None, publication=None, cited=None, citing=None):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -94,6 +94,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         check_access=lambda *args: False, dataset_display_name=lambda pkg: 'Model run fixture',
         episerve_with_created=lambda pkg: pkg, episerve_pathogen_card_qid=lambda pkg: card_qid,
         episerve_scenario_card_qid=lambda pkg: scenario_qid, episerve_publication=lambda pkg: publication,
+        episerve_cited_publications=lambda pkg: cited or {'entries': [], 'missing': 0}, episerve_citing_entries=lambda pkg: citing or [],
         episerve_pathogen_card_examples=lambda pkg: pathogen_card.api_examples(pkg, 'https://api.example'),
     )
     return env.get_template('package/read.html').render(pkg=pkg, h=helpers, _=lambda text: text,

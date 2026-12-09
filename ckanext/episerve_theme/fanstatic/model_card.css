@@ -256,3 +256,5 @@
 .epi-pub-keywords { display:flex; flex-wrap:wrap; gap:.5rem; position:relative; z-index:1; }
 .epi-pub-keyword { display:inline-block; padding:.3rem .8rem; border-radius:999px; background:#e3edfb; color:#1d4f91; font-size:.9rem; font-weight:600; text-decoration:none; }
 .epi-pub-keyword:hover { background:#cfe0f8; color:#10346a; }
+.epi-pub-list { margin:.3rem 0 0; padding-left:1.2rem; }
+.epi-pub-list li { margin:0 0 .6rem; }

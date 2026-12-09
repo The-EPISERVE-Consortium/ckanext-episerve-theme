@@ -36,6 +36,9 @@
 {% set scenario_qid = h.episerve_scenario_card_qid(pkg) if not hide_files else none %}
 {# Publication entries get a "Publication" tab (opened first), built from the entry itself. #}
 {% set publication = h.episerve_publication(pkg) %}
+{# Entries that cite publications get a "Publications" tab. #}
+{% set cited = h.episerve_cited_publications(pkg) if not publication else none %}
+{% set citing = h.episerve_citing_entries(pkg) if publication else none %}
 {% set first_tab = 'simulation' if has_simulation else 'forecast' if has_forecast else 'publication' if publication else 'scenario' if scenario_qid else ('pathogen-card' if card_qid else ('card' if card else ('resources' if not hide_files else 'info'))) %}
 <div class="primary col-12{% if card or card_qid or scenario_qid or publication %} epi-model-page{% endif %}" role="main">
 
@@ -130,6 +133,11 @@
         <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-model-inputs'); epiModelInputs()">{{ _('Model inputs') }}</button>
       </li>
       {% endif %}
+      {% if cited and cited.entries %}
+      <li class="nav-item" role="presentation">
+        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-publications')">{{ _('Publications') }} ({{ cited.entries|length }})</button>
+      </li>
+      {% endif %}
       {% if not hide_files %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab{% if first_tab == 'resources' %} active{% endif %}" type="button"
@@ -165,7 +173,7 @@
       {% endif %}
       {% if publication %}
       <div class="epi-pane" id="tab-publication"{% if first_tab != 'publication' %} style="display:none"{% endif %}>
-        {% snippet "package/snippets/publication.html", view=publication %}
+        {% snippet "package/snippets/publication.html", view=publication, citing=citing %}
       </div>
       {% endif %}
       {% if scenario_qid %}
@@ -179,6 +187,11 @@
       </div>
       <div class="epi-pane" id="tab-model-inputs" style="display:none">
         {% snippet "package/snippets/model_inputs.html", qid=card_qid, version=ver.commit if ver else None %}
+      </div>
+      {% endif %}
+      {% if cited and cited.entries %}
+      <div class="epi-pane" id="tab-publications" style="display:none">
+        {% snippet "package/snippets/publication_links.html", cited=cited %}
       </div>
       {% endif %}
       {% if not hide_files %}

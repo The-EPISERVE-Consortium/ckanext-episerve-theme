@@ -122,3 +122,42 @@ def test_the_header_lists_the_keywords_instead_of_the_title():
     assert 'class="epi-pub-keyword" href="/dataset/?groups=type-publication&amp;tags=Influenza"' in html
     assert '<h1 class="epi-ds-title">' not in html
     assert '<h1 class="epi-ds-title">' in render_page("raw-data")
+
+
+def test_the_citation_index_of_an_entry():
+    assert pub.index_qids(package(extras={"cited_by": "q1111111, Q2222222 ,junk,,Q3333333"}), "cited_by") == ["Q1111111", "Q2222222", "Q3333333"]
+    assert pub.index_qids(package(), "cites_publications") == [] and pub.index_qids(None, "cited_by") == []
+    assert pub.search_query(["Q1", "Q2"]) == "extras_qid:(Q1 OR Q2)" and pub.search_query([]) is None
+
+
+def test_cited_publications_keep_their_order_and_count_the_missing():
+    def entry(qid, title, year):
+        return {"name": qid.lower(), "title": title, "notes": "Citation " + title,
+                "extras": [{"key": "qid", "value": qid}, {"key": "year", "value": year}]}
+    found = pub.cited([entry("Q2", "Second", "2021"), entry("Q1", "First", "2020")], ["Q1", "Q3", "Q2"])
+    assert [i["title"] for i in found["entries"]] == ["First", "Second"] and found["missing"] == 1
+    assert found["entries"][0] == {"name": "q1", "title": "First", "citation": "Citation First", "year": "2020"}
+
+
+def test_citing_entries_are_sorted_by_title():
+    rows = pub.citing([{"name": "b", "title": "beta", "extras": [{"key": "additional_type", "value": "pathogen-card"}]},
+                       {"name": "a", "title": "Alpha", "extras": []}])
+    assert [r["title"] for r in rows] == ["Alpha", "beta"] and rows[1]["kind"] == "pathogen-card"
+
+
+def test_a_publication_page_lists_what_cites_it():
+    citing = [{"name": "q5", "title": "A dataset", "kind": "incidence"}]
+    html = render_page(package=package(), publication=pub.view(package()), citing=citing)
+    assert "Cited by" in html and "A dataset" in html
+    assert "Cited by" not in render_page(package=package(), publication=pub.view(package()))
+
+
+def test_a_citing_entry_gets_a_publications_tab():
+    cited = {"entries": [{"name": "q9", "title": "A paper", "citation": "Tuite (2009).", "year": "2009"}], "missing": 2}
+    html = render_page("raw-data", cited=cited)
+    assert "tab-publications" in html and "A paper" in html and "2 more cited publications" in html
+    assert "tab-publications" not in render_page("raw-data")
+
+
+def test_the_index_extras_are_hidden_from_additional_info():
+    assert {"cites_publications", "cited_by"} <= pub.HIDDEN_EXTRAS

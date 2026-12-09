@@ -14,6 +14,29 @@ from ckanext.episerve_theme import (
 )
 
 
+def _entries(qids):
+    """The catalog entries with these QIDs that the visitor may see."""
+    query = publication.search_query(qids)
+    if not query:
+        return []
+    try:
+        return toolkit.get_action('package_search')(
+            {'user': toolkit.current_user.name}, {'q': query, 'rows': min(len(qids), 100)}).get('results', [])
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return []
+
+
+def episerve_cited_publications(pkg):
+    """The publications an entry cites, from its ``cites_publications`` extra (see publication.py)."""
+    wanted = publication.index_qids(pkg, publication.CITES)
+    return publication.cited(_entries(wanted), wanted) if wanted else {'entries': [], 'missing': 0}
+
+
+def episerve_citing_entries(pkg):
+    """The entries that cite a publication, from its ``cited_by`` extra."""
+    return publication.citing(_entries(publication.index_qids(pkg, publication.CITED_BY)))
+
+
 def episerve_run_header(pkg):
     """Build run header links using source titles visible to the current visitor.
 
@@ -390,6 +413,8 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_pathogen_card_qid": pathogen_card.qid_for,
             "episerve_scenario_card_qid": scenario_card.qid_for,
             "episerve_publication": publication.view,
+            "episerve_cited_publications": episerve_cited_publications,
+            "episerve_citing_entries": episerve_citing_entries,
             "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
             "episerve_lineage_qid": lineage.qid_for,
             "episerve_with_created": dates.with_created,

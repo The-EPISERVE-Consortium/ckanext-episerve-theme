@@ -13,7 +13,7 @@ _QID = re.compile(r"[Qq]\d{6,}")
 GROUP = "type-publication"
 DATASET_TYPE = "publication"
 # Extras of the CKAN entry the "Additional Info" tab leaves out: they are for programs, or shown in the tab.
-HIDDEN_EXTRAS = {"record_checksum", "fdo_checksum", "publication_valid", "publication_validation", "keywords",
+HIDDEN_EXTRAS = {"cites_publications", "cited_by", "record_checksum", "fdo_checksum", "publication_valid", "publication_validation", "keywords",
                  "abstract", "publication_id", "authors", "doi", "venue", "year", "publication_type"}
 TYPES = {"article": "Article", "preprint": "Preprint", "report": "Report", "book": "Book", "chapter": "Book chapter",
          "thesis": "Thesis", "other": "Other"}
@@ -75,3 +75,41 @@ def view(pkg) -> dict | None:
         "errors": [i for i in issues if i.get("severity") == "error"],
         "warnings": [i for i in issues if i.get("severity") != "error"],
     }
+
+
+CITES, CITED_BY = "cites_publications", "cited_by"
+
+
+def index_qids(pkg, key: str) -> list[str]:
+    """The QIDs in the citation index extra ``key`` of an entry (``cites_publications`` or ``cited_by``)."""
+    if not isinstance(pkg, dict):
+        return []
+    return [q for q in (v.strip().upper() for v in (_extras(pkg).get(key) or "").split(",")) if _QID.fullmatch(q)]
+
+
+def search_query(qids: list[str]) -> str | None:
+    """The CKAN search that finds the entries of ``qids``, or None when there are none."""
+    return "extras_qid:(" + " OR ".join(qids) + ")" if qids else None
+
+
+def cited(packages: list[dict], wanted: list[str]) -> dict:
+    """The publications an entry cites: ``entries`` found in the catalog, in the order of ``wanted``, and ``missing``.
+
+    Each item has ``name``, ``title``, ``citation`` (the catalog description) and ``year``.
+    """
+    by_qid = {}
+    for package in packages:
+        qid = (_extras(package).get("qid") or "").upper()
+        if qid:
+            by_qid[qid] = package
+    entries = [{"name": by_qid[q].get("name") or "", "title": by_qid[q].get("title") or by_qid[q].get("name") or "",
+              "citation": by_qid[q].get("notes") or "", "year": _extras(by_qid[q]).get("year") or ""}
+             for q in wanted if q in by_qid]
+    return {"entries": entries, "missing": len([q for q in wanted if q not in by_qid])}
+
+
+def citing(packages: list[dict]) -> list[dict]:
+    """The entries that cite a publication: ``name``, ``title`` and ``kind`` (their catalog category), sorted by title."""
+    rows = [{"name": p.get("name") or "", "title": p.get("title") or p.get("name") or "",
+             "kind": _extras(p).get("additional_type") or _extras(p).get("dataset_type") or ""} for p in packages]
+    return sorted(rows, key=lambda r: r["title"].lower())

@@ -36,4 +36,13 @@
     </details>
   </section>
   {% endif %}
+
+  {% if citing %}
+  <section class="epi-card-panel"><h3>{{ _('Cited by') }}</h3>
+    <p class="epi-card-hint">{{ _('These entries of the catalog cite this publication.') }}</p>
+    <ul class="epi-pub-list">
+      {% for e in citing %}<li><a href="{{ h.url_for('dataset.read', id=e.name) }}">{{ e.title }}</a>{% if e.kind %} <span class="epi-card-hint">&middot; {{ e.kind }}</span>{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 </div>

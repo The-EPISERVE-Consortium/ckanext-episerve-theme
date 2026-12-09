@@ -1,0 +1,12 @@
+{# The Publications tab of a resource. `cited` is episerve_cited_publications(pkg). #}
+<div class="epi-card">
+  <section class="epi-card-panel"><h3>{{ _('Publications') }}</h3>
+    <p class="epi-card-hint">{{ _('This entry cites these publications.') }}</p>
+    <ul class="epi-pub-list">
+      {% for p in cited.entries %}
+      <li><a href="{{ h.url_for('dataset.read', id=p.name) }}">{{ p.title }}</a>{% if p.citation %}<br><span class="epi-card-hint">{{ p.citation }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if cited.missing %}<p class="epi-card-hint">{{ cited.missing }} {{ _('more cited publications are not in the catalog yet.') }}</p>{% endif %}
+  </section>
+</div>
