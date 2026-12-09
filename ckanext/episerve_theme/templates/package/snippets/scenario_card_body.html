@@ -40,7 +40,7 @@
   </table></div>
   {% if view.assumptions %}
   <h4 class="epi-card-category">{{ _('Assumptions') }}</h4>
-  <ul>{% for a in view.assumptions %}<li>{{ a }}</li>{% endfor %}</ul>
+  <ul>{% for a in view.assumptions %}<li>{% if a.short %}<details class="epi-card-more"><summary>{{ a.short }}</summary>{{ a.text }}</details>{% else %}{{ a.text }}{% endif %}</li>{% endfor %}</ul>
   {% endif %}
   </section>
 

@@ -765,6 +765,8 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 }
 .epi-card-hint { color: var(--epi-muted); font-size: 0.82rem; }
 .epi-card-version { margin: 0.25rem 0 0.6rem; }
+.epi-card-more > summary { cursor: pointer; }
+.epi-card-more[open] > summary { font-weight: 600; margin-bottom: 0.2rem; }
 .epi-card-lead { font-size: 1rem; margin: 0.4rem 0 0.8rem; }
 .epi-card-status .epi-card-category { margin: 1rem 0 0.3rem; }
 .epi-card-status p a { word-break: break-all; }

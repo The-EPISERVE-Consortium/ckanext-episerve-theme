@@ -67,6 +67,16 @@ def test_view_links_records_to_the_pinned_pathogen_card():
     assert len(view["assumptions"]) == 3
 
 
+def test_a_long_assumption_has_a_short_form():
+    long = "Protection by age group is computed from the doses given and the effectiveness of each, " * 4
+    card = copy.deepcopy(DELTA)
+    card["scenario"]["assumptions"] = ["Short one.", long]
+    first, second = sc.view(answer(card))["assumptions"]
+    assert first == {"text": "Short one.", "short": ""}
+    assert second["text"] == long and second["short"].endswith(" …") and len(second["short"]) < len(long) / 2
+    assert not second["short"].startswith(" ") and " …" in second["short"]
+
+
 def test_description_and_notes_are_paragraphs():
     card = copy.deepcopy(DELTA)
     card["scenario"]["description"] = "First.\n\nSecond."

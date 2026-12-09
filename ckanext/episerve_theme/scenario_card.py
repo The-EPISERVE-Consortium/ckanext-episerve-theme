@@ -57,6 +57,17 @@ def _pinned(pathogen: dict) -> dict | None:
     return {"qid": qid.upper(), "commit": commit, "sha256": _text(card.get("sha256")), "url": url}
 
 
+_SHORT = 150
+
+
+def _assumption(text: str) -> dict:
+    """An assumption; a long one has a short form (cut at a word) to show first, the whole text on request."""
+    if len(text) <= _SHORT + 40:
+        return {"text": text, "short": ""}
+    cut = text[:_SHORT].rsplit(" ", 1)[0].rstrip(" ,;:(")
+    return {"text": text, "short": cut + " …"}
+
+
 def _paragraphs(text: str) -> list[str]:
     """Text split at blank lines."""
     return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
@@ -174,7 +185,7 @@ def view(answer) -> dict | None:
         "description": _paragraphs(_text(scenario.get("description"))),
         "notes": _paragraphs(_text(scenario.get("notes"))),
         "identity": [row for row in rows if row[1]],
-        "assumptions": [_text(a) for a in scenario.get("assumptions") or [] if _text(a)]
+        "assumptions": [_assumption(_text(a)) for a in scenario.get("assumptions") or [] if _text(a)]
         if isinstance(scenario.get("assumptions"), list) else [],
         "pinned": pinned,
         "parameters": _parameters(pathogen, pinned, _dict(answer.get("resolved"))),
