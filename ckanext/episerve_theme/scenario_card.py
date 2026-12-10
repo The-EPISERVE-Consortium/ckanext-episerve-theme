@@ -1,4 +1,4 @@
-"""The "Scenario" tab: turn a scenario card, as the API returns it, into rows for the page.
+"""The "Overview" tab of a scenario card: turn a scenario card, as the API returns it, into rows for the page.
 
 The page asks ``/scenario-card-view/<QID>`` (plugin.py), which fetches ``GET /scenario-cards/{qid}`` from the
 API server inside the cluster and renders ``view(...)``. A card is written by hand and may be invalid: every

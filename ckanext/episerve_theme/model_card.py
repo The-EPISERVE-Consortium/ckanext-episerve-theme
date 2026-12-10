@@ -1,4 +1,4 @@
-"""Turn the model card extras of a CKAN model entry into rows for the "Model card" tab.
+"""Turn the model card extras of a CKAN model entry into rows for the "Overview" tab of a model.
 
 The sync flow (workflow-prefect__sync-lakefs-ckan) stores each section of a model's card
 (spec model-card v1 of episerve_specs) as a JSON extra: model_task, model_parameters,
@@ -225,7 +225,7 @@ def _pairs(section, labels: dict) -> list[tuple[str, str]]:
 
 
 def model_card(extras) -> dict | None:
-    """Everything the "Model card" tab shows, or None when the entry has no card extras.
+    """Everything the model's "Overview" tab shows, or None when the entry has no card extras.
 
     ``extras`` is CKAN's list of ``{"key", "value"}`` dicts (or a plain dict).
     """

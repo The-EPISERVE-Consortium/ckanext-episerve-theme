@@ -10,7 +10,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    dates, entry_head, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, publication, run_header, scenario_card, signing, simulation, versions,
+    data_overview, dates, entry_head, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, publication, run_header, scenario_card, signing, simulation, versions,
 )
 
 
@@ -332,6 +332,11 @@ def episerve_simulation(pkg):
     return simulation.view(model_extras, pkg.get("resources"), lambda res: episerve_file_url(res, pkg))
 
 
+def episerve_data_overview(pkg):
+    """Template helper: the files the Overview tab of a dataset or benchmark reads (see ``data_overview.view``)."""
+    return data_overview.view(pkg, lambda res: episerve_file_url(res, pkg))
+
+
 def forecast_preview_view(qid):
     """Proxy the input and forecast preview of a public run (see ``_preview_proxy``)."""
     return _preview_proxy(qid, "forecast-preview")
@@ -421,6 +426,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_with_created": dates.with_created,
             "episerve_run_header": episerve_run_header,
             "episerve_simulation": episerve_simulation,
+            "episerve_data_overview": episerve_data_overview,
             "episerve_lineage_api_url": lambda qid, version=None: (
                 f"{API_PUBLIC_URL.rstrip('/')}/lineage/events?object={qid}" + (f"&version={version}" if version else "")),
         }

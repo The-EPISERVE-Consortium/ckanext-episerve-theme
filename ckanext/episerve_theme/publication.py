@@ -1,4 +1,4 @@
-"""The "Publication" tab: turn the CKAN entry of a publication into what the page shows.
+"""The "Overview" tab of a publication: turn the CKAN entry of a publication into what the page shows.
 
 Everything the page needs is in the entry itself (the sync flow writes it as extras, the keywords as tags), so
 nothing is fetched. A publication is written by hand or imported by DOI and may be sparse: every value may be

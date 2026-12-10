@@ -1,4 +1,4 @@
-"""The "Pathogen card" tab: turn a card, as the API returns it, into rows for the page.
+"""The "Overview" tab of a pathogen card: turn a card, as the API returns it, into rows for the page.
 
 The page asks ``/pathogen-card-view/<QID>`` (plugin.py), which fetches ``GET /pathogen-cards/{qid}`` from the
 API server inside the cluster and renders ``view(...)``. A card is written by hand and may be invalid: every

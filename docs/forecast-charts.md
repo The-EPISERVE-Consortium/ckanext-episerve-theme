@@ -1,7 +1,7 @@
 # Model-run forecast charts
 
-The Input & Forecast tab uses **ApexCharts 3.54.1**, loaded from jsDelivr only
-when the tab is shown and preview data are available. Input & Forecast is the
+A model run's Overview tab (input and forecast) uses **ApexCharts 3.54.1**, loaded from jsDelivr only
+when the tab is shown and preview data are available. The Overview is the
 first and default tab for model runs, so their preview loads on page open. The script URL is pinned
 and checked with SHA-384 subresource integrity. This release is MIT licensed:
 https://github.com/apexcharts/apexcharts.js/blob/v3.54.1/LICENSE

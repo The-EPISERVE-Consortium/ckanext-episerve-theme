@@ -785,6 +785,72 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
   .epi-entry-date { border-left: 0; padding-left: 0; }
 }
 
+/* Overview tab of datasets and benchmarks (package/snippets/data_overview.html); header tokens above */
+
+.epi-ov { color: var(--epi-head-text); }
+
+.epi-ov-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: .6rem;
+  margin: 0 0 1.4rem;
+}
+.epi-ov-facts > div {
+  background: var(--epi-head-bg);
+  border: 1px solid var(--epi-head-border);
+  border-radius: .5rem;
+  padding: .55rem .8rem .6rem;
+  min-width: 0;
+}
+.epi-ov-facts dt {
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--epi-head-muted);
+  margin: 0 0 .15rem;
+}
+.epi-ov-facts dd {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--epi-head-title);
+  overflow-wrap: anywhere;
+}
+.epi-ov-facts .epi-ov-sub { font-weight: 400; font-size: .85rem; color: var(--epi-head-muted); margin-left: .25rem; }
+.epi-ov-facts dd code { font-size: .92rem; color: inherit; }
+
+.epi-ov-h {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--epi-head-title);
+  margin: 1.5rem 0 .55rem;
+}
+.epi-ov-h code { font-size: .9rem; font-weight: 500; }
+
+.epi-ov-chart { margin: 0 0 .4rem; }
+.epi-ov-chart svg { display: block; width: 100%; height: auto; }
+.epi-ov-chart figcaption { font-size: .82rem; color: var(--epi-head-muted); margin-top: .3rem; }
+.epi-ov-key { display: inline-block; width: 1.1rem; height: .7rem; vertical-align: -.05rem; margin: 0 .25rem 0 .6rem; }
+.epi-ov-key:first-child { margin-left: 0; }
+.epi-ov-key-line { height: 0; border-top: 2px solid #4a76a8; vertical-align: .2rem; }
+.epi-ov-key-window { background: #dce7f3; border: 1px dashed #8da6bf; }
+
+.epi-ov-src { border-collapse: collapse; font-size: .92rem; }
+.epi-ov-src th { font-weight: 600; color: var(--epi-head-muted); padding: .3rem 1.2rem .3rem 0; vertical-align: top; white-space: nowrap; }
+.epi-ov-src td { padding: .3rem 0; }
+.epi-ov-qid { font-size: .8rem; color: var(--epi-head-muted); margin: 0 .35rem 0 .2rem; }
+.epi-ov-chip {
+  display: inline-block;
+  font-size: .78rem;
+  background: var(--epi-pill-bg);
+  color: var(--epi-head-title);
+  border-radius: 999px;
+  padding: .05rem .55rem;
+  margin: .1rem .25rem .1rem 0;
+}
+.epi-ov [hidden] { display: none !important; }
+
 .epi-run-sql summary { cursor: pointer; }
 .epi-run-sql pre { margin: .6rem 0 0; padding: .75rem; background: #f4f6fa; border-radius: .3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .epi-run-sql code { color: inherit; }

@@ -57,14 +57,14 @@ class Snippets(Extension):
                             'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html',
                             'package/snippets/publication.html', 'package/snippets/publication_links.html',
                             'package/snippets/publication_head.html', 'package/snippets/entry_head_row.html',
-                            'package/snippets/version_banner.html'):
+                            'package/snippets/version_banner.html', 'package/snippets/data_overview.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
 
 def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
                 card_qid=None, simulation=None, scenario_qid=None, publication=None, cited=None, citing=None,
-                can_edit=False):
+                can_edit=False, overview=None):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -75,6 +75,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         run_header: Optional prepared run header for template validation.
         simulation: What the ``episerve_simulation`` helper reports (None: not a simulation run).
         publication: What the ``episerve_publication`` helper reports (None: not a publication).
+        overview: What the ``episerve_data_overview`` helper reports (None: no Overview tab of a dataset).
 
     Returns:
         Complete page HTML suitable for unit and browser validation.
@@ -90,9 +91,11 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
     pkg = package if package is not None else pkg
     helpers = SimpleNamespace(
         episerve_version=lambda pkg: None, episerve_run_header=lambda pkg: run_header,
-        episerve_simulation=lambda pkg: simulation, episerve_entry_head=entry_head.head,
+        episerve_simulation=lambda pkg: simulation, episerve_data_overview=lambda pkg: overview, episerve_entry_head=entry_head.head,
         url_for_static=lambda path: '/static' + path,
-        url_for=lambda route, id, **kwargs: "/dataset/" + id + ("?version=" + kwargs["version"] if kwargs.get("version") else ""),
+        url_for=lambda route, id=None, **kwargs: (
+            "/api/3/action/" + kwargs["logic_function"] if route == "api.action"
+            else "/dataset/" + id + ("?version=" + kwargs["version"] if kwargs.get("version") else "")),
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
         episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
         check_access=lambda *args: can_edit, dataset_display_name=lambda pkg: 'Model run fixture',
@@ -119,7 +122,8 @@ def test_forecast_tab_is_scoped_to_permitted_model_run_pages(entry_type, restric
         visible: Expected presence of the forecast tab.
     """
     html = render_page(entry_type, restricted, authenticated)
-    assert ('Input &amp; Forecast' in html) is visible
+    # the run's own tab is called "Overview", like the first tab of every type
+    assert ("epiTab(this,'tab-forecast'); epiForecast()\">Overview</button>" in html) is visible
     assert ('id="tab-forecast"' in html) is visible
     if visible:
         assert 'style="display:none"' in html

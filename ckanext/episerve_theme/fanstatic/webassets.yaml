@@ -15,3 +15,9 @@ simulation_preview:
   contents:
     - vendor/hyparquet.min.js
     - simulation_preview.js
+
+data_overview:
+  output: episerve_theme/data_overview.js
+  contents:
+    - vendor/hyparquet.min.js
+    - data_overview.js
