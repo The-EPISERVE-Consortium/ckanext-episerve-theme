@@ -169,14 +169,24 @@ def _vaccination(vaccination: dict, kinds: dict) -> dict | None:
     return {"rows": rows, "as_of": _text(vaccination.get("as_of")), "source": _text(vaccination.get("source"))}
 
 
-def _document(document: dict) -> dict | None:
-    """The PDF of the card: its title and link (the API's), or None."""
-    url = _text(document.get("url"))
-    if not url.startswith(("https://", "http://")):
-        return None
+def _document(document: dict, card_document: dict, doip_url: str, version: str) -> dict | None:
+    """The PDF of the card: its title, its link (the component on DOIP, at this version) and the preview image
+    (the API's), or None. Without a DOIP link the page shows the preview without a link."""
+    component = _text(card_document.get("component"))
+    url = f"{doip_url.rstrip('/')}/{component}" + (f"?version={version}" if version else "") \
+        if component and doip_url.startswith("https://") else ""
     preview = _text(document.get("preview_url"))
-    return {"title": _text(document.get("title")), "url": url,
-            "preview_url": preview if preview.startswith(("https://", "http://")) else ""}
+    preview = preview if preview.startswith(("https://", "http://")) else ""
+    if not url and not preview:
+        return None
+    return {"title": _text(document.get("title")) or _text(card_document.get("title")), "url": url,
+            "preview_url": preview}
+
+
+# "Scenario at a glance": label of the identity row -> Font Awesome 6 icon
+GLANCE = [("Location", "fa-location-dot"), ("Start (t₀)", "fa-calendar-day"), ("Data until", "fa-calendar-check"),
+          ("Purpose", "fa-compass"), ("Pathogen", "fa-virus"), ("NCBI Taxonomy ID", "fa-dna"),
+          ("ICD-11", "fa-notes-medical")]
 
 
 def view(answer) -> dict | None:
@@ -200,12 +210,17 @@ def view(answer) -> dict | None:
         ("Data until", _text(scenario.get("data_cutoff"))),
         ("Purpose", PURPOSES.get(purpose, purpose)),
         ("Location", place),
-        ("Pathogen", _text(pathogen.get("name"))),
+        ("Pathogen", " · ".join(v for v in (_text(pathogen.get("name")) or _text(answer.get("pathogen")),
+                                             _text(pathogen.get("subtype")).capitalize()) if v)),
         ("NCBI Taxonomy ID", _text(pathogen.get("ncbi_taxon"))),
         ("ICD-11", _text(pathogen.get("disease_icd11"))),
-        ("Subtype", _text(pathogen.get("subtype"))),
     ]
     issues = _dicts(answer.get("issues"))
+    identity = dict(row for row in rows if row[1])
+    population = _population(_dict(card.get("population")))
+    glance = [{"icon": icon, "label": label, "value": identity[label]} for label, icon in GLANCE if label in identity]
+    if population.get("count"):
+        glance.append({"icon": "fa-users", "label": "Population", "value": population["count"]})
     return {
         "status": "published" if answer.get("status") == "published" else "draft",
         "valid": answer.get("valid") is True,
@@ -214,13 +229,15 @@ def view(answer) -> dict | None:
         "card_version": _text(_dict(card.get("card")).get("card_version")),
         "description": _paragraphs(_text(scenario.get("description"))),
         "notes": _paragraphs(_text(scenario.get("notes"))),
-        "document": _document(_dict(answer.get("document"))),
+        "document": _document(_dict(answer.get("document")), _dict(scenario.get("document")),
+                              _text(answer.get("doip_url")), _text(answer.get("version"))),
         "identity": [row for row in rows if row[1]],
         "assumptions": [_assumption(_text(a)) for a in scenario.get("assumptions") or [] if _text(a)]
         if isinstance(scenario.get("assumptions"), list) else [],
         "pinned": pinned,
         "parameters": _parameters(pathogen, pinned, _dict(answer.get("resolved"))),
-        "population": _population(_dict(card.get("population"))),
+        "population": population,
+        "glance": glance,
         **{f"{severity}s": [{"path": _text(i.get("path")), "message": _text(i.get("message"))}
                             for i in issues if i.get("severity") == severity]
            for severity in ("error", "warning")},

@@ -154,19 +154,20 @@ def test_a_malformed_card_is_still_shown(card):
     render_body(view)
 
 
-def test_body_shows_status_link_and_escapes():
+def test_body_shows_the_pinned_card_and_escapes():
     card = json.loads(json.dumps(DELTA))
     card["scenario"]["assumptions"].append("<script>alert(1)</script>")
     html = render_body(sc.view(answer(card)))
-    assert "Draft" in html and "checksum verified" in html
+    assert "checksum verified" in html and "Scenario at a glance" in html
     assert f'href="/dataset/q8256210769484?version={PINNED}#ev-0126"' in html
     assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
-    assert "https://api.example/scenario-cards/" + QID in html
+    # the status is the header's pill, the API is the API Access tab: neither is repeated here
+    assert "Do not rely on it" not in html and "api.example" not in html
 
 
 def test_body_of_an_age_structured_scenario():
     html = render_body(sc.view(answer(BERLIN, status="published")))
-    assert "Published" in html and "Age 65+" in html and "Set by hand" in html
+    assert "Age 65+" in html and "Set by hand" in html
 
 
 def test_the_page_opens_the_scenario_tab():
@@ -245,32 +246,50 @@ def test_view_shows_the_vaccination_levels():
     assert sc.view(answer(DELTA))["population"]["vaccination"] is None
 
 
-def test_view_links_the_pdf_of_the_card():
-    link = {"component": "scenario-description.pdf", "title": "Report", "url": "https://api.example/scenario-cards/Q1/pdf?version=abc",
-            "preview_url": "https://api.example/scenario-cards/Q1/pdf/preview.png?version=abc"}
-    assert sc.view(answer(document=link))["document"] == {"title": "Report", "url": link["url"], "preview_url": link["preview_url"]}
+DOIP = "https://doip.example/doip/retrieve/" + QID
+PREVIEW = "https://api.example/scenario-cards/Q1/pdf/preview.png?version=abc"
+
+
+def with_document(preview=PREVIEW, doip=DOIP, title="Report"):
+    """A card with a scenario document, and the API's answer with its preview and the DOIP link of the object."""
+    card = json.loads(json.dumps(DELTA))
+    card["scenario"]["document"] = {"component": "scenario-description.pdf", "title": title}
+    return answer(card, doip_url=doip, document={"title": title, "url": "https://api.example/scenario-cards/Q1/pdf",
+                                                 "preview_url": preview})
+
+
+def test_view_links_the_pdf_on_doip():
+    """The PDF is the component on DOIP at this version, not the API's copy; the preview image is the API's."""
+    view = sc.view(with_document())
+    assert view["document"] == {"title": "Report", "url": f"{DOIP}/scenario-description.pdf?version={COMMIT}",
+                                "preview_url": PREVIEW}
     assert sc.view(answer())["document"] is None
-    assert sc.view(answer(document={**link, "url": "javascript:alert(1)"}))["document"] is None
-    assert sc.view(answer(document={**link, "preview_url": "javascript:alert(1)"}))["document"]["preview_url"] == ""
+    assert sc.view(with_document(doip=""))["document"]["url"] == ""
+    assert sc.view(with_document(preview="javascript:alert(1)"))["document"]["preview_url"] == ""
+    assert sc.view(with_document(preview="", doip=""))["document"] is None
 
 
 def test_the_summary_shares_the_row_with_the_first_page_of_the_pdf():
-    link = {"title": "Report <1>", "url": "https://api.example/scenario-cards/Q1/pdf?version=abc",
-            "preview_url": "https://api.example/scenario-cards/Q1/pdf/preview.png?version=abc"}
-    html = render_body(sc.view(answer(document=link)))
-    assert "epi-card-with-document" in html and "Summary" in html and ">Status<" not in html
-    assert '<a href="https://api.example/scenario-cards/Q1/pdf?version=abc" target="_blank"' in html
-    assert '<img src="https://api.example/scenario-cards/Q1/pdf/preview.png?version=abc"' in html
+    html = render_body(sc.view(with_document(title="Report <1>")))
+    link = f"{DOIP}/scenario-description.pdf?version={COMMIT}"
+    assert f'<a href="{link}"' in html and f'<img src="{PREVIEW}"' in html
     assert "Report &lt;1&gt;" in html and "may differ from the card" in html
-    assert html.index("epi-card-status") < html.index("epi-card-preview")
+    assert html.index("epi-scn-text") < html.index("epi-scn-doc") < html.index("epi-scn-glance")
 
 
 def test_without_a_pdf_the_summary_has_the_whole_row():
     html = render_body(sc.view(answer()))
-    assert "epi-card-with-document" not in html and "epi-card-preview" not in html and "Summary" in html
+    assert "epi-scn-doc" not in html and "Summary" in html
 
 
 def test_a_pdf_without_a_preview_is_only_a_link():
-    link = {"title": "Report", "url": "https://api.example/x/pdf"}
-    html = render_body(sc.view(answer(document=link)))
-    assert "<img" not in html and 'href="https://api.example/x/pdf"' in html
+    html = render_body(sc.view(with_document(preview="")))
+    assert "<img" not in html and f'href="{DOIP}/scenario-description.pdf?version={COMMIT}"' in html
+
+
+def test_the_glance_lists_the_key_facts_with_icons():
+    view = sc.view(answer(BERLIN))
+    labels = [row["label"] for row in view["glance"]]
+    assert labels[:4] == ["Location", "Start (t₀)", "Data until", "Purpose"] and labels[-1] == "Population"
+    assert all(row["icon"].startswith("fa-") and row["value"] for row in view["glance"])
+    assert "Subtype" not in dict(view["identity"])
