@@ -99,10 +99,17 @@ def test_the_head_is_editorial():
     assert html.index("Tuite") < html.index("epi-pub-doi")                                   # under the authors
     assert 'href="https://example.org/p"' in render_head(pub.view(package(url="https://example.org/p", extras={"doi": ""})))
     assert "epi-pub-doi" not in render_head(pub.view(package(url="", extras={"doi": ""})))
-    many = pub.view(package(extras={"authors": "A. One; B. Two; C. Three; D. Four; E. Five"}))
-    html = render_head(many)
-    assert "A. One; B. Two; C. Three; D. Four; E. Five" in html                  # every author, nothing folded
-    assert "[...]" not in html and "<details" not in html and "All authors" not in html
+    def head(count):
+        names = "; ".join(f"Author {n:02d}" for n in range(1, count + 1))
+        return render_head(pub.view(package(extras={"authors": names})))
+
+    ten = head(10)
+    assert "; ".join(f"Author {n:02d}" for n in range(1, 11)) in ten and "..." not in ten     # up to ten: all
+    for count in (11, 40):
+        shown = [f"Author {n:02d}" for n in range(1, 6)] + ["..."] + [f"Author {n:02d}" for n in range(count - 4, count + 1)]
+        html = head(count)
+        assert "; ".join(shown) in html and "Author 06" not in html                           # the first and last five
+        assert "<details" not in html and "All authors" not in html                           # nothing to unfold
     other = render_head(pub.view(package(extras={"publication_type": "preprint", "year": "", "venue": ""})))
     assert "Preprint" in other and 'class="epi-pub-date"' not in other
 

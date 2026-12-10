@@ -6,7 +6,9 @@
     {% if view.venue %}<span class="epi-pub-date">{{ view.venue }}</span>{% endif %}
   </p>
   <h1 class="epi-pub-title">{{ view.title }}</h1>
-  {% if view.authors %}<p class="epi-pub-authors">{{ view.authors | join('; ') }}</p>{% endif %}
+  {# More than ten authors: the first five and the last five. #}
+  {% set authors = view.authors[:5] + ['...'] + view.authors[-5:] if view.authors | length > 10 else view.authors %}
+  {% if authors %}<p class="epi-pub-authors">{{ authors | join('; ') }}</p>{% endif %}
   {% if view.doi %}<p class="epi-pub-doi">DOI <a href="{{ view.doi_url }}" target="_blank" rel="noopener">{{ view.doi }}</a></p>
   {% elif view.url %}<p class="epi-pub-doi"><a href="{{ view.url }}" target="_blank" rel="noopener">{{ view.url }}</a></p>{% endif %}
 </div>
