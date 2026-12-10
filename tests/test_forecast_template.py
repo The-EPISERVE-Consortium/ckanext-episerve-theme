@@ -123,7 +123,8 @@ def test_forecast_tab_is_scoped_to_permitted_model_run_pages(entry_type, restric
     """
     html = render_page(entry_type, restricted, authenticated)
     # the run's own tab is called "Overview", like the first tab of every type
-    assert ("epiTab(this,'tab-forecast'); epiForecast()\">Overview</button>" in html) is visible
+    assert ("epiTab(this,'tab-forecast'); epiForecast()\"><i class=\"fa fa-chart-line\" aria-hidden=\"true\"></i>"
+            "<span>Overview</span></button>" in html) is visible
     assert ('id="tab-forecast"' in html) is visible
     if visible:
         assert 'style="display:none"' in html

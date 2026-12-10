@@ -175,6 +175,8 @@ def test_a_citing_entry_gets_a_publications_tab():
     cited = {"entries": [{"name": "q9", "title": "A paper", "citation": "Tuite (2009).", "year": "2009"}], "missing": 2}
     html = render_page("raw-data", cited=cited)
     assert "tab-publications" in html and "A paper" in html and "2 more cited publications" in html
+    # the number of cited publications is a badge on the tab
+    assert '<span>Publications</span><span class="epi-tab-count">1</span>' in html
     assert "tab-publications" not in render_page("raw-data")
 
 

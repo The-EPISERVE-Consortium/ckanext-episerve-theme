@@ -855,42 +855,63 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-run-sql pre { margin: .6rem 0 0; padding: .75rem; background: #f4f6fa; border-radius: .3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .epi-run-sql code { color: inherit; }
 
-.epi-ds-body {
-  background: #fff;
-  border: 1px solid var(--epi-border);
-  border-radius: 0.75rem;
-  overflow: hidden;
-  margin-bottom: 2rem;
-}
+/* Tab bar of every entry page: a framed bar of its own above the content, an icon on every tab, and a thick
+   underline on the open one (ui/html/tabs.css, variant A). */
+.epi-ds-body { margin-bottom: 2rem; }
 
 .epi-ds-tabs {
-  border-bottom: 1px solid var(--epi-border);
-  padding: 0 1.25rem;
-  background: #f8fafc;
-  gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 .9rem;
+  padding: 0 .9rem;
+  background: linear-gradient(180deg, #fbfcfe, #f3f7fb);
+  border: 1px solid #cfdbea;
+  border-radius: .7rem;
+  box-shadow: 0 1px 2px rgba(25, 55, 89, .05);
 }
 
 .epi-ds-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  white-space: nowrap;
   background: none;
-  border: none;
-  border-bottom: 3px solid transparent;
-  color: var(--epi-muted);
-  font-size: 0.9rem;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
+  color: #2c4566;
+  font-size: 1rem;
   font-weight: 500;
-  padding: 0.8rem 1.1rem;
+  padding: .95rem .85rem .85rem;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
 }
-
-.epi-ds-tab:hover { color: var(--epi-navy); border-bottom-color: var(--epi-border); }
-
-.epi-ds-tab.active {
-  color: var(--epi-navy);
-  border-bottom-color: var(--epi-cyan);
-  font-weight: 600;
+.epi-ds-tab .fa { font-size: 1rem; width: 1.1rem; text-align: center; color: #6f86a3; }
+.epi-ds-tab:hover { color: #193759; border-bottom-color: #cfdbea; }
+.epi-ds-tab.active { color: #102a4a; font-weight: 700; border-bottom-color: #1f6fae; }
+.epi-ds-tab.active .fa { color: #1f6fae; }
+.epi-tab-count {
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: .22rem .45rem;
+  border-radius: 999px;
+  background: #dce7f3;
+  color: #193759;
 }
 
-.epi-ds-tab-content { padding: 1.25rem 1.75rem 1.75rem; }
+.epi-ds-tab-content {
+  background: #fff;
+  border: 1px solid #cfdbea;
+  border-radius: .7rem;
+  padding: 1.5rem 1.75rem 1.75rem;
+}
+
+/* phones: the bar scrolls sideways instead of wrapping into several rows */
+@media (max-width: 700px) {
+  .epi-ds-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .epi-ds-tab { padding-left: .75rem; padding-right: .75rem; }
+}
 
 /* Remove the "Data and Resources" heading inside the tab — redundant */
 .epi-ds-tab-content .module-heading { display: none; }

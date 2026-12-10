@@ -86,76 +86,77 @@
 
   {# Lower card: tabbed resources + additional info #}
   <div class="epi-ds-body">
+    {# Every tab has an icon; the Overview takes the type's icon from the header pill. #}
     <ul class="nav epi-ds-tabs" role="tablist">
       {% if overview %}
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab{% if first_tab == 'overview' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-overview')">{{ _('Overview') }}</button>
+        <button class="epi-ds-tab{% if first_tab == 'overview' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-overview')"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
       </li>
       {% endif %}
       {% if has_simulation %}
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab{% if first_tab == 'simulation' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-simulation'); epiSimulation()">{{ _('Overview') }}</button>
+        <button class="epi-ds-tab{% if first_tab == 'simulation' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-simulation'); epiSimulation()"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
       </li>
       {% endif %}
       {% if has_forecast %}
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab{% if first_tab == 'forecast' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-forecast'); epiForecast()">{{ _('Overview') }}</button>
+        <button class="epi-ds-tab{% if first_tab == 'forecast' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-forecast'); epiForecast()"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
       </li>
       {% endif %}
       {% if card %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab{% if first_tab == 'card' %} active{% endif %}" type="button"
-                onclick="epiTab(this,'tab-card')">{{ _('Overview') }}</button>
+                onclick="epiTab(this,'tab-card')"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
       </li>
       {% endif %}
       {% if publication %}
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab{% if first_tab == 'publication' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-publication')">{{ _('Overview') }}</button>
+        <button class="epi-ds-tab{% if first_tab == 'publication' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-publication')"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
       </li>
       {% endif %}
       {% if scenario_qid %}
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab{% if first_tab == 'scenario' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-scenario')">{{ _('Overview') }}</button>
+        <button class="epi-ds-tab{% if first_tab == 'scenario' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-scenario')"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
       </li>
       {% endif %}
       {% if card_qid %}
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab{% if first_tab == 'pathogen-card' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-pathogen-card')">{{ _('Overview') }}</button>
+        <button class="epi-ds-tab{% if first_tab == 'pathogen-card' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-pathogen-card')"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-model-inputs'); epiModelInputs()">{{ _('Model inputs') }}</button>
+        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-model-inputs'); epiModelInputs()"><i class="fa fa-sliders" aria-hidden="true"></i><span>{{ _('Model inputs') }}</span></button>
       </li>
       {% endif %}
       {% if cited and cited.entries %}
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-publications')">{{ _('Publications') }} ({{ cited.entries|length }})</button>
+        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-publications')"><i class="fa fa-book-open" aria-hidden="true"></i><span>{{ _('Publications') }}</span><span class="epi-tab-count">{{ cited.entries|length }}</span></button>
       </li>
       {% endif %}
       {% if not hide_files %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab{% if first_tab == 'resources' %} active{% endif %}" type="button"
-                onclick="epiTab(this,'tab-resources')">{{ _('Resources') }}</button>
+                onclick="epiTab(this,'tab-resources')"><i class="fa fa-folder-open" aria-hidden="true"></i><span>{{ _('Resources') }}</span></button>
       </li>
       {% endif %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab{% if first_tab == 'info' %} active{% endif %}" type="button"
-                onclick="epiTab(this,'tab-info')">{{ _('Additional Info') }}</button>
+                onclick="epiTab(this,'tab-info')"><i class="fa fa-circle-info" aria-hidden="true"></i><span>{{ _('Additional Info') }}</span></button>
       </li>
       {% if lineage_qid %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab" type="button"
-                onclick="epiTab(this,'tab-lineage'); epiLineage()">{{ _('Lineage') }}</button>
+                onclick="epiTab(this,'tab-lineage'); epiLineage()"><i class="fa fa-diagram-project" aria-hidden="true"></i><span>{{ _('Lineage') }}</span></button>
       </li>
       {% endif %}
       {% if not hide_files %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab" type="button"
-                onclick="epiTab(this,'tab-api')">{{ _('API Access') }}</button>
+                onclick="epiTab(this,'tab-api')"><i class="fa fa-code" aria-hidden="true"></i><span>{{ _('API Access') }}</span></button>
       </li>
       {% endif %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab" type="button"
-                onclick="epiTab(this,'tab-license')">{{ _('License Information') }}</button>
+                onclick="epiTab(this,'tab-license')"><i class="fa fa-scale-balanced" aria-hidden="true"></i><span>{{ _('License Information') }}</span></button>
       </li>
     </ul>
     <div class="epi-ds-tab-content">

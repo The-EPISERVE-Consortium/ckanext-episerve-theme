@@ -56,7 +56,10 @@ def test_the_overview_tab_comes_first_and_opens():
     html = render_page('raw-data', overview={'kind': 'dataset', 'file': 'a.parquet', 'url': 'https://doip.example/a'})
     tabs = html[html.index('epi-ds-tabs'):html.index('epi-ds-tab-content')]
     assert tabs.index("tab-overview") < tabs.index("tab-resources")
-    assert "epi-ds-tab active\" type=\"button\" onclick=\"epiTab(this,'tab-overview')\">Overview</button>" in html
+    # the Overview has the type's icon (the header pill's), every other tab its own
+    assert ("epi-ds-tab active\" type=\"button\" onclick=\"epiTab(this,'tab-overview')\">"
+            "<i class=\"fa fa-database\" aria-hidden=\"true\"></i><span>Overview</span></button>") in html
+    assert '<i class="fa fa-folder-open" aria-hidden="true"></i><span>Resources</span>' in html
     assert '<div class="epi-pane" id="tab-overview">' in html
     assert '<div class="epi-pane" id="tab-resources" style="display:none">' in html
     assert 'data-overview=' in html
