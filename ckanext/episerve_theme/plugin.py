@@ -10,7 +10,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    dates, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, publication, run_header, scenario_card, signing, simulation, versions,
+    dates, entry_head, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, publication, run_header, scenario_card, signing, simulation, versions,
 )
 
 
@@ -413,6 +413,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_pathogen_card_qid": pathogen_card.qid_for,
             "episerve_scenario_card_qid": scenario_card.qid_for,
             "episerve_publication": publication.view,
+            "episerve_entry_head": entry_head.head,
             "episerve_cited_publications": episerve_cited_publications,
             "episerve_citing_entries": episerve_citing_entries,
             "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
@@ -427,6 +428,8 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
     def update_config(self, config):
         toolkit.add_template_directory(config, "templates")
         toolkit.add_resource("fanstatic", "episerve_theme")
+        # the type icons of the entry header (public/episerve_theme/icons/<type>.webp)
+        toolkit.add_public_directory(config, "public")
 
     def get_blueprint(self):
         """Register the theme proxy routes for lineage, run previews and pathogen cards.

@@ -1,0 +1,106 @@
+"""The shared header of every entry page: type pill, sub-category pill, status pill, one date, the title.
+
+Everything comes from the CKAN package dict (groups and extras); nothing is fetched. Metadata the entry does not
+have is left out, never filled in. Nothing here imports CKAN.
+"""
+
+import json
+import re
+from datetime import datetime
+
+from .publication import TYPES as PUBLICATION_TYPES
+
+# CKAN group -> type key, pill label, Font Awesome 6 icon. The icon file of a type is public/episerve_theme/icons/<key>.webp.
+TYPES = {
+    "type-raw-data":       ("dataset",       "Dataset",       "fa-database"),
+    "type-model":          ("model",         "Model",         "fa-cube"),
+    "type-model-run":      ("model-run",     "Model run",     "fa-chart-line"),
+    "type-benchmark-data": ("benchmark",     "Benchmark",     "fa-bullseye"),
+    "type-pathogen-card":  ("pathogen-card", "Pathogen card", "fa-virus"),
+    "type-scenario-card":  ("scenario-card", "Scenario card", "fa-layer-group"),
+    "type-publication":    ("publication",   "Publication",   "fa-file-lines"),
+}
+# extra dataset_type -> group, for entries that are not (yet) in their type group
+DATASET_TYPES = {"raw-data": "type-raw-data", "model": "type-model", "model-run": "type-model-run",
+                 "benchmark-data": "type-benchmark-data", "pathogen-card": "type-pathogen-card",
+                 "scenario-card": "type-scenario-card", "publication": "type-publication"}
+MODEL_KINDS = {"forecast": "Forecast", "simulation": "Simulation"}
+# value of the status extra -> (label, style of the pill)
+STATUS = {"draft": ("Draft", "draft"), "success": ("Succeeded", "ok"), "failed": ("Failed", "bad")}
+# the type pill says it already
+TITLE_PREFIX = {"pathogen-card": "Pathogen card: ", "scenario-card": "Scenario card: "}
+
+
+def _day(value):
+    """'2026-12-08T12:56:36Z' -> '8 Dec 2026'; '' for anything unreadable."""
+    try:
+        day = datetime.fromisoformat(str(value)[:19])
+    except (TypeError, ValueError):
+        return ""
+    return f"{day.day} {day:%b %Y}"
+
+
+def _label(value):
+    """'wastewater-surveillance' -> 'Wastewater surveillance'."""
+    return (value or "").replace("-", " ").replace("_", " ").strip().capitalize()
+
+
+def head(pkg, title):
+    """The header of one entry.
+
+    Args:
+        pkg: CKAN package dict.
+        title: the title the page shows (for a model run the run header's title).
+
+    Returns:
+        dict with ``kind`` (type key, also the icon file name), ``label`` and ``icon`` of the type pill, ``subtype``
+        (text of the second pill, or ''), ``status`` ({label, style} or None), ``date`` (the one date after the pills:
+        the day of the last update, for a publication its year; '' if there is none) with ``date_prefix`` ("Updated"
+        or '', translated in the template) and ``title`` (without the type prefix, and
+        without "[draft]" when the status pill says so).
+    """
+    extras = {e.get("key"): e.get("value") for e in pkg.get("extras") or [] if isinstance(e, dict)}
+    groups = [g.get("name") for g in pkg.get("groups") or [] if isinstance(g, dict)]
+    group = next((g for g in groups if g in TYPES), DATASET_TYPES.get(extras.get("dataset_type"), "type-raw-data"))
+    kind, label, icon = TYPES[group]
+    subtype, status = "", None
+    # the last change of the object itself (FDO "modified"), not of its catalog entry
+    updated = extras.get("modified")
+
+    if kind == "dataset":
+        # surveillance, incidence, wastewater, ...; for the other types additional_type only repeats the type
+        subtype = _label(extras.get("additional_type"))
+    elif kind == "model":
+        try:
+            task = json.loads(extras.get("model_task") or "{}")
+        except ValueError:
+            task = {}
+        subtype = MODEL_KINDS.get(task.get("type") if isinstance(task, dict) else None, "")
+        # a model changes when its image is rebuilt
+        updated = extras.get("docker_image_created") or updated
+    elif kind == "model-run":
+        status = extras.get("status")
+        # a run never changes; its entry is made when the run has finished
+        updated = updated or pkg.get("metadata_created")
+    elif kind in ("pathogen-card", "scenario-card"):
+        status = extras.get("card_status")
+    elif kind == "publication":
+        # Article, Preprint, Book chapter, ... (the labels of the Publication tab)
+        subtype = PUBLICATION_TYPES.get(extras.get("publication_type") or "", _label(extras.get("publication_type")))
+
+    if kind == "publication":
+        date, date_prefix = (extras.get("year") or "").strip(), ""
+    else:
+        date, date_prefix = _day(updated), "Updated"
+
+    status = {"label": STATUS[status][0], "style": STATUS[status][1]} if status in STATUS else None
+
+    title = " ".join((title or "").split())
+    prefix = TITLE_PREFIX.get(kind)
+    if prefix and title.startswith(prefix):
+        title = title[len(prefix):]
+    if status and status["style"] == "draft":
+        title = re.sub(r"\s*\[draft\]$", "", title, flags=re.I)
+
+    return {"kind": kind, "label": label, "icon": icon, "subtype": subtype, "status": status, "date": date,
+            "date_prefix": date_prefix if date else "", "title": title}

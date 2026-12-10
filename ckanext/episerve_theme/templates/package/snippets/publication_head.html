@@ -1,14 +1,12 @@
-{# The header of a publication page. `view` is publication.view(pkg); every value may be empty. #}
-<div class="epi-pub-head">
-  <p class="epi-pub-kicker">
-    {% if view.type %}<span class="epi-pub-type">{{ _(view.type) }}</span>{% endif %}
-    {% if view.year %}<span class="epi-pub-date">{{ view.year }}</span>{% endif %}
-    {% if view.venue %}<span class="epi-pub-date">{{ view.venue }}</span>{% endif %}
-  </p>
-  <h1 class="epi-pub-title">{{ view.title }}</h1>
-  {# More than ten authors: the first five and the last five. #}
-  {% set authors = view.authors[:5] + ['...'] + view.authors[-5:] if view.authors | length > 10 else view.authors %}
-  {% if authors %}<p class="epi-pub-authors">{{ authors | join('; ') }}</p>{% endif %}
-  {% if view.doi %}<p class="epi-pub-doi">DOI <a href="{{ view.doi_url }}" target="_blank" rel="noopener">{{ view.doi }}</a></p>
-  {% elif view.url %}<p class="epi-pub-doi"><a href="{{ view.url }}" target="_blank" rel="noopener">{{ view.url }}</a></p>{% endif %}
-</div>
+{# The part of a publication's header below the title. `view` is publication.view(pkg); every value may be empty.
+   Type and year are pills in the first row of the shared header (entry_head_row.html). #}
+{# More than ten authors: the first five and the last five. #}
+{% set authors = view.authors[:5] + ['...'] + view.authors[-5:] if view.authors | length > 10 else view.authors %}
+{% if authors %}<p class="epi-pub-authors">{{ authors | join('; ') }}</p>{% endif %}
+{% if view.doi or view.url or view.venue %}
+<p class="epi-pub-doi">
+  {%- if view.venue %}{{ view.venue }}{% if view.doi or view.url %} · {% endif %}{% endif -%}
+  {%- if view.doi %}DOI <a href="{{ view.doi_url }}" target="_blank" rel="noopener">{{ view.doi }}</a>
+  {%- elif view.url %}<a href="{{ view.url }}" target="_blank" rel="noopener">{{ view.url }}</a>{% endif -%}
+</p>
+{% endif %}

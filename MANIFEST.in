@@ -1,2 +1,3 @@
 recursive-include ckanext/episerve_theme/templates *
 recursive-include ckanext/episerve_theme/fanstatic *
+recursive-include ckanext/episerve_theme/public *

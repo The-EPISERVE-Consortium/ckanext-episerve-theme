@@ -89,16 +89,16 @@ def test_the_body():
     assert "No keywords yet" in render_body(pub.view(package(tags=[])))
 
 
-def test_the_head_is_editorial():
+def test_the_head_has_authors_then_journal_and_doi():
     html = render_head(pub.view(package()))
-    assert 'class="epi-pub-type">Article' in html and 'class="epi-pub-date">2009' in html
-    assert 'class="epi-pub-date">Canadian Medical Association Journal' in html
-    assert '<h1 class="epi-pub-title">Estimated parameters</h1>' in html
+    assert "Estimated parameters" not in html                                                  # the title is the header's
     assert "Tuite, A. R.; Greer, A. L." in html
-    assert '<p class="epi-pub-doi">DOI <a href="https://doi.org/10.1503/cmaj.091807"' in html
+    assert '<p class="epi-pub-doi">Canadian Medical Association Journal · DOI <a href="https://doi.org/10.1503/cmaj.091807"' in html
     assert html.index("Tuite") < html.index("epi-pub-doi")                                   # under the authors
     assert 'href="https://example.org/p"' in render_head(pub.view(package(url="https://example.org/p", extras={"doi": ""})))
-    assert "epi-pub-doi" not in render_head(pub.view(package(url="", extras={"doi": ""})))
+    assert "epi-pub-doi" not in render_head(pub.view(package(url="", extras={"doi": "", "venue": ""})))
+    assert '<p class="epi-pub-doi">Canadian Medical Association Journal</p>' in render_head(
+        pub.view(package(url="", extras={"doi": ""})))                                          # journal alone
     def head(count):
         names = "; ".join(f"Author {n:02d}" for n in range(1, count + 1))
         return render_head(pub.view(package(extras={"authors": names})))
@@ -110,13 +110,11 @@ def test_the_head_is_editorial():
         html = head(count)
         assert "; ".join(shown) in html and "Author 06" not in html                           # the first and last five
         assert "<details" not in html and "All authors" not in html                           # nothing to unfold
-    other = render_head(pub.view(package(extras={"publication_type": "preprint", "year": "", "venue": ""})))
-    assert "Preprint" in other and 'class="epi-pub-date"' not in other
 
 
 def test_the_body_escapes_what_the_record_says():
     view = pub.view(package(title="<script>alert(1)</script>", extras={"abstract": "<img src=x onerror=1>"}))
-    html = render_body(view) + render_head(view)
+    html = render_body(view) + render_head(view) + render_page(package=package(title=view["title"]), publication=view)
     assert "<script>alert" not in html and "<img src=x" not in html
 
 
@@ -136,12 +134,13 @@ def test_internal_extras_are_not_listed_twice():
     assert "record_version" not in pub.HIDDEN_EXTRAS
 
 
-def test_the_page_header_is_the_paper_head():
+def test_the_page_header_is_the_shared_entry_header():
     html = render_page(package=package(), publication=pub.view(package()))
-    assert '<h1 class="epi-pub-title">Estimated parameters</h1>' in html and 'class="epi-pub-type">Article' in html
-    assert '<h1 class="epi-ds-title">' not in html
-    assert html.index("epi-pub-title") < html.index('id="tab-publication"') < html.index("epi-pub-keyword")
-    assert '<h1 class="epi-ds-title">' in render_page("raw-data")
+    assert 'class="epi-entry-head epi-entry-publication' in html and "Estimated parameters" in html
+    assert 'epi-entry-subtype">Article</span>' in html and 'epi-entry-date">2009</span>' in html
+    assert 'class="epi-pub-authors">Tuite, A. R.; Greer, A. L.</p>' in html
+    assert "Canadian Medical Association Journal · DOI <a" in html
+    assert html.index("epi-entry-title") < html.index('id="tab-publication"') < html.index("epi-pub-keyword")
 
 
 def test_the_citation_index_of_an_entry():

@@ -9,7 +9,7 @@ from jinja2.ext import Extension
 from markupsafe import Markup
 import pytest
 
-from ckanext.episerve_theme import pathogen_card
+from ckanext.episerve_theme import entry_head, pathogen_card
 
 TEMPLATES = Path(__file__).parents[1] / 'ckanext/episerve_theme/templates'
 
@@ -56,13 +56,15 @@ class Snippets(Extension):
                             'package/snippets/pathogen_card.html', 'package/snippets/scenario_card.html',
                             'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html',
                             'package/snippets/publication.html', 'package/snippets/publication_links.html',
-                            'package/snippets/publication_head.html'):
+                            'package/snippets/publication_head.html', 'package/snippets/entry_head_row.html',
+                            'package/snippets/version_banner.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
 
 def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
-                card_qid=None, simulation=None, scenario_qid=None, publication=None, cited=None, citing=None):
+                card_qid=None, simulation=None, scenario_qid=None, publication=None, cited=None, citing=None,
+                can_edit=False):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -88,11 +90,12 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
     pkg = package if package is not None else pkg
     helpers = SimpleNamespace(
         episerve_version=lambda pkg: None, episerve_run_header=lambda pkg: run_header,
-        episerve_simulation=lambda pkg: simulation,
+        episerve_simulation=lambda pkg: simulation, episerve_entry_head=entry_head.head,
+        url_for_static=lambda path: '/static' + path,
         url_for=lambda route, id, **kwargs: "/dataset/" + id + ("?version=" + kwargs["version"] if kwargs.get("version") else ""),
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
         episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
-        check_access=lambda *args: False, dataset_display_name=lambda pkg: 'Model run fixture',
+        check_access=lambda *args: can_edit, dataset_display_name=lambda pkg: 'Model run fixture',
         episerve_with_created=lambda pkg: pkg, episerve_pathogen_card_qid=lambda pkg: card_qid,
         episerve_scenario_card_qid=lambda pkg: scenario_qid, episerve_publication=lambda pkg: publication,
         episerve_cited_publications=lambda pkg: cited or {'entries': [], 'missing': 0}, episerve_citing_entries=lambda pkg: citing or [],

@@ -639,6 +639,152 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
   font-size: 0.85em;
 }
 
+/* ── Entry header: the same for every type (package/read.html, package/snippets/entry_head_row.html) ──
+   Pills | one date and Manage, the type's icon on the right, title, then the type's own text. */
+:root {
+  --epi-head-bg:     #eaf2fa;
+  --epi-head-border: #cbd7e5;
+  --epi-head-title:  #193759;
+  --epi-head-text:   #3d5068;
+  --epi-head-muted:  #526781;
+  --epi-pill-bg:     #d6e4f3;
+}
+
+.epi-entry-head {
+  position: relative;
+  overflow: hidden;
+  background: var(--epi-head-bg);
+  border: 1px solid var(--epi-head-border);
+  border-radius: .6rem;
+  padding: 1.15rem 1.5rem 1.3rem;
+  margin: .75rem 0 1rem;
+}
+
+/* first row: type pill | metadata | status · Manage */
+.epi-entry-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  margin-bottom: .75rem;
+}
+.epi-entry-type {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .3rem .7rem;
+  border-radius: .45rem;
+  background: var(--epi-pill-bg);
+  color: var(--epi-head-title);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.epi-entry-type .fa { font-size: .95rem; }
+/* the sub-category (Forecast, Surveillance, Article…): same pill, lighter, right next to the type */
+.epi-entry-subtype {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--epi-pill-bg);
+  margin-left: -.4rem;
+}
+/* line break used only on phones: pills on the first line, date and Manage on the second */
+.epi-entry-break { display: none; }
+
+/* the one date after the pills, behind a thin divider */
+.epi-entry-date {
+  padding-left: .75rem;
+  border-left: 1px solid #a9bbd0;
+  font-size: .86rem;
+  line-height: 1.15;
+  color: var(--epi-head-muted);
+}
+.epi-entry-status {
+  display: inline-block;
+  padding: .2rem .65rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.epi-entry-status-draft { background: #fce9d9; color: #9a4a12; }
+.epi-entry-status-ok    { background: #e3f3e7; color: #1e6b37; }
+.epi-entry-status-bad   { background: #fdecea; color: #b42318; }
+.epi-entry-manage {
+  margin-left: auto;
+  background: #fff;
+  border: 1px solid var(--epi-head-border);
+  border-radius: .4rem;
+  color: var(--epi-head-title);
+  font-size: .82rem;
+  font-weight: 500;
+  padding: .25rem .7rem;
+}
+.epi-entry-manage:hover { border-color: var(--epi-head-title); color: var(--epi-head-title); }
+
+/* title and the type-specific text below it; the selectors outweigh .epi-model-page .epi-ds-desc */
+.epi-entry-title {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 .5rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--epi-head-title);
+  overflow-wrap: anywhere;
+}
+.epi-entry-head .epi-ds-desc,
+.epi-entry-head .epi-pub-authors,
+.epi-entry-head .epi-pub-doi {
+  position: relative;
+  z-index: 1;
+  max-width: none;
+  font-size: .92rem;
+  line-height: 1.55;
+  color: var(--epi-head-text);
+}
+.epi-entry-head .epi-ds-desc p { margin: 0 0 .45rem; }
+.epi-entry-head .epi-ds-desc > :last-child { margin-bottom: 0; }
+.epi-entry-head .epi-pub-authors { margin: 0 0 .35rem; color: var(--epi-head-muted); }
+.epi-entry-head .epi-pub-doi { margin: 0; }
+.epi-entry-head .epi-run-sql { margin-top: .4rem; font-size: .85rem; }
+
+/* the icon of the type on the right, under the Manage button; the text keeps clear of it */
+.epi-entry-has-graphic { min-height: 9.5rem; }
+.epi-entry-graphic {
+  position: absolute;
+  top: 3.9rem;
+  right: 1.5rem;
+  width: 4.75rem;
+  height: 4.75rem;
+  object-fit: contain;
+  object-position: center;
+  opacity: .9;
+  pointer-events: none;
+}
+.epi-entry-has-graphic .epi-entry-title,
+.epi-entry-has-graphic .epi-ds-desc,
+.epi-entry-has-graphic .epi-pub-authors,
+.epi-entry-has-graphic .epi-pub-doi { max-width: calc(100% - 8rem); }
+
+@media (max-width: 900px) {
+  .epi-entry-has-graphic { min-height: 0; }
+  .epi-entry-graphic { display: none; }
+  .epi-entry-has-graphic .epi-entry-title,
+  .epi-entry-has-graphic .epi-ds-desc,
+  .epi-entry-has-graphic .epi-pub-authors,
+  .epi-entry-has-graphic .epi-pub-doi { max-width: none; }
+}
+@media (max-width: 600px) {
+  .epi-entry-head { padding: 1rem; }
+  .epi-entry-title { font-size: 1.3rem; }
+  .epi-entry-break { display: block; flex-basis: 100%; height: 0; }
+  .epi-entry-date { border-left: 0; padding-left: 0; }
+}
+
 .epi-run-sql summary { cursor: pointer; }
 .epi-run-sql pre { margin: .6rem 0 0; padding: .75rem; background: #f4f6fa; border-radius: .3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .epi-run-sql code { color: inherit; }

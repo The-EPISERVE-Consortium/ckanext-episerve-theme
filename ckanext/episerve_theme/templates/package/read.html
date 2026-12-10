@@ -42,39 +42,27 @@
 {% set first_tab = 'simulation' if has_simulation else 'forecast' if has_forecast else 'publication' if publication else 'scenario' if scenario_qid else ('pathogen-card' if card_qid else ('card' if card else ('resources' if not hide_files else 'info'))) %}
 <div class="primary col-12{% if card or card_qid or scenario_qid or publication %} epi-model-page{% endif %}" role="main">
 
-  {% if h.check_access('package_update', {'id': pkg.id }) %}
-  <div class="mb-2 text-end">
-    {% link_for _('Manage'), named_route=pkg.type ~ '.edit', id=pkg.name, class_='btn btn-sm btn-default', icon='wrench' %}
-  </div>
-  {% endif %}
-
-  {# Upper card: title + description #}
-  <div class="epi-ds-header">
-    {# A forecast picture (history and forecast band); simulation models have none. #}
-    {% if card and card.kind != 'simulation' %}
-    <svg class="epi-model-forecast" viewBox="0 0 320 140" fill="none" aria-hidden="true" focusable="false">
-      <path d="M175 91 C202 57 208 69 232 39 S269 35 298 12 L298 128 C269 119 257 129 232 114 S201 110 175 91Z" fill="#dfebfd"/>
-      <path d="M175 91 C204 64 212 85 237 62 S271 63 298 45 L298 108 C273 99 261 111 237 96 S203 102 175 91Z" fill="#c9ddfa"/>
-      <path d="M8 124 C20 104 28 125 40 105 S55 111 65 88 S83 103 95 72 S111 77 123 84 S139 51 151 68 S164 99 175 91" stroke="#7e98cf" stroke-width="2"/>
-      <path d="M175 91 C191 83 199 77 212 79 S232 82 244 69 S263 68 274 72 S287 73 298 68" stroke="#1559d6" stroke-width="2.5"/>
-    </svg>
-    {% endif %}
+  {# Upper card, the same for every type: pills | date and Manage, the type's icon, title, then the type's own text. #}
+  {% set head = h.episerve_entry_head(pkg, publication.title if publication else run_header.title if run_header else h.dataset_display_name(pkg)) %}
+  <header class="epi-entry-head epi-entry-{{ head.kind }} epi-entry-has-graphic">
+    <img class="epi-entry-graphic" src="{{ h.url_for_static('/episerve_theme/icons/' ~ head.kind ~ '.webp') }}" alt="" loading="lazy">
+    {% snippet "package/snippets/entry_head_row.html", head=head,
+       manage_url=h.url_for(pkg.type ~ '.edit', id=pkg.name) if h.check_access('package_update', {'id': pkg.id}) else none %}
     {% if ver %}
     {% snippet "package/snippets/version_banner.html", ver=ver, latest_url=h.url_for(pkg.type ~ '.read', id=pkg.name) %}
     {% endif %}
-    {% if publication %}
-    {# A publication's header is paper-like (type, year, journal, title, authors); its keywords are in the tab. #}
-    {% snippet "package/snippets/publication_head.html", view=publication %}
-    {% else %}
-    <h1 class="epi-ds-title">
-      {{ run_header.title if run_header else h.dataset_display_name(pkg) }}
+    <h1 class="epi-entry-title">
+      {{ head.title }}
       {% if pkg.state.startswith('draft') %} [{{ _('Draft') }}]{% endif %}
       {% if pkg.state == 'deleted' %} [{{ _('Deleted') }}]{% endif %}
       {% if pkg.private %}
         <span class="badge bg-secondary ms-2"><i class="fa fa-lock"></i> {{ _('Private') }}</span>
       {% endif %}
     </h1>
-    {% if run_header %}
+    {% if publication %}
+    {# A publication: authors, then journal and DOI; its keywords are in the tab. #}
+    {% snippet "package/snippets/publication_head.html", view=publication %}
+    {% elif run_header %}
     <div class="epi-ds-desc">
       <p>{{ _('Run of model') }}
         {% if run_header.model_qid %}<a href="{{ h.url_for(pkg.type ~ '.read', id=run_header.model_qid | lower, version=run_header.model_version) if run_header.model_version else h.url_for(pkg.type ~ '.read', id=run_header.model_qid | lower) }}">{{ run_header.model }}</a>{% else %}{{ run_header.model }}{% endif %}{% if not run_header.model_version %} <span>({{ _(run_header.model_version_note or 'version not recorded') }})</span>{% endif %}{% if run_header.sources %}
@@ -91,8 +79,7 @@
     {% elif pkg.notes %}
     <div class="epi-ds-desc">{{ h.render_markdown(h.get_translated(pkg, 'notes')) }}</div>
     {% endif %}
-    {% endif %}
-  </div>
+  </header>
 
   {# Lower card: tabbed resources + additional info #}
   <div class="epi-ds-body">

@@ -1,0 +1,86 @@
+"""The shared entry header: what the first row shows for each type, and the rendered page header."""
+
+import json
+
+import pytest
+
+from ckanext.episerve_theme.entry_head import head
+from test_forecast_template import render_page
+
+
+def package(group, dataset_type=None, **extras):
+    """A catalog entry in one type group with the given extras."""
+    if dataset_type:
+        extras["dataset_type"] = dataset_type
+    return {"id": "id", "name": "q1", "type": "dataset", "state": "active", "notes": "", "resources": [],
+            "metadata_created": "2026-10-17T22:24:37.123456",
+            "groups": [{"name": group}] if group else [],
+            "extras": [{"key": k, "value": v} for k, v in extras.items()]}
+
+
+@pytest.mark.parametrize("pkg,expected", [
+    (package("type-raw-data", additional_type="surveillance", modified="2026-12-10T08:00:00Z"),
+     ("dataset", "Surveillance", None, "10 Dec 2026", "Updated")),
+    (package("type-model", model_task=json.dumps({"type": "forecast"}), docker_image_created="2026-12-08T12:56:36Z",
+             modified="2026-01-01T00:00:00Z"),
+     ("model", "Forecast", None, "8 Dec 2026", "Updated")),
+    (package("type-model", model_task=json.dumps({"type": "simulation"})), ("model", "Simulation", None, "", "")),
+    (package("type-model-run", status="success"), ("model-run", "", "Succeeded", "17 Oct 2026", "Updated")),
+    (package("type-model-run", status="failed"), ("model-run", "", "Failed", "17 Oct 2026", "Updated")),
+    (package("type-benchmark-data", additional_type="benchmarks", modified="2026-10-17T22:00:00Z"),
+     ("benchmark", "", None, "17 Oct 2026", "Updated")),
+    (package("type-pathogen-card", card_status="draft", card_version="0.3.0", modified="2026-12-08T09:00:00Z"),
+     ("pathogen-card", "", "Draft", "8 Dec 2026", "Updated")),
+    (package("type-scenario-card", card_status="released", modified="2026-12-09T09:00:00Z"),
+     ("scenario-card", "", None, "9 Dec 2026", "Updated")),
+    (package("type-publication", publication_type="chapter", year="2022", venue="Journal", modified="2026-12-09"),
+     ("publication", "Book chapter", None, "2022", "")),
+])
+def test_the_first_row_of_each_type(pkg, expected):
+    got = head(pkg, "Title")
+    assert (got["kind"], got["subtype"], got["status"]["label"] if got["status"] else None, got["date"],
+            got["date_prefix"]) == expected
+
+
+def test_the_type_comes_from_dataset_type_without_a_group():
+    assert head(package(None, "pathogen-card"), "x")["kind"] == "pathogen-card"
+    assert head(package(None), "x")["kind"] == "dataset"
+    assert head(package("type-model", "raw-data"), "x")["kind"] == "model"                      # the group wins
+
+
+def test_unreadable_values_are_left_out():
+    got = head(package("type-model", model_task="{not json", docker_image_created="soon"), "x")
+    assert got["subtype"] == "" and got["date"] == "" and got["date_prefix"] == ""
+    assert head(package("type-model-run", status="running"), "x")["status"] is None
+
+
+def test_the_title_loses_what_the_pills_say():
+    card = package("type-scenario-card", card_status="draft")
+    assert head(card, "Scenario card: Germany, Omicron [draft]")["title"] == "Germany, Omicron"
+    assert head(package("type-pathogen-card"), "Pathogen card:  Influenza   A")["title"] == "Influenza A"
+    assert head(package("type-pathogen-card", card_status="released"), "Measles [draft]")["title"] == "Measles [draft]"
+
+
+def test_the_page_header():
+    pkg = package("type-raw-data", additional_type="wastewater", modified="2026-12-10T08:00:00Z")
+    html = render_page(package=pkg)
+    assert '<header class="epi-entry-head epi-entry-dataset epi-entry-has-graphic">' in html
+    assert 'src="/static/episerve_theme/icons/dataset.webp"' in html
+    assert '<i class="fa fa-database" aria-hidden="true"></i> Dataset</span>' in html
+    assert 'epi-entry-subtype">Wastewater</span>' in html and 'epi-entry-date">Updated 10 Dec 2026</span>' in html
+    assert html.index("epi-entry-row") < html.index("epi-entry-title") < html.index("</header>") < html.index("epi-ds-tabs")
+    assert "epi-entry-manage" not in html and "epi-ds-header" not in html
+
+
+def test_manage_only_for_editors():
+    html = render_page(package=package("type-raw-data"), can_edit=True)
+    assert '<a class="btn btn-sm epi-entry-manage" href="/dataset/q1">' in html
+    assert "mb-2 text-end" not in html
+
+
+def test_a_run_header_keeps_its_title_and_sources():
+    header = {"title": "Chronos run · 17 Oct 2026", "model": "m", "model_qid": "", "model_version": "",
+              "sources": [], "sql": [], "notes": ""}
+    html = render_page(package=package("type-model-run", status="success"), run_header=header)
+    assert "Chronos run · 17 Oct 2026" in html and 'epi-entry-status-ok">Succeeded</span>' in html
+    assert html.index("epi-entry-title") < html.index("Run of model")

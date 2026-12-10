@@ -1,0 +1,14 @@
+{#
+The first row of the shared entry header, the same for every type: type pill, sub-category pill, status pill | one
+date, Manage on the right. `head` is h.episerve_entry_head(pkg, title); `manage_url` is set only for users who may
+edit the entry.
+#}
+<div class="epi-entry-row">
+  <span class="epi-entry-type"><i class="fa {{ head.icon }}" aria-hidden="true"></i> {{ _(head.label) }}</span>
+  {% if head.subtype %}<span class="epi-entry-type epi-entry-subtype">{{ _(head.subtype) }}</span>{% endif %}
+  {% if head.status %}<span class="epi-entry-status epi-entry-status-{{ head.status.style }}">{{ _(head.status.label) }}</span>{% endif %}
+  {# only on phones: pills on the first line, date and Manage on the second #}
+  <span class="epi-entry-break" aria-hidden="true"></span>
+  {% if head.date %}<span class="epi-entry-date">{% if head.date_prefix %}{{ _(head.date_prefix) }} {% endif %}{{ head.date }}</span>{% endif %}
+  {% if manage_url %}<a class="btn btn-sm epi-entry-manage" href="{{ manage_url }}"><i class="fa fa-wrench" aria-hidden="true"></i> {{ _('Manage') }}</a>{% endif %}
+</div>
