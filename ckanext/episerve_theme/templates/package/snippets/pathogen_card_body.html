@@ -27,11 +27,10 @@
 
 <div class="epi-card">
 
-  {# Summary (the description of the entry, then status, card version, notes and validation) and Pathogen at a
+  {# Summary (status, then the description of the entry, card version, notes and validation) and Pathogen at a
      glance side by side, like the Summary and the glance of model and scenario cards #}
   <div class="epi-card-top">
   <section class="epi-card-panel epi-card-status epi-pc-summary"><h3>{{ _('Summary') }}</h3>
-    {% if notes %}<div class="epi-pc-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
     <div class="epi-pc-state">
     {% if view.status == 'published' %}
     <span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
@@ -42,6 +41,7 @@
     {% endif %}
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Pathogen card invalid') }}</span>{% endif %}
     </div>
+    {% if notes %}<div class="epi-pc-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
     {% if view.card_version %}<p class="epi-pc-meta">{{ _('Card version') }} {{ view.card_version }}</p>{% endif %}
     {% if view.notes %}
     <details class="epi-pc-more"><summary>{{ _('Notes on the records') }}</summary><p>{{ view.notes }}</p></details>

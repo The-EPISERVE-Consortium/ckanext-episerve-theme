@@ -116,6 +116,9 @@ def head(pkg, title, doip_url=DOIP_URL):
         title = title[len(prefix):]
     if status and status["style"] == "draft":
         title = re.sub(r"\s*\[draft\]$", "", title, flags=re.I)
+    if kind == "pathogen-card":
+        # the Summary of the card shows it
+        status = None
 
     return {"kind": kind, "label": label, "icon": icon, "subtype": subtype, "status": status, "date": date,
             "date_prefix": date_prefix if date else "", "title": title,

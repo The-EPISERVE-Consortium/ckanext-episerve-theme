@@ -675,11 +675,11 @@ def test_the_pathogen_at_a_glance_stands_next_to_the_summary():
     assert ">Pathogen</h3>" not in html
 
 
-def test_the_summary_holds_the_description_status_and_folded_notes():
+def test_the_summary_holds_the_status_description_and_folded_notes():
     view = pc.view(answer())
     html = render_body(view, notes="Influenza viruses.")
     summary = html.split(">Summary</h3>", 1)[1].split("</section>", 1)[0]
-    assert summary.index("<p>Influenza viruses.</p>") < summary.index("Published") < summary.index("Card version")
+    assert summary.index("Published") < summary.index("<p>Influenza viruses.</p>") < summary.index("Card version")
     assert '<details class="epi-pc-more"><summary>Notes on the records</summary>' in summary
     assert '<h3 class="epi-pc-h">Parameters</h3>' in html and "epi-card-label" not in html
     assert "<div class=\"epi-pc-desc\">" not in render_body(view)

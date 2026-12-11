@@ -30,7 +30,7 @@ def package(group, dataset_type=None, **extras):
     (package("type-benchmark-data", additional_type="benchmarks", modified="2026-10-17T22:00:00Z"),
      ("benchmark", "", None, "17 Oct 2026", "Updated")),
     (package("type-pathogen-card", card_status="draft", card_version="0.3.0", modified="2026-12-08T09:00:00Z"),
-     ("pathogen-card", "", "Draft", "8 Dec 2026", "Updated")),
+     ("pathogen-card", "", None, "8 Dec 2026", "Updated")),
     (package("type-scenario-card", card_status="released", modified="2026-12-09T09:00:00Z"),
      ("scenario-card", "", None, "9 Dec 2026", "Updated")),
     (package("type-publication", publication_type="chapter", year="2022", venue="Journal", modified="2026-12-09"),
