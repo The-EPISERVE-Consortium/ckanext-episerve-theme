@@ -198,3 +198,11 @@ def test_a_model_links_all_its_runs_within_ckan():
     html = render_page(package=_entry('type-model', 'Zero-shot forecast.'))
     assert '<a href="/dataset/?q=extras_model_qid:Q1793997474911">All runs of this model &rarr;</a>' in html
     assert 'All runs of this model' not in render_page(package=_entry('type-raw-data', 'x'))
+
+
+def test_the_pathogen_card_has_a_drawn_picture_and_waves_the_others_their_image():
+    html = render_page(package=_entry('type-pathogen-card', 'Influenza A virus.'))
+    assert 'epi-entry-drawn' in html and "--epi-waves: url('/static/episerve_theme/icons/waves.svg')" in html
+    assert 'src="/static/episerve_theme/icons/pathogen-card.svg"' in html
+    other = render_page(package=_entry('type-raw-data', 'Weather.'))
+    assert 'epi-entry-drawn' not in other and 'src="/static/episerve_theme/icons/dataset.webp"' in other

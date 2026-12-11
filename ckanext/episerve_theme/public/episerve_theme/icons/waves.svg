@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="none">
+  <!-- shared by all types: three broad, very soft waves along the bottom, strongest on the right -->
+  <path d="M0 200 C160 200 260 120 420 120 S640 170 800 90 L800 200Z" fill="#8fb0d6" opacity=".07"/>
+  <path d="M120 200 C300 200 380 150 520 150 S700 175 800 135 L800 200Z" fill="#8fb0d6" opacity=".08"/>
+  <path d="M0 200 C220 185 330 165 470 172 S690 190 800 165 L800 200Z" fill="#ffffff" opacity=".35"/>
+</svg>

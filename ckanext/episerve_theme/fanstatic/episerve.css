@@ -789,6 +789,24 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
   .epi-entry-has-graphic .epi-pub-authors,
   .epi-entry-has-graphic .epi-pub-doi { max-width: none; }
 }
+
+/* a drawn picture (SVG, see read.html): larger and centred on the right, on a soft gradient with waves at the
+   bottom that run behind the text */
+.epi-entry-drawn {
+  background-image: var(--epi-waves), linear-gradient(100deg, #f1f6fc 0%, #e9f1fa 55%, #e3edf8 100%);
+  background-repeat: no-repeat;
+  background-position: right bottom, 0 0;
+  background-size: 70% 75%, 100% 100%;
+}
+.epi-entry-drawn .epi-entry-graphic { width: 9.5rem; height: 8.5rem; top: 50%; right: 1.25rem; transform: translateY(-42%); opacity: 1; }
+.epi-entry-drawn .epi-entry-title,
+.epi-entry-drawn .epi-ds-desc { max-width: calc(100% - 11rem); }
+/* narrower, the picture is hidden (above) and the text takes the whole width; the waves stay */
+@media (max-width: 900px) {
+  .epi-entry-drawn { background-size: 100% 55%, 100% 100%; }
+  .epi-entry-drawn .epi-entry-title,
+  .epi-entry-drawn .epi-ds-desc { max-width: none; }
+}
 @media (max-width: 600px) {
   .epi-entry-head { padding: 1rem; }
   .epi-entry-title { font-size: 1.3rem; }

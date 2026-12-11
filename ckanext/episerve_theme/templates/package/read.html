@@ -47,8 +47,11 @@
 
   {# Upper card, the same for every type: pills | date and Manage, the type's icon, title, then the type's own text. #}
   {% set head = h.episerve_entry_head(pkg, publication.title if publication else run_header.title if run_header else h.dataset_display_name(pkg)) %}
-  <header class="epi-entry-head epi-entry-{{ head.kind }} epi-entry-has-graphic">
-    <img class="epi-entry-graphic" src="{{ h.url_for_static('/episerve_theme/icons/' ~ head.kind ~ '.webp') }}" alt="" loading="lazy">
+  {# The pathogen card has a drawn picture (SVG) and soft waves at the bottom; the other types a generated image. #}
+  {% set drawn = head.kind == 'pathogen-card' %}
+  <header class="epi-entry-head epi-entry-{{ head.kind }} epi-entry-has-graphic{% if drawn %} epi-entry-drawn{% endif %}"
+    {%- if drawn %} style="--epi-waves: url('{{ h.url_for_static('/episerve_theme/icons/waves.svg') }}')"{% endif %}>
+    <img class="epi-entry-graphic" src="{{ h.url_for_static('/episerve_theme/icons/' ~ head.kind ~ ('.svg' if drawn else '.webp')) }}" alt="" loading="lazy">
     {% snippet "package/snippets/entry_head_row.html", head=head,
        manage_url=h.url_for(pkg.type ~ '.edit', id=pkg.name) if h.check_access('package_update', {'id': pkg.id}) else none %}
     {% if ver %}
