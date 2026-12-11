@@ -238,14 +238,15 @@
 .epi-scn-doc img { width: 100%; border: 1px solid #cfdbea; border-radius: .35rem; box-shadow: 0 2px 6px rgba(25, 55, 89, .12); background: #fff; }
 .epi-scn-doc figcaption { margin-top: .55rem; font-size: .85rem; font-weight: 600; white-space: nowrap; }
 .epi-scn-doc figcaption .fa { font-size: .75rem; margin-left: .2rem; }
-.epi-scn-glance dl { margin: 0; }
-.epi-scn-glance dl > div { display: grid; grid-template-columns: 9.75rem minmax(0, 1fr); gap: .75rem; padding: .5rem 0;
+/* A list of facts with icons: "Scenario at a glance", "Pathogen facts" */
+.epi-facts { margin: 0; }
+.epi-facts > div { display: grid; grid-template-columns: 9.75rem minmax(0, 1fr); gap: .75rem; padding: .5rem 0;
   border-bottom: 1px solid #e3eaf3; font-size: .9rem; }
-.epi-scn-glance dl > div:last-child { border-bottom: 0; }
-.epi-scn-glance dt { font-weight: 600; color: #193759; display: flex; align-items: center; gap: .6rem; }
-.epi-scn-glance dt .fa { width: 1.1rem; text-align: center; color: #6f86a3; font-size: 1rem; }
-.epi-scn-glance dd { margin: 0; overflow-wrap: anywhere; }
-.epi-scn-glance code { color: inherit; font-size: .85em; }
+.epi-facts > div:last-child { border-bottom: 0; }
+.epi-facts dt { font-weight: 600; color: #193759; display: flex; align-items: center; gap: .6rem; }
+.epi-facts dt .fa { width: 1.1rem; text-align: center; color: #6f86a3; font-size: 1rem; }
+.epi-facts dd { margin: 0; overflow-wrap: anywhere; }
+.epi-facts code { color: inherit; font-size: .85em; }
 .epi-scn-assumptions { margin: 0; padding-left: 1.2rem; font-size: .93rem; line-height: 1.55; }
 .epi-scn-assumptions li { margin: .25rem 0; }
 .epi-scn-assumptions summary { cursor: pointer; }
@@ -273,3 +274,9 @@
   .epi-scn-params tr { border-bottom: 1px solid #e3eaf3; padding: .4rem 0; }
   .epi-scn-params th, .epi-scn-params td { border: 0; padding: .2rem .8rem; overflow-wrap: anywhere; }
 }
+
+/* Pathogen card: Status (narrow) and Pathogen facts side by side */
+.epi-model-page .epi-card-top { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: .9rem;
+  align-items: stretch; margin-bottom: .9rem; }
+.epi-model-page .epi-card-top > .epi-card-panel { margin-bottom: 0; min-width: 0; }
+@media (max-width: 900px) { .epi-model-page .epi-card-top { grid-template-columns: 1fr; } }

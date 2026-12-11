@@ -199,6 +199,12 @@ def _subtype_options(records: list, subtypes: dict) -> list[dict]:
     return options
 
 
+# "Pathogen facts": label of the identity row -> Font Awesome 6 icon
+FACT_ICONS = {"Species": "fa-virus", "Short name": "fa-tag", "NCBI Taxonomy ID": "fa-dna", "ICD-11": "fa-notes-medical",
+              "Family": "fa-sitemap", "Genus": "fa-share-nodes", "Diseases": "fa-stethoscope",
+              "Subtypes": "fa-layer-group"}
+
+
 def _identity(card: dict, subtypes: dict) -> list[tuple]:
     pathogen = _dict(card.get("pathogen"))
     identifiers = _dict(pathogen.get("identifiers"))
@@ -392,6 +398,8 @@ def view(answer) -> dict | None:
         "card_version": _text(_dict(card.get("card")).get("card_version")),
         "notes": _text(card.get("notes")),
         "identity": _identity(card, subtypes),
+        "facts": [{"icon": FACT_ICONS.get(label, "fa-circle-info"), "label": label, "value": value, "url": url}
+                  for label, value, url in _identity(card, subtypes)],
         "parameters": rows,
         "categories": sections,
         "subtype_options": options,

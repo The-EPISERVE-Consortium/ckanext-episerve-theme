@@ -656,3 +656,15 @@ def test_superseded_records_are_not_used_and_name_their_replacement():
     shown, collapsed = parts(render_body(view))
     assert "Superseded" in collapsed and '<a href="#epi-ev-1">ev-1</a>' in collapsed
     assert "<summary>Show records not in use (2)</summary>" in collapsed
+
+
+def test_the_pathogen_facts_stand_next_to_the_status():
+    """The identity of the pathogen is a list of facts with icons beside the Status box, not a table below it."""
+    view = pc.view(answer())
+    assert [f["label"] for f in view["facts"]] == [label for label, _, _ in view["identity"]]
+    assert all(f["icon"].startswith("fa-") for f in view["facts"])
+    html = render_body(view)
+    top = html[html.index('<div class="epi-card-top">'):html.index("epi-card-parameters")]
+    assert top.index(">Status<") < top.index(">Pathogen facts<")
+    assert '<dl class="epi-facts">' in top and "Examplevirus fictus (invented)" in top
+    assert ">Pathogen</h3>" not in html

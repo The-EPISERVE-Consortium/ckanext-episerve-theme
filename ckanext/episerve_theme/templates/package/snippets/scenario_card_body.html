@@ -40,7 +40,7 @@
     </section>
 
     <section class="epi-scn-panel epi-scn-glance"><h3 class="epi-scn-h">{{ _('Scenario at a glance') }}</h3>
-      <dl>
+      <dl class="epi-facts">
         {% for row in view.glance %}
         <div><dt><i class="fa {{ row.icon }}" aria-hidden="true"></i><span>{{ _(row.label) }}</span></dt><dd>{{ row.value }}</dd></div>
         {% endfor %}

@@ -27,6 +27,8 @@
 
 <div class="epi-card">
 
+  {# Status (narrow) and the pathogen's facts side by side, like "Scenario at a glance" on a scenario card #}
+  <div class="epi-card-top">
   <section class="epi-card-panel epi-card-status"><h3>{{ _('Status') }}</h3>
     {% if view.status == 'published' %}
     <span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
@@ -49,14 +51,17 @@
     {% endif %}
   </section>
 
-  <section class="epi-card-panel"><h3 class="epi-card-label">{{ _('Pathogen') }}</h3>
-  <div class="epi-card-scroll"><table class="epi-card-table">
-    <tbody>
-    {% for label, value, url in view.identity %}
-    <tr><th scope="row">{{ _(label) }}</th><td>{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ value }}</a>{% else %}{{ value }}{% endif %}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div></section>
+  {% if view.facts %}
+  <section class="epi-card-panel epi-card-status epi-card-facts"><h3>{{ _('Pathogen facts') }}</h3>
+    <dl class="epi-facts">
+      {% for f in view.facts %}
+      <div><dt><i class="fa {{ f.icon }}" aria-hidden="true"></i><span>{{ _(f.label) }}</span></dt>
+        <dd>{% if f.url %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ f.value }}</a>{% else %}{{ f.value }}{% endif %}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+  {% endif %}
+  </div>
 
   {# One subtype selector for the Parameters and the Evidence tables; it stays in view while scrolling.
      The loader on the page filters the rows by subtype (a script in this fragment would not run). #}
