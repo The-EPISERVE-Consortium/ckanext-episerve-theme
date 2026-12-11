@@ -93,8 +93,10 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         episerve_version=lambda pkg: None, episerve_run_header=lambda pkg: run_header,
         episerve_simulation=lambda pkg: simulation, episerve_data_overview=lambda pkg: overview, episerve_entry_head=entry_head.head,
         url_for_static=lambda path: '/static' + path,
+        render_markdown=lambda text: Markup('<p>' + text + '</p>'), get_translated=lambda pkg, key: pkg.get(key) or '',
         url_for=lambda route, id=None, **kwargs: (
             "/api/3/action/" + kwargs["logic_function"] if route == "api.action"
+            else "/dataset/?q=" + kwargs["q"] if route == "dataset.search"
             else "/dataset/" + id + ("?version=" + kwargs["version"] if kwargs.get("version") else "")),
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
         episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
@@ -171,3 +173,26 @@ def test_simulation_runs_get_a_simulation_tab_instead_of_input_and_forecast(entr
         assert 'class="epi-simulation" data-qid="q1793997474911"' in html
         assert "data-simulation='{\"file\": \"states.parquet\", \"output_url\": \"https://doip.example/Q1/output/it\\u0027s.parquet\"}'" in html
         assert '<div class="epi-pane" id="tab-resources" style="display:none">' in html
+
+
+def _entry(group, notes):
+    """A catalog entry of the type ``group`` with the description ``notes``."""
+    return {'id': 'id', 'name': 'q1793997474911', 'type': 'dataset', 'state': 'active', 'notes': notes,
+            'title': 'T', 'resources': [], 'groups': [{'name': group}], 'extras': []}
+
+
+def test_a_long_description_shows_its_first_lines_and_a_show_more_button():
+    html = render_page(package=_entry('type-raw-data', 'Daily weather of Berlin.'))
+    assert '<div class="epi-ds-desc" data-epi-clamp><p>Daily weather of Berlin.</p></div>' in html
+    assert 'class="epi-desc-more" hidden' in html and "line * 4.5" in html  # shown only when longer than four lines
+
+
+def test_a_benchmark_has_no_description_in_the_header():
+    html = render_page(package=_entry('type-benchmark-data', 'Benchmark 1. Generated model input.'))
+    assert 'Generated model input' not in html and 'data-epi-clamp' not in html
+
+
+def test_a_model_links_all_its_runs_within_ckan():
+    html = render_page(package=_entry('type-model', 'Zero-shot forecast.'))
+    assert '<a href="/dataset/?q=extras_model_qid:Q1793997474911">All runs of this model &rarr;</a>' in html
+    assert 'All runs of this model' not in render_page(package=_entry('type-raw-data', 'x'))

@@ -751,6 +751,17 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-entry-head .epi-pub-authors { margin: 0 0 .35rem; color: var(--epi-head-muted); }
 .epi-entry-head .epi-pub-doi { margin: 0; }
 .epi-entry-head .epi-run-sql { margin-top: .4rem; font-size: .85rem; }
+/* a long description: its first three lines, fading out, and "Show more" */
+.epi-entry-head .epi-ds-desc.epi-desc-clamped:not(.epi-desc-open) {
+  max-height: 4.65em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+}
+.epi-desc-more {
+  position: relative; z-index: 1; margin: .25rem 0 0; padding: 0; border: 0; background: none;
+  color: var(--epi-link, #1f6fae); font-size: .85rem; font-weight: 600; cursor: pointer;
+}
+.epi-desc-more:hover { text-decoration: underline; }
+.epi-entry-head .epi-desc-runs { position: relative; z-index: 1; margin: .45rem 0 0; font-size: .88rem; font-weight: 600; }
 
 /* the icon of the type on the right, under the Manage button; the text keeps clear of it */
 .epi-entry-has-graphic { min-height: 9.5rem; }
