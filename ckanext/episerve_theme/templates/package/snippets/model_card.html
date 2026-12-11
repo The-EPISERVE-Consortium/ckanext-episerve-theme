@@ -63,64 +63,62 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
   {% endif %}
   </div>
 
-  <section class="epi-card-panel"><h3>{{ _('Parameters') }} <span class="epi-card-hint">({{ _('keys of config.json') }})</span></h3>
-  {% if card.parameters %}
-  <div class="epi-card-scroll">
-  <table class="epi-card-table epi-model-parameters">
-    <thead><tr><th>{{ _('Name') }}</th><th>{{ _('Type') }}</th><th>{{ _('Default') }}</th><th>{{ _('Range') }}</th><th>{{ _('Description') }}</th></tr></thead>
-    <tbody>
-    {% for p in card.parameters %}
-      <tr>
-        <td class="epi-card-nowrap"><code>{{ p.name }}</code>{% if p.required %} <span class="epi-card-req">{{ _('required') }}</span>{% endif %}</td>
-        <td>{{ p.type }}</td>
-        <td>{% if p.default %}<code>{{ p.default }}</code>{% else %}&ndash;{% endif %}</td>
-        <td>{{ p.range or '–' }}</td>
-        <td>{{ p.description }}{% if p.pathogen %} <span class="epi-card-hint epi-model-pathogen">{{ _('From a pathogen card') }}: <code>{{ p.pathogen.parameter }}</code>{% if p.pathogen.details %} ({{ p.pathogen.details }}){% endif %}</span>{% endif %}{% if p.examples %} <span class="epi-card-hint">{{ _('Examples') }}: <code>{{ p.examples }}</code></span>{% endif %}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% else %}
-  <p class="epi-license-p">{{ _('The model card declares no parameters.') }}</p>
-  {% endif %}
-  {% if card.unknown_keys_rejected or card.rules %}
-  <div class="epi-model-rules"><i class="fa fa-info-circle" aria-hidden="true"></i><ul class="epi-card-notes">
-    {% if card.unknown_keys_rejected %}<li>{{ _('Keys not listed here are rejected.') }}</li>{% endif %}
-    {% for r in card.rules %}<li>{{ r }}</li>{% endfor %}
-  </ul></div>
-  {% endif %}
-  </section>
-
-  {% for title, files, role_header in [(_('Input'), card.inputs, _('Used as')), (_('Output'), card.outputs, _('Content'))] %}
-  {% if files %}
-  <section class="epi-card-panel epi-model-{{ 'input' if loop.first else 'output' }}"><h3>{{ title }}</h3>
-  {% for f in files %}
-  <div class="epi-card-file">
-    <p class="epi-license-p"><code>{{ f.file }}</code>{% if f.format %} <span class="epi-card-hint">{{ f.format }}</span>{% endif %}{% if f.notes %} <span class="epi-card-hint">&middot; {{ f.notes }}</span>{% endif %}</p>
-    {% if f.description %}<p class="epi-license-p">{{ f.description }}</p>{% endif %}
+  {# Inputs and outputs: one box per file, Input on the left and Output on the right (ui/html/model.html is the mockup). #}
+  {% macro file_box(kind, f) %}
+  <div class="epi-io-card">
+    <div class="epi-io-card-head"><span class="epi-io-pill">{{ kind }}</span><code class="epi-io-file">{{ f.file }}</code></div>
+    {% if f.description or f.notes %}<p class="epi-io-lead">{{ f.description }}{% if f.notes %} <span class="epi-io-hint">({{ f.notes }})</span>{% endif %}</p>{% endif %}
     {% if f.columns %}
-    <div class="epi-card-scroll">
-    <table class="epi-card-table">
-      <thead><tr><th>{{ _('Column') }}</th><th>{{ role_header }}</th><th>{{ _('Type') }}</th><th>{{ _('Description') }}</th></tr></thead>
+    <div class="epi-card-scroll"><table class="epi-io-table">
+      <thead><tr><th>{{ _('Column') }}</th><th>{{ _('Type') }}</th><th>{{ _('Description') }}</th></tr></thead>
       <tbody>
       {% for c in f.columns %}
+        {% set notes = c.notes.split('; ') if c.notes else [] %}
+        {% set rest = notes | reject('equalto', 'optional') | join('; ') %}
         <tr>
-          <td class="epi-card-nowrap"><code>{{ c.where }}</code></td>
-          <td>{{ c.role_label or c.role }}</td>
+          <td><b>{{ _(c.role_label) if c.role_label else c.role }}</b>{% if 'optional' in notes %} <span class="epi-io-hint">({{ _('optional') }})</span>{% endif %}{% if c.where %}<br><code class="epi-io-name">{{ c.where }}</code>{% endif %}</td>
           <td>{{ c.type }}</td>
-          <td>{{ c.description }}{% if c.notes %} <span class="epi-card-hint">({{ c.notes }})</span>{% endif %}</td>
+          <td>{{ c.description or '–' }}{% if rest %} <span class="epi-io-hint">({{ rest }})</span>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
-    </table>
-    </div>
+    </table></div>
     {% endif %}
   </div>
-  {% endfor %}
+  {% endmacro %}
+
+  {% if card.inputs or card.outputs %}
+  <section class="epi-io-section"><h2 class="epi-io-h">{{ _('Inputs and outputs') }}</h2>
+    <div class="epi-io-grid">
+      <div class="epi-io-col epi-model-input">{% for f in card.inputs %}{{ file_box(_('Input'), f) }}{% else %}<div class="epi-io-card"><div class="epi-io-card-head"><span class="epi-io-pill">{{ _('Input') }}</span></div><p class="epi-io-lead">{{ _('The model reads no input files.') }}</p></div>{% endfor %}</div>
+      <div class="epi-io-col epi-model-output">{% for f in card.outputs %}{{ file_box(_('Output'), f) }}{% endfor %}</div>
+    </div>
   </section>
   {% endif %}
-  {% endfor %}
+
+  <section class="epi-io-section"><h2 class="epi-io-h">{{ _('Parameters') }}</h2>
+    <p class="epi-io-sub">{{ _('The keys of') }} <code>config.json</code>{% if card.unknown_keys_rejected %}; {{ _('keys not listed here are rejected') }}{% endif %}.</p>
+    {% if card.parameters %}
+    <div class="epi-io-card epi-io-card-flat"><div class="epi-card-scroll"><table class="epi-io-table epi-io-params">
+      <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Type') }}</th><th>{{ _('Range') }}</th><th>{{ _('Description') }}</th></tr></thead>
+      <tbody>
+      {% for p in card.parameters %}
+        <tr>
+          <td><code class="epi-io-key">{{ p.name }}</code>{% if p.required %} <span class="epi-io-req">{{ _('required') }}</span>{% endif %}</td>
+          <td>{{ p.type }}</td>
+          <td>{{ p.range or '–' }}</td>
+          <td>{{ p.description }}{% if p.default %} <span class="epi-io-hint">{{ _('Default') }}: <code>{{ p.default }}</code></span>{% endif %}{% if p.pathogen %} <span class="epi-io-hint">{{ _('From a pathogen card') }}: <code>{{ p.pathogen.parameter }}</code>{% if p.pathogen.details %} ({{ p.pathogen.details }}){% endif %}</span>{% endif %}{% if p.examples %} <span class="epi-io-hint">{{ _('Examples') }}: <code>{{ p.examples }}</code></span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div></div>
+    {% else %}
+    <p class="epi-io-sub">{{ _('The model card declares no parameters.') }}</p>
+    {% endif %}
+    {% if card.rules %}
+    <div class="epi-io-rules"><i class="fa fa-circle-info" aria-hidden="true"></i><ul>{% for r in card.rules %}<li>{{ r }}</li>{% endfor %}</ul></div>
+    {% endif %}
+  </section>
 
   {# What the model does and what a run of it needs. #}
   {% if card.technical %}

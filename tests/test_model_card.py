@@ -217,7 +217,7 @@ def test_summary_and_glance_stand_side_by_side_and_technical_details_close_the_p
     glance = top.split("<h3>Model at a glance</h3>", 1)[1].split("</section>", 1)[0]
     assert glance.index("fa-gear") < glance.index("Zero-shot.") < glance.index("fa-database") < glance.index("None.") \
         < glance.index('<a href="https://example.org/paper"')
-    assert html.index("<h3>Technical details</h3>") > html.index("<h3>Parameters")  # the last panel
+    assert html.index("<h3>Technical details</h3>") > html.index(">Parameters</h2>")  # the last panel
     assert glance.index("fa-gear") < glance.index("Max. horizon") < glance.index("fa-database")
     assert glance.rstrip().split("References", 1)[1].index("Source code") > 0
     assert "Source code" not in html.split("Technical details", 1)[1] and "Max. horizon" not in html.split("Technical details", 1)[1]
@@ -231,7 +231,7 @@ def test_template_shows_pathogen_links():
     html = _render(mc.model_card(_seir_extras()))
     assert "Runs" in html
     assert "From a pathogen card: <code>reproduction_number</code> (mean, basic)" in html
-    assert "Number in a compartment" in html and ">Input<" not in html
+    assert "Number in a compartment" in html and "The model reads no input files." in html
 
 
 def test_the_horizon_follows_the_intended_use_or_the_method():
@@ -241,3 +241,24 @@ def test_the_horizon_follows_the_intended_use_or_the_method():
     assert labels({"method": "m", "limitations": "l"}) == ["Method", "Max. horizon", "Limitations"]
     assert labels({"limitations": "l"}) == ["Max. horizon", "Limitations"]
     assert mc.glance({}, task)[0]["value"] == "1 step" and mc.glance({}, {"type": "simulation"}) == []
+
+
+def test_inputs_and_outputs_side_by_side_then_parameters():
+    card = mc.model_card(_extras(
+        task={"type": "forecast"}, parameters=PARAMETERS,
+        inputs=[{"file": "input.parquet", "description": "One series.", "minRows": 3,
+                 "columns": [{"position": 0, "role": "time", "type": "date"},
+                             {"position": 2, "role": "covariate", "type": "number", "required": False, "nullable": True,
+                              "description": "Context."}]}],
+        outputs=[{"file": "predictions.tsv", "columns": [{"name": "y_q10", "role": "quantile", "level": 0.1, "type": "number"}]}]))
+    html = _render(card)
+    assert html.index(">Inputs and outputs</h2>") < html.index(">Input</span>") < html.index(">Output</span>") \
+        < html.index(">Parameters</h2>")
+    assert '<code class="epi-io-file">input.parquet</code>' in html and "One series. <span class=\"epi-io-hint\">(at least 3 rows)</span>" in html
+    assert "<b>Extra predictor</b> <span class=\"epi-io-hint\">(optional)</span><br><code class=\"epi-io-name\">column 3</code>" in html
+    assert "Context. <span class=\"epi-io-hint\">(gaps allowed)</span>" in html
+    assert "<b>10th percentile</b>" in html and '<code class="epi-io-name">y_q10</code>' in html
+    assert '<code class="epi-io-key">history_length</code> <span class="epi-io-req">required</span>' in html
+    assert 'Default: <code>&#34;mean&#34;</code>' in html or 'Default: <code>"mean"</code>' in html
+    assert "keys not listed here are rejected" in html and "history_length + prediction_offset &lt;= rows" in html
+    assert '<i class="fa' not in html.split(">Inputs and outputs</h2>")[0].rsplit("<section", 1)[1]  # no icon in the heading
