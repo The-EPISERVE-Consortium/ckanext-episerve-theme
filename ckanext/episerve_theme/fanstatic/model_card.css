@@ -286,3 +286,16 @@
 .epi-model-summary .epi-model-desc p:last-child { margin-bottom: 0; }
 .epi-model-summary .epi-model-validity { padding: 0; margin-top: .9rem; text-align: left; }
 .epi-model-page .epi-model-summary .epi-card-issues { border-left: 0; padding-left: 0; margin-top: .6rem; }
+.epi-model-page .epi-card-top > .epi-card-panel:only-child { grid-column: 1 / -1; }
+/* Technical details at the bottom: the facts in two columns */
+.epi-model-technical .epi-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; padding: .35rem .75rem 0; }
+.epi-model-technical .epi-facts > div:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+@media (max-width: 900px) { .epi-model-technical .epi-facts { grid-template-columns: 1fr; }
+  .epi-model-technical .epi-facts > div:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid #e3eaf3; } }
+/* Model at a glance: the card's documentation, in the wider column; long texts show five lines first */
+.epi-model-page .epi-card-top:has(.epi-model-glance) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.epi-model-glance .epi-facts > div { grid-template-columns: 9.5rem minmax(0, 1fr); align-items: start; }
+.epi-model-glance .epi-facts dt { padding-top: .05rem; }
+.epi-model-glance .epi-glance-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.epi-model-glance .epi-glance-text.epi-glance-open { display: block; -webkit-line-clamp: unset; line-clamp: none; }
+@media (max-width: 900px) { .epi-model-page .epi-card-top:has(.epi-model-glance) { grid-template-columns: 1fr; } }

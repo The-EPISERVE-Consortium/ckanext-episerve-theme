@@ -212,14 +212,9 @@ def file_rows(files, output: bool = False, simulation: bool = False) -> list[dic
     return rows
 
 
-_DOC_LABELS = {"method": "Method", "intendedUse": "Intended use", "limitations": "Limitations",
-               "trainingData": "Training data"}
-
-
-def _pairs(section, labels: dict) -> list[tuple[str, str]]:
-    if not isinstance(section, dict):
-        return []
-    return [(labels.get(k, k), _text(v)) for k, v in section.items() if k in labels]
+# The documentation section, shown as "Model at a glance": label and icon of each field, in this order.
+_DOC_FIELDS = {"method": ("Method", "fa-gear"), "intendedUse": ("Intended use", "fa-bullseye"),
+               "limitations": ("Limitations", "fa-triangle-exclamation"), "trainingData": ("Training data", "fa-database")}
 
 
 _FREQUENCIES = {"daily": "Daily", "weekly": "Weekly", "monthly": "Monthly", "any": "Any (taken from the data)"}
@@ -249,8 +244,8 @@ def _compute(resources: dict) -> str:
     return ", ".join(parts)
 
 
-def glance(task: dict, parameters: list[dict], resources: dict, image: str, tag: str) -> list[dict]:
-    """The rows of "Model at a glance": what the model does and what a run of it needs; rows without a value are left out."""
+def technical(task: dict, parameters: list[dict], resources: dict, image: str, tag: str) -> list[dict]:
+    """The rows of "Technical details": what the model does and what a run of it needs; rows without a value are left out."""
     rows = []
     if task.get("type") == "simulation":
         if isinstance(task.get("stochastic"), bool):
@@ -306,11 +301,12 @@ def model_card(extras) -> dict | None:
         "errors": [i for i in issues if i.get("severity") == "error"],
         "warnings": [i for i in issues if i.get("severity") == "warning"],
         "parameters": params,
-        "glance": glance(task, params, resources, extras.get("docker_image") or "", extras.get("docker_tag") or ""),
+        "technical": technical(task, params, resources, extras.get("docker_image") or "", extras.get("docker_tag") or ""),
         "unknown_keys_rejected": parameters.get("additionalProperties") is False,
         "rules": [r for r in parameters.get("rules") or [] if isinstance(r, str)],
         "inputs": file_rows(sections["inputs"]),
         "outputs": file_rows(sections["outputs"], output=True, simulation=kind == "simulation"),
-        "documentation": _pairs(documentation, _DOC_LABELS),
+        "documentation": [{"icon": icon, "label": label, "value": _text(documentation[key])}
+                          for key, (label, icon) in _DOC_FIELDS.items() if documentation.get(key) not in (None, "")],
         "references": [r for r in (refs if isinstance(refs, list) else []) if isinstance(r, str)],
     }

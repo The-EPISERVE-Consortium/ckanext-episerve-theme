@@ -5,7 +5,8 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
 #}
 <div class="epi-card">
 
-  {# Summary (the description from the entry's source, then the check of the card) and Model at a glance side by side. #}
+  {# Summary (the description from the entry's source, then the check of the card) and Model at a glance (the
+     card's documentation) side by side. #}
   <div class="epi-card-top">
   <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
     {% if notes %}<div class="epi-model-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
@@ -30,33 +31,33 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
     {% endif %}
   </section>
 
-  <section class="epi-card-panel epi-card-status epi-card-facts"><h3>{{ _('Model at a glance') }}</h3>
+  {% if card.documentation or card.references %}
+  <section class="epi-card-panel epi-card-status epi-card-facts epi-model-glance"><h3>{{ _('Model at a glance') }}</h3>
     <dl class="epi-facts">
-      {% for row in card.glance %}
-      <div><dt><i class="fa {{ row.icon }}" aria-hidden="true"></i><span>{{ _(row.label) }}</span></dt><dd>{% if row.full %}<code title="{{ row.full }}">{{ row.value }}</code>{% else %}{{ _(row.value) }}{% endif %}</dd></div>
+      {% for row in card.documentation %}
+      <div><dt><i class="fa {{ row.icon }}" aria-hidden="true"></i><span>{{ _(row.label) }}</span></dt><dd><span class="epi-glance-text">{{ row.value }}</span><button type="button" class="epi-desc-more" hidden aria-expanded="false">{{ _('Show more') }}</button></dd></div>
       {% endfor %}
-      {% if source and source.startswith('https://github.com/') %}
-      <div><dt><i class="fa fa-code-branch" aria-hidden="true"></i><span>{{ _('Source code') }}</span></dt><dd><a href="{{ source }}" target="_blank" rel="noopener" title="{{ source }}">{{ _('On GitHub') }} <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i></a></dd></div>
+      {% if card.references %}
+      <div><dt><i class="fa fa-link" aria-hidden="true"></i><span>{{ _('References') }}</span></dt>
+        <dd>{% for r in card.references %}{% if r.startswith('http://') or r.startswith('https://') %}<a href="{{ r }}" target="_blank" rel="noopener">{{ r }}</a>{% else %}{{ r }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd></div>
       {% endif %}
     </dl>
+    {# A text longer than five lines shows its start and a "Show more" button. #}
+    <script>
+    document.currentScript.parentElement.querySelectorAll('.epi-glance-text').forEach(function (text) {
+      var more = text.nextElementSibling;
+      if (text.scrollHeight <= text.clientHeight + 2) return;
+      more.hidden = false;
+      more.addEventListener('click', function () {
+        var open = text.classList.toggle('epi-glance-open');
+        more.setAttribute('aria-expanded', open ? 'true' : 'false');
+        more.textContent = open ? {{ _('Show less')|tojson }} : {{ _('Show more')|tojson }};
+      });
+    });
+    </script>
   </section>
-  </div>
-
-  {% if card.documentation or card.references %}
-  <section class="epi-card-panel"><h3>{{ _('Documentation') }}</h3>
-  <div class="epi-card-scroll"><table class="epi-card-table epi-model-documentation">
-    <thead><tr><th scope="col">{{ _('Field') }}</th><th scope="col">{{ _('Value') }}</th></tr></thead>
-    <tbody>
-    {% for label, value in card.documentation %}
-    <tr><th scope="row">{{ _(label) }}</th><td>{{ value }}</td></tr>
-    {% endfor %}
-    {% if card.references %}
-    <tr><th scope="row">{{ _('References') }}</th>
-    <td>{% for r in card.references %}{% if r.startswith('http://') or r.startswith('https://') %}<a href="{{ r }}" target="_blank" rel="noopener">{{ r }}</a>{% else %}{{ r }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
-    {% endif %}
-    </tbody>
-  </table></div></section>
   {% endif %}
+  </div>
 
   <section class="epi-card-panel"><h3>{{ _('Parameters') }} <span class="epi-card-hint">({{ _('keys of config.json') }})</span></h3>
   {% if card.parameters %}
@@ -117,5 +118,19 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
   {% endif %}
   {% endfor %}
 
+  {# What the model does and what a run of it needs. #}
+  {% set github = source and source.startswith('https://github.com/') %}
+  {% if card.technical or github %}
+  <section class="epi-card-panel epi-model-technical"><h3>{{ _('Technical details') }}</h3>
+    <dl class="epi-facts">
+      {% for row in card.technical %}
+      <div><dt><i class="fa {{ row.icon }}" aria-hidden="true"></i><span>{{ _(row.label) }}</span></dt><dd>{% if row.full %}<code title="{{ row.full }}">{{ row.value }}</code>{% else %}{{ _(row.value) }}{% endif %}</dd></div>
+      {% endfor %}
+      {% if github %}
+      <div><dt><i class="fa fa-code-branch" aria-hidden="true"></i><span>{{ _('Source code') }}</span></dt><dd><a href="{{ source }}" target="_blank" rel="noopener" title="{{ source }}">{{ _('On GitHub') }} <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i></a></dd></div>
+      {% endif %}
+    </dl>
+  </section>
+  {% endif %}
 
 </div>
