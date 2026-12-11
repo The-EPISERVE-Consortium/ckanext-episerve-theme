@@ -29,6 +29,14 @@ MODEL_KINDS = {"forecast": "Forecast", "simulation": "Simulation"}
 STATUS = {"draft": ("Draft", "draft"), "success": ("Succeeded", "ok"), "failed": ("Failed", "bad")}
 # the type pill says it already
 TITLE_PREFIX = {"pathogen-card": "Pathogen card: ", "scenario-card": "Scenario card: "}
+# The JSON pill: the card file of a card type (a DOIP component), otherwise the FDO record itself.
+CARD_FILES = {"model": "model-card.json", "pathogen-card": "pathogen-card.json", "scenario-card": "scenario-card.json"}
+# The How-To pill: the playbook of each type (PDFs of the release "pdfs" of episerve_playbooks).
+PLAYBOOKS_URL = "https://github.com/The-EPISERVE-Consortium/episerve_playbooks/releases/download/pdfs/"
+PLAYBOOKS = {"dataset": "new-data-source.pdf", "model": "new-forecast-model.pdf", "model-run": "run-on-benchmark.pdf",
+             "benchmark": "new-benchmark.pdf", "pathogen-card": "pathogen-card.pdf",
+             "scenario-card": "scenario-card.pdf", "publication": "publication.pdf"}
+DOIP_URL = "https://doip.episerve.zib.de"
 
 
 def _day(value):
@@ -45,12 +53,13 @@ def _label(value):
     return (value or "").replace("-", " ").replace("_", " ").strip().capitalize()
 
 
-def head(pkg, title):
+def head(pkg, title, doip_url=DOIP_URL):
     """The header of one entry.
 
     Args:
         pkg: CKAN package dict.
         title: the title the page shows (for a model run the run header's title).
+        doip_url: public URL of the DOIP server.
 
     Returns:
         dict with ``kind`` (type key, also the icon file name), ``label`` and ``icon`` of the type pill, ``subtype``
@@ -103,4 +112,14 @@ def head(pkg, title):
         title = re.sub(r"\s*\[draft\]$", "", title, flags=re.I)
 
     return {"kind": kind, "label": label, "icon": icon, "subtype": subtype, "status": status, "date": date,
-            "date_prefix": date_prefix if date else "", "title": title}
+            "date_prefix": date_prefix if date else "", "title": title,
+            "json_url": json_url(pkg, kind, doip_url), "howto_url": PLAYBOOKS_URL + PLAYBOOKS[kind]}
+
+
+def json_url(pkg, kind, doip_url=DOIP_URL):
+    """The DOIP link of the entry's JSON: its card file, or its FDO record; '' when the name is not a QID."""
+    qid = (pkg.get("name") or "").upper()
+    if not re.fullmatch(r"Q\d+", qid):
+        return ""
+    url = f"{doip_url.rstrip('/')}/doip/retrieve/{qid}"
+    return f"{url}/{CARD_FILES[kind]}" if kind in CARD_FILES else url

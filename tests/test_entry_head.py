@@ -84,3 +84,31 @@ def test_a_run_header_keeps_its_title_and_sources():
     html = render_page(package=package("type-model-run", status="success"), run_header=header)
     assert "Chronos run · 17 Oct 2026" in html and 'epi-entry-status-ok">Succeeded</span>' in html
     assert html.index("epi-entry-title") < html.index("Run of model")
+
+
+@pytest.mark.parametrize("group, json_path, playbook", [
+    ("type-raw-data", "", "new-data-source.pdf"),
+    ("type-model", "/model-card.json", "new-forecast-model.pdf"),
+    ("type-model-run", "", "run-on-benchmark.pdf"),
+    ("type-benchmark-data", "", "new-benchmark.pdf"),
+    ("type-pathogen-card", "/pathogen-card.json", "pathogen-card.pdf"),
+    ("type-scenario-card", "/scenario-card.json", "scenario-card.pdf"),
+    ("type-publication", "", "publication.pdf"),
+])
+def test_every_type_links_its_json_and_its_playbook(group, json_path, playbook):
+    """The card file of a card type, otherwise the FDO record; the playbook of the type."""
+    h = head(package(group), "T", "https://doip.example/")
+    assert h["json_url"] == "https://doip.example/doip/retrieve/Q1" + json_path
+    assert h["howto_url"].endswith("/releases/download/pdfs/" + playbook)
+
+
+def test_no_json_link_without_a_qid():
+    pkg = dict(package("type-raw-data"), name="berlin-weather")
+    assert head(pkg, "T")["json_url"] == ""
+
+
+def test_the_json_and_how_to_pills_follow_the_date():
+    html = render_page(package=package("type-model", modified="2026-12-10T08:00:00Z"))
+    row = html.split('class="epi-entry-row"', 1)[1].split("</div>", 1)[0]
+    assert row.index("epi-entry-date") < row.index('>JSON</a>') < row.index('>How-To</a>')
+    assert 'href="https://doip.episerve.zib.de/doip/retrieve/Q1/model-card.json"' in row

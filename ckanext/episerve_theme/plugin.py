@@ -418,7 +418,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_pathogen_card_qid": pathogen_card.qid_for,
             "episerve_scenario_card_qid": scenario_card.qid_for,
             "episerve_publication": publication.view,
-            "episerve_entry_head": entry_head.head,
+            "episerve_entry_head": lambda pkg, title: entry_head.head(pkg, title, DOIP_NAMESPACE),
             "episerve_cited_publications": episerve_cited_publications,
             "episerve_citing_entries": episerve_citing_entries,
             "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
