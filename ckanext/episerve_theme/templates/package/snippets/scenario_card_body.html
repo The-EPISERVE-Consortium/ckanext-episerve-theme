@@ -1,5 +1,6 @@
 {# The Overview of a scenario card. `view` is scenario_card.view(...); every value may be empty.
-   Panels: Summary (with the scenario document) and Scenario at a glance, Assumptions, Parameters, Population.
+   Panels: Summary (with the scenario document) and Scenario at a glance; then the sections Assumptions, Parameters
+   and Population, each a plain heading over a white box (like Inputs and outputs on a model).
    Links only to CKAN pages, the DOIP file and DOIs (ui/html/scenario-card-v2.html is the mockup). #}
 <div class="epi-scn">
 
@@ -54,12 +55,12 @@
   </div>
 
   {% if view.assumptions %}
-  <section class="epi-scn-panel"><h3 class="epi-scn-h">{{ _('Assumptions') }}</h3>
+  <section class="epi-scn-section"><h3 class="epi-scn-h">{{ _('Assumptions') }}</h3><div class="epi-scn-box">
     <ul class="epi-scn-assumptions">{% for a in view.assumptions %}<li>{% if a.short %}<details><summary>{{ a.short }}</summary>{{ a.text }}</details>{% else %}{{ a.text }}{% endif %}</li>{% endfor %}</ul>
-  </section>
+  </div></section>
   {% endif %}
 
-  <section class="epi-scn-panel"><h3 class="epi-scn-h">{{ _('Parameters') }}</h3>
+  <section class="epi-scn-section"><h3 class="epi-scn-h">{{ _('Parameters') }}</h3><div class="epi-scn-box epi-scn-box-flat">
   {% if view.parameters %}
   <table class="epi-scn-table epi-scn-params">
     <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Value') }}</th><th>{{ _('Source / evidence') }}</th></tr></thead>
@@ -88,10 +89,10 @@
     </tbody>
   </table>
   {% else %}<p>{{ _('No parameters.') }}</p>{% endif %}
-  </section>
+  </div></section>
 
   {% set pop = view.population %}
-  <section class="epi-scn-panel"><h3 class="epi-scn-h">{{ _('Population and initial state') }}</h3>
+  <section class="epi-scn-section"><h3 class="epi-scn-h">{{ _('Population and initial state') }}</h3><div class="epi-scn-box epi-scn-box-flat">
   {% if pop.count %}<p class="epi-scn-lead">{{ _('Population') }}: <strong>{{ pop.count }}</strong></p>{% endif %}
   {% if pop.groups or pop.states or pop.protection %}
   <div class="epi-scn-scroll"><table class="epi-scn-table">
@@ -123,6 +124,6 @@
   </table></div>
   <p class="epi-scn-note">{{ _('Coverage is the share of the population whose highest level is this one; the rest is unvaccinated.') }}{% if pop.vaccination.source %} {{ _('Source') }}: {{ pop.vaccination.source }}{% endif %}</p>
   {% endif %}
-  </section>
+  </div></section>
 
 </div>

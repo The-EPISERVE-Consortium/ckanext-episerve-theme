@@ -299,3 +299,11 @@ def test_the_glance_lists_the_key_facts_with_icons():
     assert "Card version" not in html and "Identifier" not in html and "Data until" not in html
     assert all(row["icon"].startswith("fa-") and row["value"] for row in view["glance"])
     assert "Subtype" not in dict(view["identity"])
+
+
+def test_the_sections_below_the_top_are_headings_over_white_boxes():
+    html = render_body(sc.view(answer()))
+    for title in ("Parameters", "Population and initial state"):
+        assert f'<section class="epi-scn-section"><h3 class="epi-scn-h">{title}</h3><div class="epi-scn-box epi-scn-box-flat">' in html
+    assert html.index("epi-scn-top") < html.index("epi-scn-section")
+    assert '<section class="epi-scn-panel"><h3 class="epi-scn-h">Summary</h3>' in html

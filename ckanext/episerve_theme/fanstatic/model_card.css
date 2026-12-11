@@ -221,12 +221,27 @@
 .epi-pub-list { margin:.3rem 0 0; padding-left:1.2rem; }
 .epi-pub-list li { margin:0 0 .6rem; }
 
-/* Overview of a scenario card (package/snippets/scenario_card_body.html): panels with dark title tags */
+/* Overview of a scenario card (package/snippets/scenario_card_body.html): Summary and Scenario at a glance as boxes
+   with large titles (like Summary / Model at a glance); the sections below as plain headings over white boxes */
 .epi-scn { color: #3d5068; display: grid; gap: 1rem; }
-.epi-scn-panel { background: linear-gradient(115deg, #fff 45%, #f5f8fc); border: 1px solid #cfdbea; border-radius: .7rem;
-  padding: 1.1rem 1.5rem 1.3rem; min-width: 0; }
-.epi-scn-h { display: inline-block; margin: 0 0 .9rem; padding: .3rem .85rem; border-radius: .4rem; background: #1e3a5f;
-  color: #fff; font-size: 1.02rem; font-weight: 700; letter-spacing: .01em; line-height: 1.4; }
+.epi-scn-panel { background: linear-gradient(112deg, #fff 10%, #f1f4f8); border: 1px solid #c5d2e5; border-radius: .7rem;
+  padding: .85rem 1.5rem 1rem; min-width: 0; }
+.epi-scn-h { margin: 0 0 .65rem; color: #1e314f; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
+.epi-scn-section { min-width: 0; margin-top: .6rem; }
+.epi-scn-section > .epi-scn-h { margin: 0 0 .7rem; color: #14284b; font-size: 1.45rem; letter-spacing: -.01em; }
+.epi-scn-box { border: 1px solid #d3deec; border-radius: .7rem; background: #fff; padding: .75rem .85rem;
+  box-shadow: 0 1px 2px rgba(20, 40, 75, .04); }
+.epi-scn-box-flat { padding: 0; overflow: hidden; }
+.epi-scn-box-flat > p, .epi-scn-box-flat > .epi-scn-subhead { padding: 0 .85rem; }
+.epi-scn-box-flat > p:first-child { padding-top: .75rem; }
+.epi-scn-box-flat > p:last-child { padding-bottom: .75rem; }
+.epi-scn-box .epi-scn-table { border: 0; font-size: .82rem; line-height: 1.45; color: #17243a; }
+.epi-scn-box .epi-scn-table thead th { background: #f3f6fa; color: #2b3a52; font-weight: 600; padding: .5rem .75rem; border-bottom: 1px solid #dbe3ee; }
+.epi-scn-box .epi-scn-table th, .epi-scn-box .epi-scn-table td { padding: .55rem .75rem; border-bottom: 1px solid #e6ecf3; }
+.epi-scn-box .epi-scn-table tbody tr:nth-child(even) { background: transparent; }
+.epi-scn-box .epi-scn-table tbody tr:last-child > * { border-bottom: 0; }
+.epi-scn-box .epi-scn-table tbody th { font-weight: 600; color: #17243a; }
+.epi-scn-box .epi-scn-assumptions { font-size: .88rem; }
 .epi-scn-top { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 1rem; }
 .epi-scn-summary { display: flex; gap: 1.5rem; align-items: flex-start; }
 .epi-scn-text { flex: 1; min-width: 0; font-size: .95rem; line-height: 1.6; }
