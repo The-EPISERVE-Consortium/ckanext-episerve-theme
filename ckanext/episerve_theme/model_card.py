@@ -244,6 +244,20 @@ def _compute(resources: dict) -> str:
     return ", ".join(parts)
 
 
+def glance(documentation: dict, task: dict) -> list[dict]:
+    """The rows of "Model at a glance": the card's documentation, with the longest horizon after the intended use."""
+    rows = [{"icon": icon, "label": label, "value": _text(documentation[key])}
+            for key, (label, icon) in _DOC_FIELDS.items() if documentation.get(key) not in (None, "")]
+    horizon = task.get("maxHorizon")
+    if isinstance(horizon, int) and not isinstance(horizon, bool):
+        # after Intended use, or after Method when the card has no intended use
+        labels = [r["label"] for r in rows]
+        after = next((labels.index(label) + 1 for label in ("Intended use", "Method") if label in labels), 0)
+        rows.insert(after, {"icon": "fa-arrows-left-right", "label": "Max. horizon",
+                            "value": f"{horizon} step{'' if horizon == 1 else 's'}"})
+    return rows
+
+
 def technical(task: dict, parameters: list[dict], resources: dict, image: str, tag: str) -> list[dict]:
     """The rows of "Technical details": what the model does and what a run of it needs; rows without a value are left out."""
     rows = []
@@ -254,9 +268,6 @@ def technical(task: dict, parameters: list[dict], resources: dict, image: str, t
         rows.append(("fa-calendar-days", "Time step", _FREQUENCIES.get(task.get("frequency"), "")))
         if isinstance(task.get("probabilistic"), bool):
             rows.append(("fa-chart-area", "Forecast", "Probabilistic (quantiles or samples)" if task["probabilistic"] else "Point forecast"))
-        horizon = task.get("maxHorizon")
-        if isinstance(horizon, int) and not isinstance(horizon, bool):
-            rows.append(("fa-arrows-left-right", "Max. horizon", f"{horizon} step{'' if horizon == 1 else 's'}"))
         if task.get("type") == "forecast":
             rows.append(("fa-layer-group", "Covariates", "Used" if task.get("covariates") else "Not used"))
     if parameters:
@@ -306,7 +317,6 @@ def model_card(extras) -> dict | None:
         "rules": [r for r in parameters.get("rules") or [] if isinstance(r, str)],
         "inputs": file_rows(sections["inputs"]),
         "outputs": file_rows(sections["outputs"], output=True, simulation=kind == "simulation"),
-        "documentation": [{"icon": icon, "label": label, "value": _text(documentation[key])}
-                          for key, (label, icon) in _DOC_FIELDS.items() if documentation.get(key) not in (None, "")],
+        "documentation": glance(documentation, task),
         "references": [r for r in (refs if isinstance(refs, list) else []) if isinstance(r, str)],
     }

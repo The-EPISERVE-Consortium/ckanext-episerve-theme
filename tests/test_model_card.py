@@ -104,7 +104,8 @@ def test_resources_documentation_and_no_task():
     ))
     assert "task" not in card and "parameter_roles" not in card and "resources" not in card
     assert {r["label"]: r["value"] for r in card["technical"]}["Compute"] == "no GPU, internet access"
-    assert card["documentation"] == [{"icon": "fa-gear", "label": "Method", "value": "zero-shot"}]
+    assert card["documentation"] == [{"icon": "fa-gear", "label": "Method", "value": "zero-shot"},
+                                     {"icon": "fa-arrows-left-right", "label": "Max. horizon", "value": "512 steps"}]
     assert card["references"] == ["https://example.org", "a paper"]
 
 
@@ -194,7 +195,6 @@ def test_technical_details_of_a_forecast_model():
     assert [(r["label"], r["value"]) for r in card["technical"]] == [
         ("Time step", "Weekly"),
         ("Forecast", "Probabilistic (quantiles or samples)"),
-        ("Max. horizon", "660 steps"),
         ("Covariates", "Used"),
         ("Parameters", "5 (1 required)"),
         ("Typical runtime", "about 2 h"),
@@ -206,7 +206,7 @@ def test_technical_details_of_a_forecast_model():
 
 
 def test_summary_and_glance_stand_side_by_side_and_technical_details_close_the_page():
-    card = mc.model_card(_extras(task={"type": "forecast", "frequency": "daily"}, card_valid="true",
+    card = mc.model_card(_extras(task={"type": "forecast", "frequency": "daily", "maxHorizon": 30}, card_valid="true",
                                  card_validation={"issues": [{"severity": "warning", "path": "description", "message": "too long"}]},
                                  documentation={"trainingData": "None.", "method": "Zero-shot.",
                                                 "references": ["https://example.org/paper"]}))
@@ -218,8 +218,9 @@ def test_summary_and_glance_stand_side_by_side_and_technical_details_close_the_p
     assert glance.index("fa-gear") < glance.index("Zero-shot.") < glance.index("fa-database") < glance.index("None.") \
         < glance.index('<a href="https://example.org/paper"')
     assert html.index("<h3>Technical details</h3>") > html.index("<h3>Parameters")  # the last panel
-    assert '<a href="https://github.com/org/model__x" target="_blank" rel="noopener" title="https://github.com/org/model__x">On GitHub' \
-        in html.split("Technical details", 1)[1]
+    assert glance.index("fa-gear") < glance.index("Max. horizon") < glance.index("fa-database")
+    assert glance.rstrip().split("References", 1)[1].index("Source code") > 0
+    assert "Source code" not in html.split("Technical details", 1)[1] and "Max. horizon" not in html.split("Technical details", 1)[1]
     assert "Time step" in html.split("Technical details", 1)[1]
     assert "Status &amp; Warnings" not in html and "<h3>Resources</h3>" not in html and "<h3>Documentation</h3>" not in html
     assert "Source code" not in _render(card, notes="", source="https://example.org/x")
@@ -231,3 +232,12 @@ def test_template_shows_pathogen_links():
     assert "Runs" in html
     assert "From a pathogen card: <code>reproduction_number</code> (mean, basic)" in html
     assert "Number in a compartment" in html and ">Input<" not in html
+
+
+def test_the_horizon_follows_the_intended_use_or_the_method():
+    task = {"type": "forecast", "maxHorizon": 1}
+    labels = lambda doc: [r["label"] for r in mc.glance(doc, task)]
+    assert labels({"method": "m", "intendedUse": "u", "limitations": "l"}) == ["Method", "Intended use", "Max. horizon", "Limitations"]
+    assert labels({"method": "m", "limitations": "l"}) == ["Method", "Max. horizon", "Limitations"]
+    assert labels({"limitations": "l"}) == ["Max. horizon", "Limitations"]
+    assert mc.glance({}, task)[0]["value"] == "1 step" and mc.glance({}, {"type": "simulation"}) == []

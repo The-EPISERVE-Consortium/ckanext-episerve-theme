@@ -6,7 +6,7 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
 <div class="epi-card">
 
   {# Summary (the description from the entry's source, then the check of the card) and Model at a glance (the
-     card's documentation) side by side. #}
+     card's documentation, the longest horizon and the source code) side by side. #}
   <div class="epi-card-top">
   <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
     {% if notes %}<div class="epi-model-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
@@ -31,7 +31,8 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
     {% endif %}
   </section>
 
-  {% if card.documentation or card.references %}
+  {% set github = source and source.startswith('https://github.com/') %}
+  {% if card.documentation or card.references or github %}
   <section class="epi-card-panel epi-card-status epi-card-facts epi-model-glance"><h3>{{ _('Model at a glance') }}</h3>
     <dl class="epi-facts">
       {% for row in card.documentation %}
@@ -40,6 +41,9 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
       {% if card.references %}
       <div><dt><i class="fa fa-link" aria-hidden="true"></i><span>{{ _('References') }}</span></dt>
         <dd>{% for r in card.references %}{% if r.startswith('http://') or r.startswith('https://') %}<a href="{{ r }}" target="_blank" rel="noopener">{{ r }}</a>{% else %}{{ r }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd></div>
+      {% endif %}
+      {% if github %}
+      <div><dt><i class="fa fa-code-branch" aria-hidden="true"></i><span>{{ _('Source code') }}</span></dt><dd><a href="{{ source }}" target="_blank" rel="noopener" title="{{ source }}">{{ _('On GitHub') }} <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i></a></dd></div>
       {% endif %}
     </dl>
     {# A text longer than five lines shows its start and a "Show more" button. #}
@@ -119,16 +123,12 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
   {% endfor %}
 
   {# What the model does and what a run of it needs. #}
-  {% set github = source and source.startswith('https://github.com/') %}
-  {% if card.technical or github %}
+  {% if card.technical %}
   <section class="epi-card-panel epi-model-technical"><h3>{{ _('Technical details') }}</h3>
     <dl class="epi-facts">
       {% for row in card.technical %}
       <div><dt><i class="fa {{ row.icon }}" aria-hidden="true"></i><span>{{ _(row.label) }}</span></dt><dd>{% if row.full %}<code title="{{ row.full }}">{{ row.value }}</code>{% else %}{{ _(row.value) }}{% endif %}</dd></div>
       {% endfor %}
-      {% if github %}
-      <div><dt><i class="fa fa-code-branch" aria-hidden="true"></i><span>{{ _('Source code') }}</span></dt><dd><a href="{{ source }}" target="_blank" rel="noopener" title="{{ source }}">{{ _('On GitHub') }} <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i></a></dd></div>
-      {% endif %}
     </dl>
   </section>
   {% endif %}
