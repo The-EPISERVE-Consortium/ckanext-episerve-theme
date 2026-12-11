@@ -36,6 +36,9 @@ PLAYBOOKS_URL = "https://github.com/The-EPISERVE-Consortium/episerve_playbooks/r
 PLAYBOOKS = {"dataset": "new-data-source.pdf", "model": "new-forecast-model.pdf", "model-run": "run-on-benchmark.pdf",
              "benchmark": "new-benchmark.pdf", "pathogen-card": "pathogen-card.pdf",
              "scenario-card": "scenario-card.pdf", "publication": "publication.pdf"}
+# The Schema pill: the JSON Schema of what the JSON pill shows (raw file of episerve_specs on GitHub).
+SCHEMAS_URL = "https://raw.githubusercontent.com/The-EPISERVE-Consortium/episerve_specs/main/src/episerve_specs/specs/"
+SCHEMAS = {"model": "model_card", "pathogen-card": "pathogen_card", "scenario-card": "scenario_card"}
 DOIP_URL = "https://doip.episerve.zib.de"
 
 
@@ -113,7 +116,8 @@ def head(pkg, title, doip_url=DOIP_URL):
 
     return {"kind": kind, "label": label, "icon": icon, "subtype": subtype, "status": status, "date": date,
             "date_prefix": date_prefix if date else "", "title": title,
-            "json_url": json_url(pkg, kind, doip_url), "howto_url": PLAYBOOKS_URL + PLAYBOOKS[kind]}
+            "json_url": json_url(pkg, kind, doip_url), "howto_url": PLAYBOOKS_URL + PLAYBOOKS[kind],
+            "schema_url": f"{SCHEMAS_URL}{SCHEMAS.get(kind, 'fdo')}/v1.schema.json"}
 
 
 def json_url(pkg, kind, doip_url=DOIP_URL):

@@ -1,6 +1,6 @@
 {#
 The first row of the shared entry header, the same for every type: type pill, sub-category pill, status pill | one
-date, JSON and How-To links, Manage on the right. `head` is h.episerve_entry_head(pkg, title); `manage_url` is set only for users who may
+date, JSON, Schema and How-To links, Manage on the right. `head` is h.episerve_entry_head(pkg, title); `manage_url` is set only for users who may
 edit the entry.
 #}
 <div class="epi-entry-row">
@@ -10,8 +10,9 @@ edit the entry.
   {# only on phones: pills on the first line, date and Manage on the second #}
   <span class="epi-entry-break" aria-hidden="true"></span>
   {% if head.date %}<span class="epi-entry-date">{% if head.date_prefix %}{{ _(head.date_prefix) }} {% endif %}{{ head.date }}</span>{% endif %}
-  {# the entry's JSON (DOIP) and the playbook of its type #}
+  {# the entry's JSON (DOIP), its JSON Schema and the playbook of its type #}
   {% if head.json_url %}<a class="epi-entry-link" href="{{ head.json_url }}" title="{{ _('The JSON of this entry (DOIP)') }}">JSON</a>{% endif %}
+  {% if head.schema_url %}<a class="epi-entry-link" href="{{ head.schema_url }}" title="{{ _('The JSON Schema of this JSON (GitHub)') }}">{{ _('Schema') }}</a>{% endif %}
   {% if head.howto_url %}<a class="epi-entry-link" href="{{ head.howto_url }}" title="{{ _('How-to for this type (PDF)') }}">{{ _('How-To') }}</a>{% endif %}
   {% if manage_url %}<a class="btn btn-sm epi-entry-manage" href="{{ manage_url }}"><i class="fa fa-wrench" aria-hidden="true"></i> {{ _('Manage') }}</a>{% endif %}
 </div>
