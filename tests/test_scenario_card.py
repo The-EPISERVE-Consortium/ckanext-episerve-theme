@@ -290,6 +290,12 @@ def test_a_pdf_without_a_preview_is_only_a_link():
 def test_the_glance_lists_the_key_facts_with_icons():
     view = sc.view(answer(BERLIN))
     labels = [row["label"] for row in view["glance"]]
-    assert labels[:4] == ["Location", "Start (t₀)", "Data until", "Purpose"] and labels[-1] == "Population"
+    assert labels == ["Location", "Start (t₀)", "Purpose", "Pathogen", "NCBI Taxonomy ID", "ICD-11"]
+    # the location by its name, without the code; the code stays where there is no name
+    assert view["glance"][0]["value"] == "Berlin"
+    card = json.loads(json.dumps(BERLIN)); card["scenario"]["location"].pop("name")
+    assert sc.view(answer(card))["glance"][0]["value"] == "AGS 11000000"
+    html = render_body(view)
+    assert "Card version" not in html and "Identifier" not in html and "Data until" not in html
     assert all(row["icon"].startswith("fa-") and row["value"] for row in view["glance"])
     assert "Subtype" not in dict(view["identity"])

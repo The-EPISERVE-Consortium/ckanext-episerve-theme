@@ -184,7 +184,7 @@ def _document(document: dict, card_document: dict, doip_url: str, version: str) 
 
 
 # "Scenario at a glance": label of the identity row -> Font Awesome 6 icon
-GLANCE = [("Location", "fa-location-dot"), ("Start (t₀)", "fa-calendar-day"), ("Data until", "fa-calendar-check"),
+GLANCE = [("Location", "fa-location-dot"), ("Start (t₀)", "fa-calendar-day"),
           ("Purpose", "fa-compass"), ("Pathogen", "fa-virus"), ("NCBI Taxonomy ID", "fa-dna"),
           ("ICD-11", "fa-notes-medical")]
 
@@ -197,7 +197,7 @@ def view(answer) -> dict | None:
     scenario, pathogen = _dict(card.get("scenario")), _dict(card.get("pathogen"))
     pinned = _pinned(pathogen)
     location = _dict(scenario.get("location"))
-    place = _text(location.get("name"))
+    place = name = _text(location.get("name"))
     code = _text(location.get("code"))
     if code:
         code = f"{SCHEMES.get(_text(location.get('scheme')), _text(location.get('scheme')))} {code}".strip()
@@ -218,9 +218,9 @@ def view(answer) -> dict | None:
     issues = _dicts(answer.get("issues"))
     identity = dict(row for row in rows if row[1])
     population = _population(_dict(card.get("population")))
-    glance = [{"icon": icon, "label": label, "value": identity[label]} for label, icon in GLANCE if label in identity]
-    if population.get("count"):
-        glance.append({"icon": "fa-users", "label": "Population", "value": population["count"]})
+    # the location by its name only; the code (ISO 3166, AGS, NUTS) only when there is no name
+    glance = [{"icon": icon, "label": label, "value": name if label == "Location" and name else identity[label]}
+              for label, icon in GLANCE if label in identity]
     return {
         "status": "published" if answer.get("status") == "published" else "draft",
         "valid": answer.get("valid") is True,

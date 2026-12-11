@@ -49,12 +49,6 @@
           <dd><a href="{{ view.pinned.url }}">{{ view.pinned.qid }}</a>
             <span class="epi-scn-sub">{{ _('at commit') }} <code>{{ view.pinned.commit[:12] }}</code>{% if view.checked %} &middot; {{ _('checksum verified') }}{% endif %}</span></dd></div>
         {% endif %}
-        {% if view.card_version %}
-        <div><dt><i class="fa fa-code-branch" aria-hidden="true"></i><span>{{ _('Card version') }}</span></dt><dd>{{ view.card_version }}</dd></div>
-        {% endif %}
-        {% for label, value in view.identity if label == 'Identifier' %}
-        <div><dt><i class="fa fa-fingerprint" aria-hidden="true"></i><span>{{ _(label) }}</span></dt><dd><code>{{ value }}</code></dd></div>
-        {% endfor %}
       </dl>
     </section>
   </div>
