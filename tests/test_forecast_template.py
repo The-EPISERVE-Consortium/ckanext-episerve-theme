@@ -57,14 +57,15 @@ class Snippets(Extension):
                             'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html',
                             'package/snippets/publication.html', 'package/snippets/publication_links.html',
                             'package/snippets/publication_head.html', 'package/snippets/entry_head_row.html',
-                            'package/snippets/version_banner.html', 'package/snippets/data_overview.html'):
+                            'package/snippets/version_banner.html', 'package/snippets/data_overview.html',
+                            'package/snippets/model_card.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
 
 def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
                 card_qid=None, simulation=None, scenario_qid=None, publication=None, cited=None, citing=None,
-                can_edit=False, overview=None):
+                can_edit=False, overview=None, model_card=None):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -99,7 +100,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
             else "/dataset/?q=" + kwargs["q"] if route == "dataset.search"
             else "/dataset/" + id + ("?version=" + kwargs["version"] if kwargs.get("version") else "")),
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
-        episerve_model_card=lambda extras: None, episerve_lineage_qid=lambda pkg: None,
+        episerve_model_card=lambda extras: model_card, episerve_lineage_qid=lambda pkg: None,
         check_access=lambda *args: can_edit, dataset_display_name=lambda pkg: 'Model run fixture',
         episerve_with_created=lambda pkg: pkg, episerve_pathogen_card_qid=lambda pkg: card_qid,
         episerve_scenario_card_qid=lambda pkg: scenario_qid, episerve_publication=lambda pkg: publication,
@@ -208,3 +209,13 @@ def test_every_type_has_its_icon_and_the_waves(group, kind):
     assert f'src="/static/episerve_theme/icons/{kind}.png"' in html
     icons = Path(TEMPLATES).parent / 'public' / 'episerve_theme' / 'icons'
     assert (icons / f'{kind}.png').is_file() and (icons / 'waves.svg').is_file()
+
+
+def test_a_model_with_a_card_shows_its_description_in_the_summary_not_the_header():
+    from ckanext.episerve_theme import model_card as mc
+
+    card = mc.model_card([{"key": "model_task", "value": '{"type": "forecast", "frequency": "weekly"}'}])
+    html = render_page(package=_entry('type-model', 'Zero-shot forecast.'), model_card=card)
+    assert 'data-epi-clamp' not in html and 'All runs of this model' in html
+    summary = html.split('<h3>Summary</h3>', 1)[1].split('Model at a glance', 1)[0]
+    assert '<p>Zero-shot forecast.</p>' in summary

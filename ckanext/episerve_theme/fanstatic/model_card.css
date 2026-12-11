@@ -280,3 +280,9 @@
   align-items: stretch; margin-bottom: .9rem; }
 .epi-model-page .epi-card-top > .epi-card-panel { margin-bottom: 0; min-width: 0; }
 @media (max-width: 900px) { .epi-model-page .epi-card-top { grid-template-columns: 1fr; } }
+
+/* Model: Summary (description, then the check of the card) next to Model at a glance */
+.epi-model-summary .epi-model-desc { font-size: .95rem; line-height: 1.55; }
+.epi-model-summary .epi-model-desc p:last-child { margin-bottom: 0; }
+.epi-model-summary .epi-model-validity { padding: 0; margin-top: .9rem; text-align: left; }
+.epi-model-page .epi-model-summary .epi-card-issues { border-left: 0; padding-left: 0; margin-top: .6rem; }

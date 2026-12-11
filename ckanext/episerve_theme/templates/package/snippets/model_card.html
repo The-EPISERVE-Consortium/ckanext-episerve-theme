@@ -1,10 +1,15 @@
 {#
 Model card tab of a model entry. `card` is h.episerve_model_card(pkg.extras)
-(ckanext/episerve_theme/model_card.py); every section is optional.
+(ckanext/episerve_theme/model_card.py); every section is optional. `notes` is the entry's
+description (shown here, not in the header) and `source` its URL (a GitHub link is shown).
 #}
 <div class="epi-card">
 
-  <section class="epi-card-panel epi-card-status"><h3>{{ _('Status & Warnings') }}</h3><div class="epi-model-status-row"><div class="epi-model-validity">
+  {# Summary (the description from the entry's source, then the check of the card) and Model at a glance side by side. #}
+  <div class="epi-card-top">
+  <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
+    {% if notes %}<div class="epi-model-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
+    <div class="epi-model-validity">
     {% if card.valid is sameas true %}
       <span class="epi-card-badge epi-card-badge-ok"><i class="fa fa-check"></i> {{ _('Model card valid') }}</span>
     {% elif card.valid is sameas false %}
@@ -12,7 +17,6 @@ Model card tab of a model entry. `card` is h.episerve_model_card(pkg.extras)
     {% else %}
       <span class="epi-card-badge">{{ _('Model card not checked') }}</span>
     {% endif %}
-    {% if card.kind_label %}<span class="epi-card-badge epi-model-kind">{{ _(card.kind_label) }}</span>{% endif %}
     </div>
     {% if card.errors or card.warnings %}
     <ul class="epi-card-issues">
@@ -24,7 +28,19 @@ Model card tab of a model entry. `card` is h.episerve_model_card(pkg.extras)
       {% endfor %}
     </ul>
     {% endif %}
-  </div></section>
+  </section>
+
+  <section class="epi-card-panel epi-card-status epi-card-facts"><h3>{{ _('Model at a glance') }}</h3>
+    <dl class="epi-facts">
+      {% for row in card.glance %}
+      <div><dt><i class="fa {{ row.icon }}" aria-hidden="true"></i><span>{{ _(row.label) }}</span></dt><dd>{% if row.full %}<code title="{{ row.full }}">{{ row.value }}</code>{% else %}{{ _(row.value) }}{% endif %}</dd></div>
+      {% endfor %}
+      {% if source and source.startswith('https://github.com/') %}
+      <div><dt><i class="fa fa-code-branch" aria-hidden="true"></i><span>{{ _('Source code') }}</span></dt><dd><a href="{{ source }}" target="_blank" rel="noopener" title="{{ source }}">{{ _('On GitHub') }} <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i></a></dd></div>
+      {% endif %}
+    </dl>
+  </section>
+  </div>
 
   {% if card.documentation or card.references %}
   <section class="epi-card-panel"><h3>{{ _('Documentation') }}</h3>
@@ -101,16 +117,5 @@ Model card tab of a model entry. `card` is h.episerve_model_card(pkg.extras)
   {% endif %}
   {% endfor %}
 
-  {% if card.resources %}
-  <section class="epi-card-panel epi-model-resources"><h3>{{ _('Resources') }}</h3>
-  <div class="epi-card-scroll"><table class="epi-card-table epi-model-documentation">
-    <thead><tr><th scope="col">{{ _('Field') }}</th><th scope="col">{{ _('Value') }}</th></tr></thead>
-    <tbody>
-    {% for label, value in card.resources %}
-    <tr><th scope="row">{{ _(label) }}</th><td>{{ value }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div></section>
-  {% endif %}
 
 </div>

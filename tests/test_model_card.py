@@ -102,8 +102,8 @@ def test_resources_documentation_and_no_task():
         resources={"gpu": 0, "network": True},
         documentation={"method": "zero-shot", "references": ["https://example.org", "a paper"]},
     ))
-    assert "task" not in card and "parameter_roles" not in card
-    assert ("Needs internet", "yes") in card["resources"] and ("GPUs", "0") in card["resources"]
+    assert "task" not in card and "parameter_roles" not in card and "resources" not in card
+    assert {r["label"]: r["value"] for r in card["glance"]}["Compute"] == "no GPU, internet access"
     assert card["documentation"] == [("Method", "zero-shot")]
     assert card["references"] == ["https://example.org", "a paper"]
 
@@ -111,7 +111,7 @@ def test_resources_documentation_and_no_task():
 def test_malformed_sections_do_not_break_the_tab():
     card = mc.model_card(_extras(parameters="{not json", inputs={"file": "x"}, resources=[1], card_valid="maybe",
                                  card_validation="null"))
-    assert card["parameters"] == [] and card["inputs"] == [] and card["resources"] == []
+    assert card["parameters"] == [] and card["inputs"] == [] and card["glance"] == []
     assert card["valid"] is None and card["errors"] == []
 
 
@@ -172,14 +172,53 @@ def test_parameters_linked_to_a_pathogen_card():
     assert mc.pathogen_link({"pathogenParameter": {"statistic": "mean"}}) is None
 
 
-def test_template_shows_kind_and_pathogen_links():
+def _render(card, **kw):
     from pathlib import Path
+    from types import SimpleNamespace
 
     import jinja2
 
     templates = Path(mc.__file__).parent / "templates"
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(templates), autoescape=True)
-    html = env.get_template("package/snippets/model_card.html").render(card=mc.model_card(_seir_extras()), _=lambda t: t)
-    assert "Simulation model" in html
+    h = SimpleNamespace(render_markdown=lambda text: f"<p>{text}</p>")
+    return env.get_template("package/snippets/model_card.html").render(card=card, h=h, _=lambda t: t, **kw)
+
+
+def test_glance_of_a_forecast_model():
+    card = mc.model_card(_extras(
+        task={"type": "forecast", "frequency": "weekly", "probabilistic": True, "covariates": True, "maxHorizon": 660,
+              "parameterRoles": {"horizon": "prediction_length"}},
+        parameters=PARAMETERS,
+        resources={"cpu": "8", "memory": "24Gi", "gpu": 0, "network": True, "typicalRuntimeSeconds": 7200},
+    ) + [{"key": "docker_image", "value": "ghcr.io/x/model"}, {"key": "docker_tag", "value": "latest"}])
+    assert [(r["label"], r["value"]) for r in card["glance"]] == [
+        ("Time step", "Weekly"),
+        ("Forecast", "Probabilistic (quantiles or samples)"),
+        ("Max. horizon", "660 steps"),
+        ("Covariates", "Used"),
+        ("Parameters", "5 (1 required)"),
+        ("Typical runtime", "about 2 h"),
+        ("Compute", "8 CPUs, 24Gi memory, no GPU, internet access"),
+        ("Container", "model:latest"),
+    ]
+    assert card["glance"][-1]["full"] == "ghcr.io/x/model:latest"
+    assert mc._runtime(5400) == "about 1.5 h" and mc._runtime(90) == "about 2 min" and mc._runtime(None) == ""
+
+
+def test_summary_and_glance_stand_side_by_side():
+    card = mc.model_card(_extras(task={"type": "forecast", "frequency": "daily"}, card_valid="true",
+                                 card_validation={"issues": [{"severity": "warning", "path": "description", "message": "too long"}]}))
+    html = _render(card, notes="Forecasts the flu.", source="https://github.com/org/model__x")
+    top = html.split('<div class="epi-card-top">', 1)[1]
+    assert top.index("<h3>Summary</h3>") < top.index("Forecasts the flu.") < top.index("Model card valid") \
+        < top.index("too long") < top.index("<h3>Model at a glance</h3>")
+    assert '<a href="https://github.com/org/model__x" target="_blank" rel="noopener" title="https://github.com/org/model__x">On GitHub' in top
+    assert "Status &amp; Warnings" not in html and "<h3>Resources</h3>" not in html
+    assert "Source code" not in _render(card, notes="", source="https://example.org/x")
+
+
+def test_template_shows_pathogen_links():
+    html = _render(mc.model_card(_seir_extras()))
+    assert "Runs" in html
     assert "From a pathogen card: <code>reproduction_number</code> (mean, basic)" in html
     assert "Number in a compartment" in html and ">Input<" not in html

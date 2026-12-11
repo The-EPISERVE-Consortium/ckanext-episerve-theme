@@ -212,8 +212,6 @@ def file_rows(files, output: bool = False, simulation: bool = False) -> list[dic
     return rows
 
 
-_RESOURCE_LABELS = {"cpu": "CPU", "memory": "Memory", "gpu": "GPUs", "network": "Needs internet",
-                    "typicalRuntimeSeconds": "Typical runtime (s)"}
 _DOC_LABELS = {"method": "Method", "intendedUse": "Intended use", "limitations": "Limitations",
                "trainingData": "Training data"}
 
@@ -222,6 +220,62 @@ def _pairs(section, labels: dict) -> list[tuple[str, str]]:
     if not isinstance(section, dict):
         return []
     return [(labels.get(k, k), _text(v)) for k, v in section.items() if k in labels]
+
+
+_FREQUENCIES = {"daily": "Daily", "weekly": "Weekly", "monthly": "Monthly", "any": "Any (taken from the data)"}
+
+
+def _runtime(seconds) -> str:
+    """7200 -> "about 2 h", 90 -> "about 2 min"."""
+    if not isinstance(seconds, (int, float)) or isinstance(seconds, bool) or seconds <= 0:
+        return ""
+    if seconds >= 3600:
+        return f"about {_text(round(seconds / 3600, 1)).removesuffix('.0')} h"
+    return f"about {max(1, round(seconds / 60))} min"
+
+
+def _compute(resources: dict) -> str:
+    """E.g. "8 CPUs, 24Gi memory, no GPU, internet access"."""
+    parts = []
+    if resources.get("cpu") not in (None, ""):
+        parts.append(f"{_text(resources['cpu'])} CPU{'' if str(resources['cpu']) == '1' else 's'}")
+    if resources.get("memory") not in (None, ""):
+        parts.append(f"{_text(resources['memory'])} memory")
+    gpu = resources.get("gpu")
+    if isinstance(gpu, (int, float)) and not isinstance(gpu, bool):
+        parts.append("no GPU" if gpu == 0 else f"{_text(gpu)} GPU{'' if gpu == 1 else 's'}")
+    if resources.get("network") is True:
+        parts.append("internet access")
+    return ", ".join(parts)
+
+
+def glance(task: dict, parameters: list[dict], resources: dict, image: str, tag: str) -> list[dict]:
+    """The rows of "Model at a glance": what the model does and what a run of it needs; rows without a value are left out."""
+    rows = []
+    if task.get("type") == "simulation":
+        if isinstance(task.get("stochastic"), bool):
+            rows.append(("fa-dice", "Runs", "Stochastic (results differ between seeds)" if task["stochastic"] else "Deterministic"))
+    else:
+        rows.append(("fa-calendar-days", "Time step", _FREQUENCIES.get(task.get("frequency"), "")))
+        if isinstance(task.get("probabilistic"), bool):
+            rows.append(("fa-chart-area", "Forecast", "Probabilistic (quantiles or samples)" if task["probabilistic"] else "Point forecast"))
+        horizon = task.get("maxHorizon")
+        if isinstance(horizon, int) and not isinstance(horizon, bool):
+            rows.append(("fa-arrows-left-right", "Max. horizon", f"{horizon} step{'' if horizon == 1 else 's'}"))
+        if task.get("type") == "forecast":
+            rows.append(("fa-layer-group", "Covariates", "Used" if task.get("covariates") else "Not used"))
+    if parameters:
+        required = sum(1 for p in parameters if p["required"])
+        rows.append(("fa-sliders", "Parameters", f"{len(parameters)}" + (f" ({required} required)" if required else "")))
+    rows.append(("fa-clock", "Typical runtime", _runtime(resources.get("typicalRuntimeSeconds"))))
+    rows.append(("fa-microchip", "Compute", _compute(resources)))
+    rows.append(("fa-box", "Container", f"{image}:{tag}" if image and tag else image or ""))
+    rows = [{"icon": icon, "label": label, "value": value} for icon, label, value in rows if value]
+    if rows and rows[-1]["label"] == "Container":
+        # the image's name repeats the model's; the registry path is in the tooltip
+        rows[-1]["full"] = rows[-1]["value"]
+        rows[-1]["value"] = rows[-1]["value"].rsplit("/", 1)[-1]
+    return rows
 
 
 def model_card(extras) -> dict | None:
@@ -243,18 +297,20 @@ def model_card(extras) -> dict | None:
     refs = documentation.get("references")
     task = sections["task"] if isinstance(sections["task"], dict) else {}
     kind = task.get("type") if task.get("type") in KINDS else None
+    resources = sections["resources"] if isinstance(sections["resources"], dict) else {}
+    params = parameter_rows(parameters)
     return {
         "kind": kind,
         "kind_label": KINDS.get(kind, ""),
         "valid": valid,
         "errors": [i for i in issues if i.get("severity") == "error"],
         "warnings": [i for i in issues if i.get("severity") == "warning"],
-        "parameters": parameter_rows(parameters),
+        "parameters": params,
+        "glance": glance(task, params, resources, extras.get("docker_image") or "", extras.get("docker_tag") or ""),
         "unknown_keys_rejected": parameters.get("additionalProperties") is False,
         "rules": [r for r in parameters.get("rules") or [] if isinstance(r, str)],
         "inputs": file_rows(sections["inputs"]),
         "outputs": file_rows(sections["outputs"], output=True, simulation=kind == "simulation"),
-        "resources": _pairs(sections["resources"], _RESOURCE_LABELS),
         "documentation": _pairs(documentation, _DOC_LABELS),
         "references": [r for r in (refs if isinstance(refs, list) else []) if isinstance(r, str)],
     }
