@@ -187,8 +187,10 @@ def test_a_long_description_shows_its_first_lines_and_a_show_more_button():
     assert 'class="epi-desc-more" hidden' in html and "line * 4.5" in html  # shown only when longer than four lines
 
 
-def test_a_benchmark_has_no_description_in_the_header():
-    html = render_page(package=_entry('type-benchmark-data', 'Benchmark 1. Generated model input.'))
+@pytest.mark.parametrize('group', ['type-benchmark-data', 'type-scenario-card'])
+def test_benchmarks_and_scenario_cards_have_no_description_in_the_header(group):
+    """Their Overview says it: the benchmark's target and windows, the scenario card's Summary."""
+    html = render_page(package=_entry(group, 'Generated model input.'))
     assert 'Generated model input' not in html and 'data-epi-clamp' not in html
 
 

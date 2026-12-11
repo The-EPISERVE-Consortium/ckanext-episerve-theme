@@ -79,9 +79,10 @@
       {% endif %}
       {% if run_header.notes %}{{ h.render_markdown(run_header.notes) }}{% endif %}
     </div>
-    {% elif pkg.notes and head.kind != 'benchmark' %}
+    {% elif pkg.notes and head.kind not in ('benchmark', 'scenario-card') %}
     {# The description from the entry's source. A long one shows its first lines and a "Show more" button.
-       A benchmark has none here: its Overview shows the target and the windows. #}
+       A benchmark has none here: its Overview shows the target and the windows. Nor a scenario card:
+       the Summary of its Overview is the long version of the same text. #}
     <div class="epi-ds-desc" data-epi-clamp>{{ h.render_markdown(h.get_translated(pkg, 'notes')) }}</div>
     <button type="button" class="epi-desc-more" hidden aria-expanded="false">{{ _('Show more') }}</button>
     <script>
