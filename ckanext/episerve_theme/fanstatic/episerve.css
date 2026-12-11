@@ -776,10 +776,10 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-entry-graphic {
   position: absolute;
   top: 50%;
-  right: 1.25rem;
-  width: 9.5rem;
-  height: 8.5rem;
-  transform: translateY(-42%);
+  right: 1.5rem;
+  width: 8.5rem;
+  height: 7.25rem;  /* fits the lowest header (9.5rem) with room above and below */
+  transform: translateY(-50%);
   object-fit: contain;
   object-position: center;
   pointer-events: none;
