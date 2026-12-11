@@ -22,7 +22,7 @@
 {# Model entries get their model card as the "Overview" tab from the card extras the sync flow writes. #}
 {% set card = h.episerve_model_card(pkg.extras) %}
 {% set run_header = h.episerve_run_header(pkg) %}
-{# Datasets, benchmark files and model runs get a "Lineage" tab (where the item comes from); models do not. #}
+{# Datasets, benchmark files and model runs get a "Lineage" tab (where the item comes from); cards and publications do not. #}
 {% set lineage_qid = h.episerve_lineage_qid(pkg) %}
 {% set run_group = pkg.groups | selectattr('name', 'equalto', 'type-model-run') | list %}
 {% set is_run = (h.get_pkg_dict_extra(pkg, 'dataset_type') == 'model-run' or run_group) and not hide_files %}

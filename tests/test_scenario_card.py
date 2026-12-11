@@ -9,7 +9,7 @@ import urllib.error
 import jinja2
 import pytest
 
-from ckanext.episerve_theme import labels, scenario_card as sc
+from ckanext.episerve_theme import labels, lineage, scenario_card as sc
 from test_forecast_proxy import proxy  # noqa: F401  (fixture: the plugin with CKAN and Flask stubs)
 from test_forecast_template import TEMPLATES, render_page
 
@@ -49,6 +49,10 @@ def test_scenario_card_entries_are_recognised():
     assert sc.qid_for({**package(), "extras": []}) == QID
     assert sc.qid_for({**package(), "groups": []}) == QID
     assert sc.qid_for({"name": "q1", "groups": [{"name": "type-pathogen-card"}], "extras": []}) is None
+
+
+def test_scenario_cards_have_no_lineage_tab():
+    assert lineage.qid_for(package()) is None
 
 
 def test_view_links_records_to_the_pinned_pathogen_card():
