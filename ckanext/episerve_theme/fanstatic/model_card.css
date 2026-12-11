@@ -348,3 +348,30 @@
 .epi-io-card:not(.epi-io-card-flat) .epi-io-table th:nth-child(2) { width: 18%; }
 .epi-io-rules ul:has(> li:only-child) { list-style: none; padding-left: 0; }
 .epi-io-name { white-space: nowrap; }
+
+/* Pathogen card Overview: Summary (description, status, card version, notes, validation) next to Pathogen at a glance;
+   Parameters as a plain heading over tables in white boxes, like the model and scenario cards */
+.epi-pc-desc { font-size: .95rem; line-height: 1.55; margin-bottom: .8rem; color: #172334; }
+.epi-pc-desc p:last-child { margin-bottom: 0; }
+.epi-pc-state { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; }
+.epi-pc-meta { margin: .6rem 0 0; font-size: .85rem; color: #3d5068; }
+.epi-pc-more { margin-top: .45rem; font-size: .85rem; }
+.epi-pc-more summary { cursor: pointer; font-weight: 600; color: #1f6fae; }
+.epi-pc-more p { margin: .45rem 0 0; }
+.epi-model-page .epi-pc-summary .epi-card-issues { border-left: 0; padding-left: 0; margin-top: .45rem; }
+.epi-pc-section { margin: 1.4rem 0 1rem; }
+.epi-pc-h { margin: 0 0 .35rem; color: #14284b; font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+.epi-pc-sub { margin: 0 0 .8rem; color: #2b3a52; font-size: .9rem; }
+.epi-pc-section .epi-card-category { margin: 1rem 0 .45rem; font-size: 1rem; font-weight: 700; color: #1e314f; text-transform: none; letter-spacing: 0; }
+.epi-pc-section > .epi-card-scroll { border: 1px solid #d3deec; border-radius: .7rem; background: #fff; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(20, 40, 75, .04); }
+.epi-model-page .epi-pc-section .epi-param-table { border: 0; font-size: .82rem; line-height: 1.45; }
+.epi-model-page .epi-pc-section .epi-param-table thead th { background: #f3f6fa; color: #2b3a52; font-weight: 600; border: 0;
+  border-bottom: 1px solid #dbe3ee; padding: .5rem .75rem; }
+.epi-model-page .epi-pc-section .epi-param-table > tbody > tr > td { border: 0; border-bottom: 1px solid #e6ecf3; padding: .55rem .75rem; }
+.epi-model-page .epi-pc-section .epi-param-table > tbody > tr:nth-child(odd),
+.epi-model-page .epi-pc-section .epi-param-table > tbody > tr:nth-child(even) { background: #fff; }
+.epi-model-page .epi-pc-section .epi-param-table > tbody > tr:last-child > td { border-bottom: 0; }
+.epi-pc-section .epi-excluded { margin-top: 1rem; }
+.epi-pc-api { margin-top: .9rem; font-size: .8rem; }
+@media (max-width: 900px) { .epi-pc-section > .epi-card-scroll { overflow-x: auto; } }

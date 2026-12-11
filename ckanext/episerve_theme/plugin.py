@@ -224,7 +224,8 @@ def pathogen_card_view(qid):
     if view is None:
         return Response("The pathogen card is not available.", status=502, content_type="text/plain")
     return Response(toolkit.render("package/snippets/pathogen_card_body.html",
-                                   extra_vars={"view": view, "api_url": f"{API_PUBLIC_URL.rstrip('/')}{path}"}),
+                                   extra_vars={"view": view, "api_url": f"{API_PUBLIC_URL.rstrip('/')}{path}",
+                                               "notes": package.get("notes") or ""}),
                     content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 

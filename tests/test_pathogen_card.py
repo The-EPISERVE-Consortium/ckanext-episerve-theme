@@ -112,10 +112,15 @@ def test_an_unusable_answer_gives_no_view(body):
 
 # ── templates ─────────────────────────────────────────────────────────────────
 
-def render_body(view):
+def render_body(view, notes=""):
+    from types import SimpleNamespace
+
+    from markupsafe import Markup
+
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(TEMPLATES), autoescape=True)
+    h = SimpleNamespace(render_markdown=lambda text: Markup("<p>") + text + Markup("</p>"))
     return env.get_template("package/snippets/pathogen_card_body.html").render(
-        view=view, api_url="https://api.example/pathogen-cards/" + QID, _=lambda text: text)
+        view=view, api_url="https://api.example/pathogen-cards/" + QID, _=lambda text: text, h=h, notes=notes)
 
 
 def test_body_shows_records_status_and_links():
@@ -658,13 +663,23 @@ def test_superseded_records_are_not_used_and_name_their_replacement():
     assert "<summary>Show records not in use (2)</summary>" in collapsed
 
 
-def test_the_pathogen_facts_stand_next_to_the_status():
-    """The identity of the pathogen is a list of facts with icons beside the Status box, not a table below it."""
+def test_the_pathogen_at_a_glance_stands_next_to_the_summary():
+    """The identity of the pathogen is a list of facts with icons beside the Summary box, not a table below it."""
     view = pc.view(answer())
     assert [f["label"] for f in view["facts"]] == [label for label, _, _ in view["identity"]]
     assert all(f["icon"].startswith("fa-") for f in view["facts"])
     html = render_body(view)
     top = html[html.index('<div class="epi-card-top">'):html.index("epi-card-parameters")]
-    assert top.index(">Status<") < top.index(">Pathogen facts<")
+    assert top.index(">Summary<") < top.index(">Pathogen at a glance<")
     assert '<dl class="epi-facts">' in top and "Examplevirus fictus (invented)" in top
     assert ">Pathogen</h3>" not in html
+
+
+def test_the_summary_holds_the_description_status_and_folded_notes():
+    view = pc.view(answer())
+    html = render_body(view, notes="Influenza viruses.")
+    summary = html.split(">Summary</h3>", 1)[1].split("</section>", 1)[0]
+    assert summary.index("<p>Influenza viruses.</p>") < summary.index("Published") < summary.index("Card version")
+    assert '<details class="epi-pc-more"><summary>Notes on the records</summary>' in summary
+    assert '<h3 class="epi-pc-h">Parameters</h3>' in html and "epi-card-label" not in html
+    assert "<div class=\"epi-pc-desc\">" not in render_body(view)

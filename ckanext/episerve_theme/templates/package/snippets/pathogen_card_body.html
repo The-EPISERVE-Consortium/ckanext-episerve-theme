@@ -27,9 +27,12 @@
 
 <div class="epi-card">
 
-  {# Status (narrow) and the pathogen's facts side by side, like "Scenario at a glance" on a scenario card #}
+  {# Summary (the description of the entry, then status, card version, notes and validation) and Pathogen at a
+     glance side by side, like the Summary and the glance of model and scenario cards #}
   <div class="epi-card-top">
-  <section class="epi-card-panel epi-card-status"><h3>{{ _('Status') }}</h3>
+  <section class="epi-card-panel epi-card-status epi-pc-summary"><h3>{{ _('Summary') }}</h3>
+    {% if notes %}<div class="epi-pc-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
+    <div class="epi-pc-state">
     {% if view.status == 'published' %}
     <span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
     <span class="epi-card-hint">{{ _('Reviewed and released for use.') }}</span>
@@ -38,10 +41,13 @@
     <span class="epi-card-hint">{{ _('This card has not been reviewed. Do not rely on its values.') }}</span>
     {% endif %}
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Pathogen card invalid') }}</span>{% endif %}
-    {% if view.card_version %}<p class="epi-license-p">{{ _('Card version') }} {{ view.card_version }}</p>{% endif %}
-    {% if view.notes %}<p class="epi-license-p">{{ view.notes }}</p>{% endif %}
+    </div>
+    {% if view.card_version %}<p class="epi-pc-meta">{{ _('Card version') }} {{ view.card_version }}</p>{% endif %}
+    {% if view.notes %}
+    <details class="epi-pc-more"><summary>{{ _('Notes on the records') }}</summary><p>{{ view.notes }}</p></details>
+    {% endif %}
     {% if view.errors or view.warnings %}
-    <details>
+    <details class="epi-pc-more">
       <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>
       <ul class="epi-card-issues">
         {% for i in view.errors %}<li class="epi-card-issue-error"><b>{{ _('Error') }}</b>{% if i.path %} <code>{{ i.path }}</code>{% endif %}: {{ i.message }}</li>{% endfor %}
@@ -52,7 +58,7 @@
   </section>
 
   {% if view.facts %}
-  <section class="epi-card-panel epi-card-status epi-card-facts"><h3>{{ _('Pathogen facts') }}</h3>
+  <section class="epi-card-panel epi-card-status epi-card-facts"><h3>{{ _('Pathogen at a glance') }}</h3>
     <dl class="epi-facts">
       {% for f in view.facts %}
       <div><dt><i class="fa {{ f.icon }}" aria-hidden="true"></i><span>{{ _(f.label) }}</span></dt>
@@ -76,8 +82,9 @@
   {% endif %}
 
   {% set by_subtype = view.subtype_options|length > 1 %}
-  <section class="epi-card-panel epi-card-parameters"><h3 class="epi-card-label">{{ _('Parameters') }}</h3>
-  {% if view.usable_count %}<span class="epi-card-hint">{{ _('Click a row to show the supporting evidence.') }}</span>{% endif %}
+  {# Parameters: a plain heading over the tables in white boxes, like Inputs and outputs on a model #}
+  <section class="epi-card-parameters epi-pc-section"><h3 class="epi-pc-h">{{ _('Parameters') }}</h3>
+  {% if view.usable_count %}<p class="epi-pc-sub">{{ _('Click a row to show the supporting evidence.') }}</p>{% endif %}
   {% for c in view.categories %}
   {% if view.categories|length > 1 %}<h4 class="epi-card-category">{{ _(c.label) }}</h4>{% endif %}
   <div class="epi-card-scroll"><table class="epi-card-table epi-param-table">
@@ -112,7 +119,7 @@
   {{ evidence_table(view.unused) }}
   </details>
   {% endif %}
-  <p class="epi-card-hint">{{ _('Also available from the API:') }} <a href="{{ api_url }}" target="_blank" rel="noopener">{{ api_url }}</a></p>
+  <p class="epi-card-hint epi-pc-api">{{ _('Also available from the API:') }} <a href="{{ api_url }}" target="_blank" rel="noopener">{{ api_url }}</a></p>
   </section>
 
 </div>
