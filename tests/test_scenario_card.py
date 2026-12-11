@@ -161,8 +161,8 @@ def test_body_shows_the_pinned_card_and_escapes():
     assert "checksum verified" in html and "Scenario at a glance" in html
     assert f'href="/dataset/q8256210769484?version={PINNED}#ev-0126"' in html
     assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
-    # the status is the header's pill, the API is the API Access tab: neither is repeated here
-    assert "Do not rely on it" not in html and "api.example" not in html
+    # the API is the API Access tab: not repeated here
+    assert "api.example" not in html
 
 
 def test_body_of_an_age_structured_scenario():
@@ -275,6 +275,12 @@ def test_the_summary_shares_the_row_with_the_first_page_of_the_pdf():
     assert f'<a href="{link}"' in html and f'<img src="{PREVIEW}"' in html
     assert "Report &lt;1&gt;" in html and "may differ from the card" in html
     assert html.index("epi-scn-text") < html.index("epi-scn-doc") < html.index("epi-scn-glance")
+
+
+def test_the_summary_starts_with_the_status():
+    summary = render_body(sc.view(answer())).split(">Summary</h3>", 1)[1].split("</section>", 1)[0]
+    assert summary.index(">Draft</span>") < summary.index("epi-scn-text")
+    assert ">Published</span>" in render_body(sc.view(answer(status="published")))
 
 
 def test_without_a_pdf_the_summary_has_the_whole_row():

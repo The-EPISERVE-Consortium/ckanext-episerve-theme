@@ -16,6 +16,16 @@
 
   <div class="epi-scn-top">
     <section class="epi-scn-panel"><h3 class="epi-scn-h">{{ _('Summary') }}</h3>
+      {# the status, only here (not in the header), as on a pathogen card #}
+      <div class="epi-pc-state">
+      {% if view.status == 'published' %}
+      <span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
+      <span class="epi-card-hint">{{ _('Reviewed and released for use.') }}</span>
+      {% else %}
+      <span class="epi-card-badge epi-card-badge-bad">{{ _('Draft') }}</span>
+      <span class="epi-card-hint">{{ _('This card has not been reviewed. Do not rely on its values.') }}</span>
+      {% endif %}
+      </div>
       <div class="epi-scn-summary">
         <div class="epi-scn-text">
           {% for paragraph in view.description %}<p>{{ paragraph|urlize }}</p>{% endfor %}
