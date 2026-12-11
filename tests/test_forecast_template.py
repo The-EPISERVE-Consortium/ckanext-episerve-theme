@@ -200,9 +200,11 @@ def test_a_model_links_all_its_runs_within_ckan():
     assert 'All runs of this model' not in render_page(package=_entry('type-raw-data', 'x'))
 
 
-def test_the_pathogen_card_has_a_drawn_picture_and_waves_the_others_their_image():
-    html = render_page(package=_entry('type-pathogen-card', 'Influenza A virus.'))
-    assert 'epi-entry-drawn' in html and "--epi-waves: url('/static/episerve_theme/icons/waves.svg')" in html
-    assert 'src="/static/episerve_theme/icons/pathogen-card.svg"' in html
-    other = render_page(package=_entry('type-raw-data', 'Weather.'))
-    assert 'epi-entry-drawn' not in other and 'src="/static/episerve_theme/icons/dataset.webp"' in other
+@pytest.mark.parametrize('group,kind', [('type-pathogen-card', 'pathogen-card'), ('type-raw-data', 'dataset'),
+                                        ('type-model', 'model'), ('type-benchmark-data', 'benchmark')])
+def test_every_type_has_its_icon_and_the_waves(group, kind):
+    html = render_page(package=_entry(group, 'Text.'))
+    assert "--epi-waves: url('/static/episerve_theme/icons/waves.svg')" in html
+    assert f'src="/static/episerve_theme/icons/{kind}.png"' in html
+    icons = Path(TEMPLATES).parent / 'public' / 'episerve_theme' / 'icons'
+    assert (icons / f'{kind}.png').is_file() and (icons / 'waves.svg').is_file()

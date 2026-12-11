@@ -434,7 +434,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
     def update_config(self, config):
         toolkit.add_template_directory(config, "templates")
         toolkit.add_resource("fanstatic", "episerve_theme")
-        # the type icons of the entry header (public/episerve_theme/icons/<type>.webp)
+        # the type icons of the entry header (public/episerve_theme/icons/<type>.png, waves.svg)
         toolkit.add_public_directory(config, "public")
 
     def get_blueprint(self):

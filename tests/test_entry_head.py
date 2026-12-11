@@ -64,8 +64,8 @@ def test_the_title_loses_what_the_pills_say():
 def test_the_page_header():
     pkg = package("type-raw-data", additional_type="wastewater", modified="2026-12-10T08:00:00Z")
     html = render_page(package=pkg)
-    assert '<header class="epi-entry-head epi-entry-dataset epi-entry-has-graphic">' in html
-    assert 'src="/static/episerve_theme/icons/dataset.webp"' in html
+    assert '<header class="epi-entry-head epi-entry-dataset epi-entry-has-graphic"' in html
+    assert 'src="/static/episerve_theme/icons/dataset.png"' in html
     assert '<i class="fa fa-database" aria-hidden="true"></i> Dataset</span>' in html
     assert 'epi-entry-subtype">Wastewater</span>' in html and 'epi-entry-date">Updated 10 Dec 2026</span>' in html
     assert html.index("epi-entry-row") < html.index("epi-entry-title") < html.index("</header>") < html.index("epi-ds-tabs")

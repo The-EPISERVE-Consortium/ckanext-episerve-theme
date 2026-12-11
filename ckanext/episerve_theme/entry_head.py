@@ -10,7 +10,7 @@ from datetime import datetime
 
 from .publication import TYPES as PUBLICATION_TYPES
 
-# CKAN group -> type key, pill label, Font Awesome 6 icon. The icon file of a type is public/episerve_theme/icons/<key>.webp.
+# CKAN group -> type key, pill label, Font Awesome 6 icon. The icon file of a type is public/episerve_theme/icons/<key>.png.
 TYPES = {
     "type-raw-data":       ("dataset",       "Dataset",       "fa-database"),
     "type-model":          ("model",         "Model",         "fa-cube"),
