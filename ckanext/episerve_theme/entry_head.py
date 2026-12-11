@@ -29,8 +29,10 @@ MODEL_KINDS = {"forecast": "Forecast", "simulation": "Simulation"}
 STATUS = {"draft": ("Draft", "draft"), "success": ("Succeeded", "ok"), "failed": ("Failed", "bad")}
 # the type pill says it already
 TITLE_PREFIX = {"pathogen-card": "Pathogen card: ", "scenario-card": "Scenario card: "}
-# The JSON pill: the card file of a card type (a DOIP component), otherwise the FDO record itself.
-CARD_FILES = {"model": "model-card.json", "pathogen-card": "pathogen-card.json", "scenario-card": "scenario-card.json"}
+# The JSON pill: the card file of a card type or the definition of a benchmark (a DOIP component), otherwise the FDO
+# record itself (a publication has no component: its content is the profile of the record).
+CARD_FILES = {"model": "model-card.json", "pathogen-card": "pathogen-card.json", "scenario-card": "scenario-card.json",
+              "benchmark": "benchmark-definition.json"}
 # The How-To pill: the playbook of each type (PDFs of the release "pdfs" of episerve_playbooks).
 PLAYBOOKS_URL = "https://github.com/The-EPISERVE-Consortium/episerve_playbooks/releases/download/pdfs/"
 PLAYBOOKS = {"dataset": "new-data-source.pdf", "model": "new-forecast-model.pdf", "model-run": "run-on-benchmark.pdf",
@@ -38,7 +40,8 @@ PLAYBOOKS = {"dataset": "new-data-source.pdf", "model": "new-forecast-model.pdf"
              "scenario-card": "scenario-card.pdf", "publication": "publication.pdf"}
 # The Schema pill: the JSON Schema of what the JSON pill shows (raw file of episerve_specs on GitHub).
 SCHEMAS_URL = "https://raw.githubusercontent.com/The-EPISERVE-Consortium/episerve_specs/main/src/episerve_specs/specs/"
-SCHEMAS = {"model": "model_card", "pathogen-card": "pathogen_card", "scenario-card": "scenario_card"}
+SCHEMAS = {"model": "model_card", "pathogen-card": "pathogen_card", "scenario-card": "scenario_card",
+           "benchmark": "benchmark_definition"}
 DOIP_URL = "https://doip.episerve.zib.de"
 
 

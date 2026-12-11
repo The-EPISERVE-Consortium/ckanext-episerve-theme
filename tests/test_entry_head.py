@@ -90,13 +90,13 @@ def test_a_run_header_keeps_its_title_and_sources():
     ("type-raw-data", "", "new-data-source.pdf", "fdo"),
     ("type-model", "/model-card.json", "new-forecast-model.pdf", "model_card"),
     ("type-model-run", "", "run-on-benchmark.pdf", "fdo"),
-    ("type-benchmark-data", "", "new-benchmark.pdf", "fdo"),
+    ("type-benchmark-data", "/benchmark-definition.json", "new-benchmark.pdf", "benchmark_definition"),
     ("type-pathogen-card", "/pathogen-card.json", "pathogen-card.pdf", "pathogen_card"),
     ("type-scenario-card", "/scenario-card.json", "scenario-card.pdf", "scenario_card"),
     ("type-publication", "", "publication.pdf", "fdo"),
 ])
 def test_every_type_links_its_json_its_schema_and_its_playbook(group, json_path, playbook, schema):
-    """The card file of a card type, otherwise the FDO record; the schema of that JSON; the playbook of the type."""
+    """The card file of a card type or a benchmark's definition, otherwise the FDO record; the schema of that JSON; the playbook of the type."""
     h = head(package(group), "T", "https://doip.example/")
     assert h["json_url"] == "https://doip.example/doip/retrieve/Q1" + json_path
     assert h["schema_url"] == ("https://raw.githubusercontent.com/The-EPISERVE-Consortium/episerve_specs/main/"
