@@ -1,16 +1,31 @@
 """The Overview tab of datasets and benchmarks.
 
 The browser reads the facts itself from the files on the DOIP gateway: for a dataset only the end of its Parquet
-file (the metadata: rows, columns, the date column's first and last value, and the size), for a benchmark its
-``benchmark-definition.json`` and the target column of ``input.parquet`` for the chart. This module only says
-which files those are. Nothing here imports CKAN.
+file (the metadata: rows, the columns with their types, ranges and missing values, the size) and its FDO record,
+for a benchmark its ``benchmark-definition.json`` and the target column of ``input.parquet`` for the chart. This
+module only says which files those are. Nothing here imports CKAN.
 """
+
+from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from .entry_head import head
 
 
 def _name(res):
     return str(res.get("name") or res.get("url") or "").split("?")[0].rsplit("/", 1)[-1]
+
+
+def _record_url(file_link):
+    """The DOIP record of the object a DOIP file link belongs to (same version), or '' for any other link.
+
+    The record DOIP serves is current; the fdo.json uploaded to CKAN can be older.
+    """
+    parts = urlsplit(file_link or "")
+    if "/doip/retrieve/" not in parts.path or parts.path.count("/") < 4:
+        return ""
+    version = parse_qs(parts.query).get("version")
+    query = urlencode({"version": version[0]}) if version else ""
+    return urlunsplit((parts.scheme, parts.netloc, parts.path.rsplit("/", 1)[0], query, ""))
 
 
 def view(pkg, file_url):
@@ -21,7 +36,8 @@ def view(pkg, file_url):
         file_url: Function giving a resource's link for this visitor and page version.
 
     Returns:
-        ``{"kind": "dataset", "file", "url"}`` for a dataset with a Parquet file (the first one),
+        ``{"kind": "dataset", "file", "url", "fdo_url"}`` for a dataset with a Parquet file (the first one; the
+        FDO record, from DOIP or else the uploaded fdo.json, gives the credit line, the source and the provenance),
         ``{"kind": "benchmark", "definition_url", "input_url"}`` for a benchmark with both files,
         otherwise None.
     """
@@ -29,7 +45,12 @@ def view(pkg, file_url):
     resources = [r for r in pkg.get("resources") or [] if isinstance(r, dict)]
     if kind == "dataset":
         res = next((r for r in resources if _name(r).lower().endswith(".parquet")), None)
-        return {"kind": kind, "file": _name(res), "url": file_url(res)} if res else None
+        if not res:
+            return None
+        url = file_url(res)
+        fdo = next((r for r in resources if _name(r) == "fdo.json"), None)
+        return {"kind": kind, "file": _name(res), "url": url,
+                "fdo_url": _record_url(url) or (file_url(fdo) if fdo else "")}
     if kind == "benchmark":
         by_name = {_name(r): r for r in resources}
         if "benchmark-definition.json" in by_name and "input.parquet" in by_name:

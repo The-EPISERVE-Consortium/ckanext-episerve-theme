@@ -390,3 +390,13 @@
   border-radius: .5rem; padding: .8rem 1rem; font-size: .75rem; line-height: 1.45; white-space: pre; }
 .epi-bm-recipe code { color: inherit; background: none; padding: 0; }
 .epi-bm .epi-io-section.epi-ov-chart { margin: 1.6rem 0 1.2rem; }
+
+/* Dataset Overview (snippets/data_overview.html): Summary with license and credit, the columns, technical details */
+.epi-dsov .epi-pc-state { margin-bottom: .8rem; }
+.epi-dsov-license { background: #e6eef9; color: #1d3a66; }
+.epi-dsov-credit { margin-top: .9rem; font-size: .85rem; color: #3d5068; line-height: 1.5; border-left: 3px solid #c9d7ea; padding-left: .7rem; }
+.epi-dsov-credit-label { display: block; font-weight: 600; color: #24324a; }
+.epi-dsov-table td { vertical-align: top; }
+.epi-dsov-table .epi-dsov-num { text-align: right; white-space: nowrap; }
+.epi-dsov-table td:nth-child(2), .epi-dsov-table td:nth-child(3) { white-space: nowrap; }
+.epi-dsov-technical .epi-facts dd code { overflow-wrap: anywhere; }

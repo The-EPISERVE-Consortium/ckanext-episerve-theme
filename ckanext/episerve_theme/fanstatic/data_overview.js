@@ -1,6 +1,7 @@
 /* Overview tab of datasets and benchmarks (snippets/data_overview.html).
- * Dataset: reads only the end of the Parquet file (HTTP Range) for rows, columns, the date column's first and last
- * value (row group statistics) and the size. Benchmark: reads benchmark-definition.json for the Summary, the glance,
+ * Dataset: reads only the end of the Parquet file (HTTP Range) for rows, the columns (type, smallest and largest
+ * value, missing values from the row group statistics), the date column's first and last value and the size, and
+ * the FDO record for the credit line, the source and the provenance. Benchmark: reads benchmark-definition.json for the Summary, the glance,
  * the two files with the source of each column, and the technical details, and the target column of input.parquet
  * for a small chart of the history with the forecast window marked. Values are set as text. */
 (function () {
@@ -82,21 +83,128 @@
     for (var k = 0; k < candidates.length; k++) {
       var range = stats(candidates[k]);
       if (range && (typed >= 0 || range.every(function (v) { return /^\d{4}-\d{2}-\d{2}/.test(String(v)); }))) {
-        return range.map(day);
+        var found = range.map(day);
+        found.column = leaves[candidates[k]].name;
+        return found;
       }
     }
     return null;
   }
 
+  function plain(v) { return typeof v === 'bigint' ? Number(v) : v; }
+
+  /** A column's statistics over all row groups: smallest, largest, missing values (null when unknown). */
+  function columnStats(metadata, i) {
+    var lo = null, hi = null, nulls = 0, known = true;
+    (metadata.row_groups || []).forEach(function (g) {
+      var s = ((g.columns[i] || {}).meta_data || {}).statistics || {};
+      var a = plain(s.min_value !== undefined ? s.min_value : s.min), b = plain(s.max_value !== undefined ? s.max_value : s.max);
+      if (a !== undefined && a !== null && (lo === null || a < lo)) lo = a;
+      if (b !== undefined && b !== null && (hi === null || b > hi)) hi = b;
+      if (s.null_count === undefined || s.null_count === null) known = false; else nulls += Number(s.null_count);
+    });
+    return {min: lo, max: hi, nulls: known ? nulls : null};
+  }
+
+  var ISO = /^\d{4}-\d{2}-\d{2}/;
+  /** The type of a column in words, and how its values are shown. */
+  function columnType(s, stats) {
+    var logical = (s.logical_type || {}).type, converted = s.converted_type || '';
+    if (logical === 'DATE' || converted === 'DATE') return {label: 'date', kind: 'date'};
+    if (logical === 'TIMESTAMP' || converted.indexOf('TIMESTAMP') === 0) return {label: 'timestamp', kind: 'date'};
+    if (s.type === 'BOOLEAN') return {label: 'yes/no', kind: 'text'};
+    if (s.type === 'INT32' || s.type === 'INT64') return {label: 'integer', kind: 'number'};
+    if (s.type === 'FLOAT' || s.type === 'DOUBLE' || logical === 'DECIMAL' || converted === 'DECIMAL') return {label: 'decimal', kind: 'number'};
+    if (s.type === 'BYTE_ARRAY' && stats.min !== null && ISO.test(String(stats.min)) && ISO.test(String(stats.max))) {
+      return {label: 'date', kind: 'date', asText: true};
+    }
+    return {label: s.type === 'BYTE_ARRAY' ? 'text' : String(s.type || '').toLowerCase(), kind: 'text'};
+  }
+
+  function value(v) {
+    if (Object.is(v, -0)) v = 0;
+    if (typeof v === 'number') return Number.isInteger(v) ? number(v) : Number(v.toFixed(2)).toLocaleString('en-US');
+    return String(v);
+  }
+
+  /** One row per column: name, type, range (dates and numbers; text only when it holds one value), missing. */
+  function columnRows(root, metadata) {
+    var body = root.querySelector('[data-ov="column_rows"]'), rows = Number(metadata.num_rows) || 0;
+    var leaves = metadata.schema.filter(function (s) { return !s.num_children; });
+    leaves.forEach(function (s, i) {
+      var stats = columnStats(metadata, i), type = columnType(s, stats);
+      var row = el('tr', null, body);
+      el('code', s.name, el('td', null, row), 'epi-io-key');
+      var typeCell = el('td', type.label, row);
+      if (type.asText) { typeCell.appendChild(document.createTextNode(' ')); el('span', '(' + body.dataset.asText + ')', typeCell, 'epi-io-hint'); }
+      var range = el('td', null, row);
+      if (stats.min === null || stats.max === null) range.textContent = '–';
+      else if (type.kind === 'date') range.textContent = span(day(stats.min), day(stats.max));
+      else if (type.kind === 'number') range.textContent = value(stats.min) + ' – ' + value(stats.max);
+      else if (String(stats.min) === String(stats.max)) {
+        range.textContent = body.dataset.always + ' '; el('code', String(stats.min), range);
+      } else range.textContent = '–';
+      var missing = stats.nulls === null ? '?' : stats.nulls && rows ? (100 * stats.nulls / rows < 0.1 ? '< 0.1 %' : (100 * stats.nulls / rows).toFixed(1) + ' %') : '–';
+      el('td', missing, row, 'epi-dsov-num');
+    });
+    if (leaves.length) root.querySelector('.epi-dsov-columns').hidden = false;
+  }
+
+  function show(root, key, text) {
+    var row = root.querySelector('[data-ov-optional="' + key + '"]');
+    if (!row) return;
+    set(root, key, text || '');
+    row.hidden = !text;
+  }
+
+  /** The original source: a link only to GitHub (CKAN pages link nowhere else), otherwise its host as text. */
+  function source(root, url) {
+    var row = root.querySelector('[data-ov-optional="source"]'), cell = root.querySelector('[data-ov="source"]');
+    var m = /^https:\/\/(?:github\.com|raw\.githubusercontent\.com)\/([^/]+)\//.exec(url || '');
+    cell.replaceChildren();
+    if (m) {
+      var link = el('a', m[1] + ' ' + cell.dataset.github + ' ', cell);
+      link.href = url; link.title = url; link.target = '_blank'; link.rel = 'noopener';
+      el('i', null, link, 'fa fa-arrow-up-right-from-square').setAttribute('aria-hidden', 'true');
+    } else {
+      try { cell.textContent = url ? new URL(url).host : ''; } catch (e) { cell.textContent = ''; }
+    }
+    row.hidden = !cell.textContent;
+  }
+
+  /** The FDO record: credit line, source, last change at the source, provenance. Missing parts are left out. */
+  async function datasetRecord(root, spec) {
+    if (!spec.fdo_url) return;
+    var fdo;
+    try { fdo = await (await get(spec.fdo_url)).json(); } catch (e) { return; }
+    var profile = fdo.profile || {}, prov = fdo.provenance || {};
+    if (profile.creditText) { set(root, 'credit', profile.creditText); root.querySelector('.epi-dsov-credit').hidden = false; }
+    var primary = (prov['prov:wasDerivedFrom'] || {})['prov:hadPrimarySource'];
+    source(root, profile.url || primary || '');
+    show(root, 'changed', date(prov.source_changed_at));
+    var at = prov['prov:generatedAtTime'];
+    show(root, 'generated', at ? date(at) + (String(at).length > 15 ? ', ' + String(at).slice(11, 16) + ' UTC' : '') : '');
+    show(root, 'generated_by', prov['prov:wasAttributedTo'] || '');
+  }
+
   async function datasetOverview(root, spec) {
+    var record = datasetRecord(root, spec);
     var tail = await parquetTail(spec.url), meta = tail.metadata;
     set(root, 'rows', number(meta.num_rows));
     set(root, 'columns', number(meta.schema.filter(function (s) { return !s.num_children; }).length));
     set(root, 'size', size(tail.size));
     var dates = dateRange(meta);
-    if (dates) set(root, 'dates', dates[0] + ' – ' + dates[1]);
-    else root.querySelector('[data-ov-optional="dates"]').remove();
-    root.querySelector('.epi-ov-facts').hidden = false;
+    if (dates) { set(root, 'dates', span(dates[0], dates[1])); set(root, 'date_column', dates.column); }
+    root.querySelector('[data-ov-optional="dates"]').hidden = !dates;
+    columnRows(root, meta);
+    var first = ((meta.row_groups || [])[0] || {}).columns || [];
+    var codec = ((first[0] || {}).meta_data || {}).codec;
+    var format = root.querySelector('[data-ov="format"]');
+    format.textContent = 'Parquet' + (codec && codec !== 'UNCOMPRESSED' ? ', ' + codec.charAt(0) + codec.slice(1).toLowerCase() + ' ' + format.dataset.compression : '');
+    set(root, 'row_groups', number((meta.row_groups || []).length));
+    set(root, 'bytes', number(tail.size));
+    root.querySelector('.epi-dsov-technical').hidden = false;
+    await record;
   }
 
   /** The target over the history as a line, and the forecast window after it as a dashed band. */
@@ -311,7 +419,7 @@
     var status = root.querySelector('.epi-forecast-status'), retry = root.querySelector('.epi-forecast-retry');
     var spec = JSON.parse(root.dataset.overview);
     status.hidden = false; retry.hidden = true;
-    root.querySelectorAll('[data-ov="chart"], [data-ov="input_columns"], [data-ov="reference_columns"], [data-ov="rules"]')
+    root.querySelectorAll('[data-ov="chart"], [data-ov="input_columns"], [data-ov="reference_columns"], [data-ov="rules"], [data-ov="column_rows"]')
       .forEach(function (n) { n.replaceChildren(); });
     try {
       if (!window.hyparquet) throw new Error('The Parquet reader is unavailable. Please retry.');

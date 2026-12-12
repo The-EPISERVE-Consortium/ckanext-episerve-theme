@@ -43,7 +43,7 @@
 {% set overview = h.episerve_data_overview(pkg) if not hide_files else none %}
 {# The tab of the type comes first and is called "Overview" for every type; the shared tabs follow. #}
 {% set first_tab = 'overview' if overview else 'simulation' if has_simulation else 'forecast' if has_forecast else 'publication' if publication else 'scenario' if scenario_qid else ('pathogen-card' if card_qid else ('card' if card else ('resources' if not hide_files else 'info'))) %}
-<div class="primary col-12{% if card or card_qid or scenario_qid or publication or (overview and overview.kind == 'benchmark') %} epi-model-page{% endif %}" role="main">
+<div class="primary col-12{% if card or card_qid or scenario_qid or publication or overview %} epi-model-page{% endif %}" role="main">
 
   {# Upper card, the same for every type: pills | date and Manage, the type's icon, title, then the type's own text. #}
   {% set head = h.episerve_entry_head(pkg, publication.title if publication else run_header.title if run_header else h.dataset_display_name(pkg)) %}
@@ -81,11 +81,11 @@
       {% endif %}
       {% if run_header.notes %}{{ h.render_markdown(run_header.notes) }}{% endif %}
     </div>
-    {% elif pkg.notes and head.kind not in ('benchmark', 'scenario-card', 'pathogen-card') and not (head.kind == 'model' and card) %}
+    {% elif pkg.notes and head.kind not in ('benchmark', 'scenario-card', 'pathogen-card') and not (head.kind == 'model' and card) and not (head.kind == 'dataset' and overview) %}
     {# The description from the entry's source. A long one shows its first lines and a "Show more" button.
        A benchmark has none here: its Overview shows the target and the windows. Nor a scenario card:
        the Summary of its Overview is the long version of the same text. Nor a model with a card or a
-       pathogen card: the Summary of their Overview shows the text. #}
+       pathogen card, nor a dataset with an Overview: the Summary of their Overview shows the text. #}
     <div class="epi-ds-desc" data-epi-clamp>{{ h.render_markdown(h.get_translated(pkg, 'notes')) }}</div>
     <button type="button" class="epi-desc-more" hidden aria-expanded="false">{{ _('Show more') }}</button>
     <script>
@@ -187,7 +187,9 @@
     <div class="epi-ds-tab-content">
       {% if overview %}
       <div class="epi-pane" id="tab-overview"{% if first_tab != 'overview' %} style="display:none"{% endif %}>
-        {% snippet "package/snippets/data_overview.html", overview=overview %}
+        {% snippet "package/snippets/data_overview.html", overview=overview, notes=h.get_translated(pkg, 'notes'),
+                   access=h.get_pkg_dict_extra(pkg, 'access'), category=head.subtype,
+                   license=(pkg.license_title or pkg.license_id) if pkg.license_id and pkg.license_id != 'notspecified' else '' %}
       </div>
       {% endif %}
       {% if card %}

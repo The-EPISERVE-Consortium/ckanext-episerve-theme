@@ -818,45 +818,6 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 
 .epi-ov { color: var(--epi-head-text); }
 
-.epi-ov-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: .6rem;
-  margin: 0 0 1.4rem;
-}
-.epi-ov-facts > div {
-  background: var(--epi-head-bg);
-  border: 1px solid var(--epi-head-border);
-  border-radius: .5rem;
-  padding: .55rem .8rem .6rem;
-  min-width: 0;
-}
-.epi-ov-facts dt {
-  font-size: .72rem;
-  font-weight: 600;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: var(--epi-head-muted);
-  margin: 0 0 .15rem;
-}
-.epi-ov-facts dd {
-  margin: 0;
-  font-size: 1.02rem;
-  font-weight: 600;
-  color: var(--epi-head-title);
-  overflow-wrap: anywhere;
-}
-.epi-ov-facts .epi-ov-sub { font-weight: 400; font-size: .85rem; color: var(--epi-head-muted); margin-left: .25rem; }
-.epi-ov-facts dd code { font-size: .92rem; color: inherit; }
-
-.epi-ov-h {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--epi-head-title);
-  margin: 1.5rem 0 .55rem;
-}
-.epi-ov-h code { font-size: .9rem; font-weight: 500; }
-
 .epi-ov-chart { margin: 0 0 .4rem; }
 .epi-ov-chart svg { display: block; width: 100%; height: auto; }
 .epi-ov-chart figcaption { font-size: .82rem; color: var(--epi-head-muted); margin-top: .3rem; }

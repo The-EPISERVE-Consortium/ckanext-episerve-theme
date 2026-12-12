@@ -29,7 +29,20 @@ def signed(res):
 def test_a_dataset_reads_its_first_parquet_file():
     pkg = package('type-raw-data', 'fdo.json', 'cases.parquet', 'more.parquet')
     assert data_overview.view(pkg, signed) == {
-        'kind': 'dataset', 'file': 'cases.parquet', 'url': 'https://doip.example/doip/retrieve/Q1/cases.parquet?sig=x'}
+        'kind': 'dataset', 'file': 'cases.parquet', 'url': 'https://doip.example/doip/retrieve/Q1/cases.parquet?sig=x',
+        'fdo_url': 'https://doip.example/doip/retrieve/Q1'}
+
+
+def test_the_record_comes_from_doip_in_the_version_shown():
+    """The record DOIP serves (the uploaded fdo.json can be older), without the signature, with the version."""
+    pkg = package('type-raw-data', 'fdo.json', 'cases.parquet')
+    at = lambda res: res['url'] + ('?version=abc&exp=1&sig=x' if res['name'].endswith('.parquet') else '')
+    assert data_overview.view(pkg, at)['fdo_url'] == 'https://doip.example/doip/retrieve/Q1?version=abc'
+    # a Parquet file elsewhere: the uploaded fdo.json, or nothing
+    other = {'groups': [{'name': 'type-raw-data'}], 'extras': [], 'resources': [
+        {'name': 'fdo.json', 'url': 'https://ckan.example/download/fdo.json'}, {'name': 'a.parquet', 'url': 'https://x.example/a.parquet'}]}
+    assert data_overview.view(other, lambda r: r['url'])['fdo_url'] == 'https://ckan.example/download/fdo.json'
+    assert data_overview.view({**other, 'resources': other['resources'][1:]}, lambda r: r['url'])['fdo_url'] == ''
 
 
 def test_a_dataset_without_a_parquet_file_has_no_overview():
@@ -133,6 +146,15 @@ def test_a_benchmark_overview_has_the_layout_of_the_cards():
     assert 'Where the data comes from' not in html and 'Benchmark ID' not in html
 
 
-def test_a_dataset_overview_keeps_its_facts():
-    html = render_page('raw-data', overview={'kind': 'dataset', 'file': 'a.parquet', 'url': 'https://doip.example/a'})
-    assert 'data-ov="rows"' in html and 'Benchmark at a glance' not in html and 'epi-model-page' not in html
+def test_a_dataset_overview_has_the_layout_of_the_cards():
+    """Summary (description, access, license) and glance on top, then Columns and Technical details; the header
+    has no description."""
+    overview = {'kind': 'dataset', 'file': 'a.parquet', 'url': 'https://doip.example/a', 'fdo_url': ''}
+    html = render_page('raw-data', overview=overview)
+    assert 'epi-model-page' in html
+    order = ['>Summary</h3>', '>Dataset at a glance</h3>', '>Columns</h2>', '>Technical details</h3>']
+    positions = [html.index(o) for o in order]
+    assert positions == sorted(positions)
+    for key in ('rows', 'columns', 'dates', 'column_rows', 'credit', 'source', 'format', 'generated'):
+        assert f'data-ov="{key}"' in html
+    assert '>Open</span>' in html and 'Benchmark at a glance' not in html

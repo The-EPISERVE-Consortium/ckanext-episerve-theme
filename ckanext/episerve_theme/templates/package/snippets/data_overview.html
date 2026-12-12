@@ -2,6 +2,7 @@
 The Overview tab of a dataset or benchmark (data_overview.py). The page sends only labels and the file links;
 data_overview.js reads the files and fills in the values. Links only to CKAN pages.
   overview – data_overview.view(): kind and file links
+  notes, access, license, category – a dataset's description, access extra, license title and sub-category
 #}
 {% asset 'episerve_theme/data_overview' %}
 <section class="epi-ov" data-overview='{{ overview | tojson }}' data-days="{{ _('days') }}" data-steps="{{ _('steps') }}" data-rows="{{ _('rows') }}" data-weeks="{{ _('weeks') }}" data-dates="{{ _('dates') }}"
@@ -82,12 +83,52 @@ data_overview.js reads the files and fills in the values. Links only to CKAN pag
     </section>
   </div>
   {% else %}
-  <dl class="epi-ov-facts" hidden>
-    <div><dt>{{ _('Rows') }}</dt><dd data-ov="rows"></dd></div>
-    <div><dt>{{ _('Columns') }}</dt><dd data-ov="columns"></dd></div>
-    <div data-ov-optional="dates"><dt>{{ _('Time range') }}</dt><dd data-ov="dates"></dd></div>
-    <div><dt>{{ _('Size') }}</dt><dd><span data-ov="size"></span> <span class="epi-ov-sub">Parquet</span></dd></div>
-  </dl>
+  {# Like the cards: Summary and Dataset at a glance, then the Columns, Technical details last
+     (ui/html/dataset-v3.html is the mockup). data_overview.js fills the values from the end of the Parquet file
+     and from the FDO record (credit line, source, provenance). #}
+  <div class="epi-card epi-dsov">
+    <div class="epi-card-top">
+    <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
+      <div class="epi-pc-state">
+        {% if access == 'restricted' %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Restricted') }}</span>
+        {% else %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Open') }}</span>{% endif %}
+        {% if license %}<span class="epi-card-badge epi-dsov-license">{{ license }}</span>{% endif %}
+      </div>
+      {% if notes %}<div class="epi-model-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
+      <div class="epi-dsov-credit" hidden><span class="epi-dsov-credit-label">{{ _('When you use it, credit:') }}</span> <span data-ov="credit"></span></div>
+    </section>
+    <section class="epi-card-panel epi-card-status epi-card-facts epi-model-glance"><h3>{{ _('Dataset at a glance') }}</h3>
+      <dl class="epi-facts">
+        {% if category %}<div><dt><i class="fa fa-tag" aria-hidden="true"></i><span>{{ _('Category') }}</span></dt><dd>{{ _(category) }}</dd></div>{% endif %}
+        <div data-ov-optional="dates" hidden><dt><i class="fa fa-calendar-days" aria-hidden="true"></i><span>{{ _('Time range') }}</span></dt><dd><span data-ov="dates"></span> <span class="epi-io-hint">({{ _('column') }} <code data-ov="date_column"></code>)</span></dd></div>
+        <div><dt><i class="fa fa-table-list" aria-hidden="true"></i><span>{{ _('Rows') }}</span></dt><dd data-ov="rows"></dd></div>
+        <div><dt><i class="fa fa-table-columns" aria-hidden="true"></i><span>{{ _('Columns') }}</span></dt><dd data-ov="columns"></dd></div>
+        <div><dt><i class="fa fa-weight-hanging" aria-hidden="true"></i><span>{{ _('Size') }}</span></dt><dd><span data-ov="size"></span> <span class="epi-io-hint">(Parquet)</span></dd></div>
+        <div data-ov-optional="changed" hidden><dt><i class="fa fa-rotate" aria-hidden="true"></i><span>{{ _('Source changed') }}</span></dt><dd data-ov="changed"></dd></div>
+        <div data-ov-optional="source" hidden><dt><i class="fa fa-code-branch" aria-hidden="true"></i><span>{{ _('Source') }}</span></dt><dd data-ov="source" data-github="{{ _('on GitHub') }}"></dd></div>
+      </dl>
+    </section>
+    </div>
+
+    <section class="epi-io-section epi-dsov-columns" hidden><h2 class="epi-io-h">{{ _('Columns') }}</h2>
+      <p class="epi-io-sub">{{ _('From the end of the Parquet file: the type of each column, its smallest and largest value, and how many values are missing.') }}</p>
+      <div class="epi-io-card epi-io-card-flat"><div class="epi-card-scroll"><table class="epi-io-table epi-dsov-table">
+        <thead><tr><th>{{ _('Column') }}</th><th>{{ _('Type') }}</th><th>{{ _('Range') }}</th><th class="epi-dsov-num">{{ _('Missing') }}</th></tr></thead>
+        <tbody data-ov="column_rows" data-always="{{ _('always') }}" data-as-text="{{ _('as text') }}"></tbody>
+      </table></div></div>
+    </section>
+
+    <section class="epi-card-panel epi-model-technical epi-dsov-technical" hidden><h3>{{ _('Technical details') }}</h3>
+      <dl class="epi-facts">
+        <div><dt><i class="fa fa-file" aria-hidden="true"></i><span>{{ _('File') }}</span></dt><dd><code>{{ overview.file }}</code></dd></div>
+        <div><dt><i class="fa fa-file-zipper" aria-hidden="true"></i><span>{{ _('Format') }}</span></dt><dd data-ov="format" data-compression="{{ _('compression') }}"></dd></div>
+        <div><dt><i class="fa fa-layer-group" aria-hidden="true"></i><span>{{ _('Row groups') }}</span></dt><dd data-ov="row_groups"></dd></div>
+        <div><dt><i class="fa fa-weight-hanging" aria-hidden="true"></i><span>{{ _('Size') }}</span></dt><dd><span data-ov="bytes"></span> {{ _('bytes') }}</dd></div>
+        <div data-ov-optional="generated" hidden><dt><i class="fa fa-clock" aria-hidden="true"></i><span>{{ _('Generated') }}</span></dt><dd data-ov="generated"></dd></div>
+        <div data-ov-optional="generated_by" hidden><dt><i class="fa fa-robot" aria-hidden="true"></i><span>{{ _('Generated by') }}</span></dt><dd data-ov="generated_by"></dd></div>
+      </dl>
+    </section>
+  </div>
   {% endif %}
   <button type="button" class="btn btn-sm btn-outline-secondary epi-forecast-retry" hidden>{{ _('Retry') }}</button>
 </section>
