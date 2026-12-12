@@ -10,7 +10,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    data_overview, dates, entry_head, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, publication, run_header, scenario_card, signing, simulation, versions,
+    data_overview, dates, entry_head, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, versions,
 )
 
 
@@ -51,12 +51,15 @@ def episerve_run_header(pkg):
         qid = (pkg.get('name') or '').upper()
         commit = episerve_request_version() or (_fetch_newest(qid) if lineage.valid_qid(qid) else None)
         fdo = _fetch_fdo(qid, commit) if commit and lineage.valid_qid(qid) else None
+        # the run's Overview (episerve_run_overview) uses the same version and record
+        flask_g.episerve_run = {'qid': qid, 'commit': commit, 'fdo': fdo}
         header = run_header.pin_links(header, fdo, DOIP_NAMESPACE)
         for source in header['sources']:
             try:
                 entry = toolkit.get_action('package_show')(
                     {'user': toolkit.current_user.name}, {'id': source['qid'].lower()})
                 source['title'] = entry.get('title') or source['qid']
+                source['benchmark'] = any(g.get('name') == 'type-benchmark-data' for g in entry.get('groups') or [])
                 if source['version']:
                     recorded = _fetch_fdo(source['qid'], source['version'])
                     profile = (recorded or {}).get('profile') or {}
@@ -64,6 +67,33 @@ def episerve_run_header(pkg):
             except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
                 pass
     return header
+
+
+def episerve_run_overview(pkg, header):
+    """Template helper: the Overview of a model run (see ``run_overview.view``).
+
+    Uses the version and FDO record ``episerve_run_header`` read, the run's ``config.json`` at that version and the
+    model card from the model's catalog entry.
+    """
+    qid = (pkg.get('name') or '').upper()
+    run = getattr(flask_g, 'episerve_run', None) or {}
+    if run.get('qid') != qid:
+        commit = episerve_request_version() or (_fetch_newest(qid) if lineage.valid_qid(qid) else None)
+        run = {'commit': commit, 'fdo': _fetch_fdo(qid, commit) if commit and lineage.valid_qid(qid) else None}
+    config = {}
+    if lineage.valid_qid(qid):
+        query = f"?{urllib.parse.urlencode({'version': run['commit']})}" if run.get('commit') else ''
+        config = _get_json(f"{DOIP_INTERNAL_URL}/doip/retrieve/{qid}/input/config.json{query}") or {}
+    extras = {e.get('key'): e.get('value') for e in pkg.get('extras') or []}
+    model_extras = {}
+    if extras.get('model_qid'):
+        try:
+            model = toolkit.get_action('package_show')(
+                {'user': getattr(toolkit.current_user, 'name', None)}, {'id': str(extras['model_qid']).lower()})
+            model_extras = {e['key']: e['value'] for e in model.get('extras', [])}
+        except Exception:
+            pass
+    return run_overview.view(pkg, header, run.get('fdo'), model_extras, config, run.get('commit'))
 
 
 def episerve_signed_url(url):
@@ -427,6 +457,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_with_created": dates.with_created,
             "episerve_run_header": episerve_run_header,
             "episerve_simulation": episerve_simulation,
+            "episerve_run_overview": episerve_run_overview,
             "episerve_data_overview": episerve_data_overview,
             "episerve_lineage_api_url": lambda qid, version=None: (
                 f"{API_PUBLIC_URL.rstrip('/')}/lineage/events?object={qid}" + (f"&version={version}" if version else "")),

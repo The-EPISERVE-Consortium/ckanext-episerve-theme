@@ -1,7 +1,7 @@
 /* Model pages: section panels and responsive tables. */
 .epi-model-page { --preview-border: #c3d3ee; --preview-title: #101c46; }
 .epi-model-page .epi-ds-tab-content { padding:0; background:transparent; border:0; }  /* its panes are boxes of their own */
-.epi-model-page .epi-pane:not(#tab-card):not(#tab-pathogen-card):not(#tab-scenario):not(#tab-overview) { background:white; border:1px solid var(--preview-border); padding:1.5rem; border-radius:.65rem; }
+.epi-model-page .epi-pane:not(#tab-card):not(#tab-pathogen-card):not(#tab-scenario):not(#tab-overview):not(#tab-forecast):not(#tab-simulation) { background:white; border:1px solid var(--preview-border); padding:1.5rem; border-radius:.65rem; }
 .epi-model-page .epi-card-panel { border:1px solid var(--preview-border); border-radius:.7rem; background:linear-gradient(115deg,#fff 45%,#f6f9ff); padding:1rem 1.65rem; margin:0 0 .85rem; }
 .epi-model-page .epi-card-panel h3 { margin:0 0 .75rem; color:var(--preview-title); font-size:1.2rem; font-weight:700; text-transform:none; letter-spacing:-.02em; line-height:1.3; }
 .epi-model-page .epi-card-panel h3 .epi-card-hint { font-size:inherit; color:inherit; font-weight:600; }
@@ -400,3 +400,24 @@
 .epi-dsov-table .epi-dsov-num { text-align: right; white-space: nowrap; }
 .epi-dsov-table td:nth-child(2), .epi-dsov-table td:nth-child(3) { white-space: nowrap; }
 .epi-dsov-technical .epi-facts dd code { overflow-wrap: anywhere; }
+
+/* Model run Overview (snippets/run_overview.html): the charts in a white box, parameters, files, technical details */
+.epi-run .epi-pc-state { margin-bottom: .8rem; }
+.epi-run .epi-model-desc a { word-break: normal; overflow-wrap: normal; }
+.epi-run-note { font-size: .88rem; color: #24324a; background: #eef4fb; border-radius: .5rem; padding: .5rem .7rem; }
+.epi-run-note i { color: #1d3a66; margin-right: .3rem; }
+.epi-run-box { padding: 1rem 1.2rem .8rem; }
+.epi-run-box .epi-forecast-panel { border: 0; padding: 0; margin: 0 0 1.2rem; box-shadow: none; background: none; }
+.epi-run-box .epi-forecast-panel:last-child { margin-bottom: 0; }
+.epi-run-params td { vertical-align: top; }
+.epi-run-params .epi-run-value { white-space: nowrap; }
+.epi-run-sql { margin-top: .4rem; font-size: .85rem; }
+.epi-run-sql summary { cursor: pointer; font-weight: 600; color: #1f6fae; }
+.epi-run-sql pre { margin: .5rem 0 0; background: #f6f8fb; border: 1px solid #dbe3ee; border-radius: .5rem; padding: .6rem .8rem;
+  font-size: .78rem; white-space: pre-wrap; }
+.epi-run-sql code { color: inherit; background: none; }
+.epi-io-grid.epi-run-onecol { grid-template-columns: minmax(0, 1fr); }
+.epi-run-technical .epi-facts dd code { overflow-wrap: anywhere; }
+.epi-run .epi-io-col { grid-template-columns: minmax(0, 1fr); }
+.epi-run .epi-io-file, .epi-run .epi-io-lead { overflow-wrap: anywhere; }
+.epi-run-box .epi-forecast .epi-forecast-panel:not(.epi-forecast-manual) > h3 { display: none; } /* the section heading says it */

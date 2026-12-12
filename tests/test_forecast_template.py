@@ -9,7 +9,7 @@ from jinja2.ext import Extension
 from markupsafe import Markup
 import pytest
 
-from ckanext.episerve_theme import entry_head, pathogen_card
+from ckanext.episerve_theme import entry_head, pathogen_card, run_overview
 
 TEMPLATES = Path(__file__).parents[1] / 'ckanext/episerve_theme/templates'
 
@@ -58,7 +58,7 @@ class Snippets(Extension):
                             'package/snippets/publication.html', 'package/snippets/publication_links.html',
                             'package/snippets/publication_head.html', 'package/snippets/entry_head_row.html',
                             'package/snippets/version_banner.html', 'package/snippets/data_overview.html',
-                            'package/snippets/model_card.html'):
+                            'package/snippets/model_card.html', 'package/snippets/run_overview.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
@@ -92,7 +92,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
     pkg = package if package is not None else pkg
     helpers = SimpleNamespace(
         episerve_version=lambda pkg: None, episerve_run_header=lambda pkg: run_header,
-        episerve_simulation=lambda pkg: simulation, episerve_data_overview=lambda pkg: overview, episerve_entry_head=entry_head.head,
+        episerve_simulation=lambda pkg: simulation, episerve_run_overview=lambda pkg, header: run_overview.view(pkg, header, None, {}, {}), episerve_data_overview=lambda pkg: overview, episerve_entry_head=entry_head.head,
         url_for_static=lambda path: '/static' + path,
         render_markdown=lambda text: Markup('<p>' + text + '</p>'), get_translated=lambda pkg, key: pkg.get(key) or '',
         url_for=lambda route, id=None, **kwargs: (

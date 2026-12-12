@@ -1,6 +1,5 @@
 {% asset 'episerve_theme/simulation_preview' %}
 <div class="epi-simulation" data-qid="{{ qid }}" data-simulation='{{ simulation | tojson }}'>
-  <p class="epi-api-intro">{{ _('The course of the simulated epidemic: for every state and flow of the model, the median and the range from the 5th to the 95th percentile across the replicates of this run, and the parameters it ran with. Your browser reads the output file of the run and computes this itself.') }}</p>
   <p class="epi-forecast-status" role="status" aria-live="polite">{{ _('Open this tab to read the simulation output.') }}</p>
   <button type="button" class="btn btn-sm btn-outline-secondary epi-forecast-retry" hidden>{{ _('Retry') }}</button>
   <div class="epi-forecast-content"></div>

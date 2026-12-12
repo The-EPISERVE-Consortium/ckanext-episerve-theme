@@ -43,7 +43,7 @@
 {% set overview = h.episerve_data_overview(pkg) if not hide_files else none %}
 {# The tab of the type comes first and is called "Overview" for every type; the shared tabs follow. #}
 {% set first_tab = 'overview' if overview else 'simulation' if has_simulation else 'forecast' if has_forecast else 'publication' if publication else 'scenario' if scenario_qid else ('pathogen-card' if card_qid else ('card' if card else ('resources' if not hide_files else 'info'))) %}
-<div class="primary col-12{% if card or card_qid or scenario_qid or publication or overview %} epi-model-page{% endif %}" role="main">
+<div class="primary col-12{% if card or card_qid or scenario_qid or publication or overview or (run_header and is_run) %} epi-model-page{% endif %}" role="main">
 
   {# Upper card, the same for every type: pills | date and Manage, the type's icon, title, then the type's own text. #}
   {% set head = h.episerve_entry_head(pkg, publication.title if publication else run_header.title if run_header else h.dataset_display_name(pkg)) %}
@@ -67,7 +67,8 @@
     {% if publication %}
     {# A publication: authors, then journal and DOI; its keywords are in the tab. #}
     {% snippet "package/snippets/publication_head.html", view=publication %}
-    {% elif run_header %}
+    {% elif run_header and not is_run %}
+    {# A run whose Overview is hidden from this visitor; otherwise its Summary says what the run did. #}
     <div class="epi-ds-desc">
       <p>{{ _('Run of model') }}
         {% if run_header.model_qid %}<a href="{{ h.url_for(pkg.type ~ '.read', id=run_header.model_qid | lower, version=run_header.model_version) if run_header.model_version else h.url_for(pkg.type ~ '.read', id=run_header.model_qid | lower) }}">{{ run_header.model }}</a>{% else %}{{ run_header.model }}{% endif %}{% if not run_header.model_version %} <span>({{ _(run_header.model_version_note or 'version not recorded') }})</span>{% endif %}{% if run_header.sources %}
@@ -81,7 +82,7 @@
       {% endif %}
       {% if run_header.notes %}{{ h.render_markdown(run_header.notes) }}{% endif %}
     </div>
-    {% elif pkg.notes and head.kind not in ('benchmark', 'scenario-card', 'pathogen-card') and not (head.kind == 'model' and card) and not (head.kind == 'dataset' and overview) %}
+    {% elif pkg.notes and head.kind not in ('benchmark', 'scenario-card', 'pathogen-card', 'model-run') and not (head.kind == 'model' and card) and not (head.kind == 'dataset' and overview) %}
     {# The description from the entry's source. A long one shows its first lines and a "Show more" button.
        A benchmark has none here: its Overview shows the target and the windows. Nor a scenario card:
        the Summary of its Overview is the long version of the same text. Nor a model with a card or a
@@ -229,12 +230,14 @@
       {% endif %}
       {% if has_simulation %}
       <div class="epi-pane" id="tab-simulation"{% if first_tab != 'simulation' %} style="display:none"{% endif %}>
-        {% snippet "package/snippets/simulation_preview.html", qid=pkg.name, simulation=simulation %}
+        {% set results %}{% snippet "package/snippets/simulation_preview.html", qid=pkg.name, simulation=simulation %}{% endset %}
+        {% if run_header %}{% snippet "package/snippets/run_overview.html", run=h.episerve_run_overview(pkg, run_header), results=results, pkg_type=pkg.type %}{% else %}{{ results }}{% endif %}
       </div>
       {% endif %}
       {% if has_forecast %}
       <div class="epi-pane" id="tab-forecast"{% if first_tab != 'forecast' %} style="display:none"{% endif %}>
-        {% snippet "package/snippets/forecast_preview.html", qid=pkg.name, version=ver.commit if ver else None %}
+        {% set results %}{% snippet "package/snippets/forecast_preview.html", qid=pkg.name, version=ver.commit if ver else None %}{% endset %}
+        {% if run_header %}{% snippet "package/snippets/run_overview.html", run=h.episerve_run_overview(pkg, run_header), results=results, pkg_type=pkg.type %}{% else %}{{ results }}{% endif %}
       </div>
       {% endif %}
       <div class="epi-pane" id="tab-info"{% if first_tab != 'info' %} style="display:none"{% endif %}>

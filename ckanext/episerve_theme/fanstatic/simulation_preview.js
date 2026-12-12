@@ -187,7 +187,7 @@
     };
   }
 
-  /** Render one chart panel for a role (states or flows). */
+  /** Render one chart panel for a role (states, or flows: transitions per day). */
   async function panel(parent, title, result, group, offset) {
     if (!group.length) return;
     var section = el('section', null, parent, 'epi-forecast-panel');
@@ -243,12 +243,15 @@
       try {
         await loadApexCharts();
         await panel(content, 'States', result, states, 0);
-        await panel(content, 'Flows', result, flows, states.length);
+        // daily transitions; when they are all new infections (as in SEIR models), say so
+        var infections = flows.length && flows.every(function (c) { return /infection/i.test(c.name); });
+        await panel(content, infections ? 'New infections per day' : 'Transitions per day', result, flows, states.length);
       } catch (error) {
         chartError = error;
         el('p', error.message + ' Recorded files remain available in Resources.', content, 'epi-forecast-note');
       }
-      parameters(content, result.config);
+      // the parameters are a section of the run's Overview (run_overview.html); without it, a table here
+      if (!root.closest('.epi-run')) parameters(content, result.config);
       state.loaded = !chartError;
       retry.hidden = state.loaded;
       if (chartError) status.textContent = chartError.message;

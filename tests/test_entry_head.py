@@ -83,7 +83,7 @@ def test_a_run_header_keeps_its_title_and_sources():
               "sources": [], "sql": [], "notes": ""}
     html = render_page(package=package("type-model-run", status="success"), run_header=header)
     assert "Chronos run · 17 Oct 2026" in html and 'epi-entry-status-ok">Succeeded</span>' in html
-    assert html.index("epi-entry-title") < html.index("Run of model")
+    assert html.index("epi-entry-title") < html.index("Run of the model")
 
 
 @pytest.mark.parametrize("group, json_path, playbook, schema", [

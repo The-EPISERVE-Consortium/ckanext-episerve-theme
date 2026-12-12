@@ -210,4 +210,4 @@ def test_run_header_pins_from_displayed_run_version(proxy, monkeypatch):
     monkeypatch.setattr(module, '_fetch_fdo', fetch)
     result = module.episerve_run_header(package)
     assert calls == [('Q1234567', selected), ('Q4567890', source_commit)]
-    assert result['sources'] == [{'qid': 'Q4567890', 'title': 'Recorded source title', 'version': source_commit}]
+    assert result['sources'] == [{'qid': 'Q4567890', 'title': 'Recorded source title', 'version': source_commit, 'benchmark': False}]
