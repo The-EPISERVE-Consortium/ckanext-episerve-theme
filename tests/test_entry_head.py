@@ -102,6 +102,7 @@ def test_every_type_links_its_json_its_schema_and_its_playbook(group, json_path,
     assert h["schema_url"] == ("https://raw.githubusercontent.com/The-EPISERVE-Consortium/episerve_specs/main/"
                                f"src/episerve_specs/specs/{schema}/v1.schema.json")
     assert h["howto_url"].endswith("/releases/download/pdfs/" + playbook)
+    assert h["howto_label"] and h["howto_title"].startswith("How to")
 
 
 def test_no_json_link_without_a_qid():
@@ -109,8 +110,8 @@ def test_no_json_link_without_a_qid():
     assert head(pkg, "T")["json_url"] == ""
 
 
-def test_the_json_and_how_to_pills_follow_the_date():
+def test_the_json_schema_and_playbook_pills_follow_the_date():
     html = render_page(package=package("type-model", modified="2026-12-10T08:00:00Z"))
     row = html.split('class="epi-entry-row"', 1)[1].split("</div>", 1)[0]
-    assert row.index("epi-entry-date") < row.index('>JSON</a>') < row.index('>Schema</a>') < row.index('>How-To</a>')
+    assert row.index("epi-entry-date") < row.index('>JSON</a>') < row.index('>Schema</a>') < row.index('>Create a model</a>')
     assert 'href="https://doip.episerve.zib.de/doip/retrieve/Q1/model-card.json"' in row

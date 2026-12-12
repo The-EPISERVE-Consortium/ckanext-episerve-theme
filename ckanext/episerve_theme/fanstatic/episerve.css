@@ -702,7 +702,7 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
   line-height: 1.15;
   color: var(--epi-head-muted);
 }
-/* the JSON, Schema and How-To links after the date: shaped like the type pill, dark blue */
+/* the JSON, Schema and playbook links after the date: shaped like the type pill, dark blue */
 .epi-entry-link {
   display: inline-flex; align-items: center; padding: .3rem .7rem; border-radius: .45rem;
   background: #1d3a66; color: #fff;

@@ -33,11 +33,18 @@ TITLE_PREFIX = {"pathogen-card": "Pathogen card: ", "scenario-card": "Scenario c
 # record itself (a publication has no component: its content is the profile of the record).
 CARD_FILES = {"model": "model-card.json", "pathogen-card": "pathogen-card.json", "scenario-card": "scenario-card.json",
               "benchmark": "benchmark-definition.json"}
-# The How-To pill: the playbook of each type (PDFs of the release "pdfs" of episerve_playbooks).
+# The playbook pill: the playbook of each type (PDFs of the release "pdfs" of episerve_playbooks). A playbook says
+# how to make a new item of that type, so the pill names that action; its title is the playbook's title.
 PLAYBOOKS_URL = "https://github.com/The-EPISERVE-Consortium/episerve_playbooks/releases/download/pdfs/"
-PLAYBOOKS = {"dataset": "new-data-source.pdf", "model": "new-forecast-model.pdf", "model-run": "run-on-benchmark.pdf",
-             "benchmark": "new-benchmark.pdf", "pathogen-card": "pathogen-card.pdf",
-             "scenario-card": "scenario-card.pdf", "publication": "publication.pdf"}
+PLAYBOOKS = {
+    "dataset": ("new-data-source.pdf", "Add a dataset", "How to add a new data source to EPISERVE"),
+    "model": ("new-forecast-model.pdf", "Create a model", "How to create a new EPISERVE forecast model"),
+    "model-run": ("run-on-benchmark.pdf", "Run on a benchmark", "How to run a model and compare it on a benchmark"),
+    "benchmark": ("new-benchmark.pdf", "Create a benchmark", "How to create a benchmark on EPISERVE"),
+    "pathogen-card": ("pathogen-card.pdf", "Create a pathogen card", "How to create and maintain a pathogen card"),
+    "scenario-card": ("scenario-card.pdf", "Write a scenario card", "How to write a scenario card"),
+    "publication": ("publication.pdf", "Add a publication", "How to add a publication"),
+}
 # The Schema pill: the JSON Schema of what the JSON pill shows (raw file of episerve_specs on GitHub).
 SCHEMAS_URL = "https://raw.githubusercontent.com/The-EPISERVE-Consortium/episerve_specs/main/src/episerve_specs/specs/"
 SCHEMAS = {"model": "model_card", "pathogen-card": "pathogen_card", "scenario-card": "scenario_card",
@@ -122,7 +129,8 @@ def head(pkg, title, doip_url=DOIP_URL):
 
     return {"kind": kind, "label": label, "icon": icon, "subtype": subtype, "status": status, "date": date,
             "date_prefix": date_prefix if date else "", "title": title,
-            "json_url": json_url(pkg, kind, doip_url), "howto_url": PLAYBOOKS_URL + PLAYBOOKS[kind],
+            "json_url": json_url(pkg, kind, doip_url), "howto_url": PLAYBOOKS_URL + PLAYBOOKS[kind][0],
+            "howto_label": PLAYBOOKS[kind][1], "howto_title": PLAYBOOKS[kind][2],
             "schema_url": f"{SCHEMAS_URL}{SCHEMAS.get(kind, 'fdo')}/v1.schema.json"}
 
 
