@@ -4,27 +4,82 @@ data_overview.js reads the files and fills in the values. Links only to CKAN pag
   overview – data_overview.view(): kind and file links
 #}
 {% asset 'episerve_theme/data_overview' %}
-<section class="epi-ov" data-overview='{{ overview | tojson }}' data-days="{{ _('days') }}" data-steps="{{ _('steps') }}"
+<section class="epi-ov" data-overview='{{ overview | tojson }}' data-days="{{ _('days') }}" data-steps="{{ _('steps') }}" data-rows="{{ _('rows') }}" data-weeks="{{ _('weeks') }}" data-dates="{{ _('dates') }}"
          data-dataset-url="{{ h.url_for('dataset.read', id='QID') }}"
          data-api-url="{{ h.url_for('api.action', ver=3, logic_function='package_show') }}">
   <p class="epi-forecast-status" role="status" aria-live="polite">{{ _('Reading the data…') }}</p>
   {% if overview.kind == 'benchmark' %}
-  <dl class="epi-ov-facts" hidden>
-    <div><dt>{{ _('Target') }}</dt><dd><code data-ov="target"></code></dd></div>
-    <div><dt>{{ _('History (input)') }}</dt><dd><span data-ov="history"></span> <span class="epi-ov-sub" data-ov="history_days"></span></dd></div>
-    <div><dt>{{ _('Forecast window (test)') }}</dt><dd><span data-ov="test"></span> <span class="epi-ov-sub" data-ov="test_days"></span></dd></div>
-    <div><dt>{{ _('Forecast length') }}</dt><dd data-ov="length"></dd></div>
-  </dl>
-  <figure class="epi-ov-chart" hidden>
-    <div data-ov="chart"></div>
-    <figcaption><span class="epi-ov-key epi-ov-key-line"></span> <span data-ov="chart_label"></span>
-      <span class="epi-ov-key epi-ov-key-window"></span> {{ _('forecast window') }}</figcaption>
-  </figure>
-  <div class="epi-ov-sources" hidden>
-    <h3 class="epi-ov-h">{{ _('Where the data comes from') }}</h3>
-    <table class="epi-ov-src">
-      <tbody data-ov="sources" data-series="{{ _('Series') }}" data-covariates="{{ _('Covariates') }}"></tbody>
-    </table>
+  {# Like the cards: Summary and Benchmark at a glance, then plain headings over white boxes, Technical details last
+     (ui/html/benchmark-v3.html is the mockup). data_overview.js fills every value from benchmark-definition.json. #}
+  <div class="epi-card epi-bm" hidden>
+    <div class="epi-card-top">
+    <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
+      <div class="epi-pc-state">
+        <span class="epi-card-badge epi-card-badge-ok" data-ov="final">{{ _('Final') }}</span>
+        <span class="epi-card-badge epi-card-badge-bad" data-ov="retired" hidden>{{ _('Retired') }}</span>
+        <span class="epi-card-hint" data-ov="state_hint" data-final="{{ _('Finalized on') }}" data-unchanged="{{ _('Its data and files no longer change.') }}"
+              data-retired="{{ _('Retired on') }}"></span>
+      </div>
+      <div class="epi-model-desc">
+        <p data-ov="description"></p>
+        <p>{{ _('Models read the generated') }} <code>input.parquet</code>; {{ _('their forecasts are scored against') }} <code>reference.parquet</code>.</p>
+      </div>
+    </section>
+    <section class="epi-card-panel epi-card-status epi-card-facts epi-model-glance"><h3>{{ _('Benchmark at a glance') }}</h3>
+      <dl class="epi-facts">
+        <div><dt><i class="fa fa-bullseye" aria-hidden="true"></i><span>{{ _('Target') }}</span></dt><dd><code data-ov="target"></code></dd></div>
+        <div data-ov-optional="step"><dt><i class="fa fa-clock" aria-hidden="true"></i><span>{{ _('Time step') }}</span></dt><dd data-ov="step" data-daily="{{ _('Daily') }}" data-weekly="{{ _('Weekly') }}"></dd></div>
+        <div><dt><i class="fa fa-clock-rotate-left" aria-hidden="true"></i><span>{{ _('History') }}</span></dt><dd><span data-ov="history"></span> <span class="epi-io-hint" data-ov="history_days"></span></dd></div>
+        <div><dt><i class="fa fa-calendar-days" aria-hidden="true"></i><span>{{ _('Forecast window') }}</span></dt><dd><span data-ov="test"></span> <span class="epi-io-hint" data-ov="test_days"></span></dd></div>
+        <div><dt><i class="fa fa-arrows-left-right" aria-hidden="true"></i><span>{{ _('Forecast length') }}</span></dt><dd data-ov="length"></dd></div>
+        <div><dt><i class="fa fa-layer-group" aria-hidden="true"></i><span>{{ _('Covariates') }}</span></dt><dd data-ov="covariates" data-none="{{ _('none') }}"></dd></div>
+        <div><dt><i class="fa fa-code-commit" aria-hidden="true"></i><span>{{ _('Data version') }}</span></dt><dd><code data-ov="commit_short"></code> <span class="epi-io-hint">({{ _('pinned') }})</span></dd></div>
+      </dl>
+    </section>
+    </div>
+
+    <section class="epi-io-section epi-ov-chart" hidden><h2 class="epi-io-h">{{ _('Target series') }}</h2>
+      <figure class="epi-io-card epi-io-card-flat epi-bm-chart">
+        <div data-ov="chart"></div>
+        <figcaption><span class="epi-ov-key epi-ov-key-line"></span> <span data-ov="chart_label"></span>
+          <span class="epi-ov-key epi-ov-key-window"></span> {{ _('forecast window') }}</figcaption>
+      </figure>
+    </section>
+
+    <section class="epi-io-section"><h2 class="epi-io-h">{{ _('Data') }}</h2>
+      <p class="epi-io-sub">{{ _('Two generated files, built from the catalog datasets at the pinned data version. A model run reads the input file; its forecast is scored against the reference file.') }}</p>
+      <div class="epi-io-grid epi-bm-files">
+        <div class="epi-io-card">
+          <div class="epi-io-card-head"><span class="epi-io-pill">{{ _('Input') }}</span><code class="epi-io-file">input.parquet</code></div>
+          <p class="epi-io-lead">{{ _('The history: target and covariates.') }} <span class="epi-io-hint" data-ov="input_rows"></span></p>
+          <div class="epi-card-scroll"><table class="epi-io-table">
+            <thead><tr><th>{{ _('Column') }}</th><th>{{ _('Type') }}</th><th>{{ _('Description') }}</th></tr></thead>
+            <tbody data-ov="input_columns"></tbody>
+          </table></div>
+        </div>
+        <div class="epi-io-card">
+          <div class="epi-io-card-head"><span class="epi-io-pill">{{ _('Reference') }}</span><code class="epi-io-file">reference.parquet</code></div>
+          <p class="epi-io-lead">{{ _('The forecast window, target only.') }} <span class="epi-io-hint" data-ov="reference_rows"></span></p>
+          <div class="epi-card-scroll"><table class="epi-io-table">
+            <thead><tr><th>{{ _('Column') }}</th><th>{{ _('Type') }}</th><th>{{ _('Description') }}</th></tr></thead>
+            <tbody data-ov="reference_columns"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div class="epi-io-rules epi-bm-rules" hidden><i class="fa fa-circle-info" aria-hidden="true"></i><ul data-ov="rules"></ul></div>
+    </section>
+
+    <section class="epi-card-panel epi-model-technical"><h3>{{ _('Technical details') }}</h3>
+      <dl class="epi-facts">
+        <div><dt><i class="fa fa-calendar-plus" aria-hidden="true"></i><span>{{ _('Created') }}</span></dt><dd data-ov="created"></dd></div>
+        <div><dt><i class="fa fa-lock" aria-hidden="true"></i><span>{{ _('Finalized') }}</span></dt><dd data-ov="finalized"></dd></div>
+        <div><dt><i class="fa fa-code-commit" aria-hidden="true"></i><span>{{ _('Data version') }}</span></dt><dd><code data-ov="commit"></code></dd></div>
+        <div><dt><i class="fa fa-box-archive" aria-hidden="true"></i><span>{{ _('Files version') }}</span></dt><dd><code data-ov="files_commit"></code></dd></div>
+        <div><dt><i class="fa fa-fingerprint" aria-hidden="true"></i><span>{{ _('Input hash') }}</span></dt><dd><code data-ov="input_sha"></code></dd></div>
+        <div><dt><i class="fa fa-fingerprint" aria-hidden="true"></i><span>{{ _('Reference hash') }}</span></dt><dd><code data-ov="reference_sha"></code></dd></div>
+      </dl>
+      <details class="epi-bm-recipe" hidden><summary>{{ _('How the files are made (Python)') }}</summary><pre><code data-ov="recipe"></code></pre></details>
+    </section>
   </div>
   {% else %}
   <dl class="epi-ov-facts" hidden>

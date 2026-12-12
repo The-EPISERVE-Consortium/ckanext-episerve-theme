@@ -43,7 +43,7 @@
 {% set overview = h.episerve_data_overview(pkg) if not hide_files else none %}
 {# The tab of the type comes first and is called "Overview" for every type; the shared tabs follow. #}
 {% set first_tab = 'overview' if overview else 'simulation' if has_simulation else 'forecast' if has_forecast else 'publication' if publication else 'scenario' if scenario_qid else ('pathogen-card' if card_qid else ('card' if card else ('resources' if not hide_files else 'info'))) %}
-<div class="primary col-12{% if card or card_qid or scenario_qid or publication %} epi-model-page{% endif %}" role="main">
+<div class="primary col-12{% if card or card_qid or scenario_qid or publication or (overview and overview.kind == 'benchmark') %} epi-model-page{% endif %}" role="main">
 
   {# Upper card, the same for every type: pills | date and Manage, the type's icon, title, then the type's own text. #}
   {% set head = h.episerve_entry_head(pkg, publication.title if publication else run_header.title if run_header else h.dataset_display_name(pkg)) %}

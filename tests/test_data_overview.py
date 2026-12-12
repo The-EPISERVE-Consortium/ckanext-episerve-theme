@@ -116,3 +116,23 @@ vm.runInNewContext(fs.readFileSync(source, 'utf8').replace("  function initializ
     result = subprocess.run(['node', '-e', script, str(SOURCE), str(HYPARQUET), str(DATA / name), str(rows),
                              str(columns), json.dumps(dates)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_a_benchmark_overview_has_the_layout_of_the_cards():
+    """Summary and glance on top, then Target series, Data (input above reference) and Technical details last."""
+    overview = {'kind': 'benchmark', 'definition_url': 'https://doip.example/d.json', 'input_url': 'https://doip.example/i'}
+    html = render_page('benchmark-data', overview=overview)
+    assert 'epi-model-page' in html
+    order = ['>Summary</h3>', '>Benchmark at a glance</h3>', '>Target series</h2>', '>Data</h2>',
+             'epi-io-file">input.parquet', 'epi-io-file">reference.parquet', '>Technical details</h3>']
+    positions = [html.index(o) for o in order]
+    assert positions == sorted(positions)
+    for key in ('description', 'target', 'history', 'covariates', 'input_columns', 'reference_columns', 'rules',
+                'created', 'commit', 'input_sha', 'recipe'):
+        assert f'data-ov="{key}"' in html
+    assert 'Where the data comes from' not in html and 'Benchmark ID' not in html
+
+
+def test_a_dataset_overview_keeps_its_facts():
+    html = render_page('raw-data', overview={'kind': 'dataset', 'file': 'a.parquet', 'url': 'https://doip.example/a'})
+    assert 'data-ov="rows"' in html and 'Benchmark at a glance' not in html and 'epi-model-page' not in html

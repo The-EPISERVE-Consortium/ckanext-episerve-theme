@@ -865,19 +865,6 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-ov-key-line { height: 0; border-top: 2px solid #4a76a8; vertical-align: .2rem; }
 .epi-ov-key-window { background: #dce7f3; border: 1px dashed #8da6bf; }
 
-.epi-ov-src { border-collapse: collapse; font-size: .92rem; }
-.epi-ov-src th { font-weight: 600; color: var(--epi-head-muted); padding: .3rem 1.2rem .3rem 0; vertical-align: top; white-space: nowrap; }
-.epi-ov-src td { padding: .3rem 0; }
-.epi-ov-qid { font-size: .8rem; color: var(--epi-head-muted); margin: 0 .35rem 0 .2rem; }
-.epi-ov-chip {
-  display: inline-block;
-  font-size: .78rem;
-  background: var(--epi-pill-bg);
-  color: var(--epi-head-title);
-  border-radius: 999px;
-  padding: .05rem .55rem;
-  margin: .1rem .25rem .1rem 0;
-}
 .epi-ov [hidden] { display: none !important; }
 
 .epi-run-sql summary { cursor: pointer; }

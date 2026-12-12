@@ -1,7 +1,7 @@
 /* Model pages: section panels and responsive tables. */
 .epi-model-page { --preview-border: #c3d3ee; --preview-title: #101c46; }
 .epi-model-page .epi-ds-tab-content { padding:0; background:transparent; border:0; }  /* its panes are boxes of their own */
-.epi-model-page .epi-pane:not(#tab-card):not(#tab-pathogen-card):not(#tab-scenario) { background:white; border:1px solid var(--preview-border); padding:1.5rem; border-radius:.65rem; }
+.epi-model-page .epi-pane:not(#tab-card):not(#tab-pathogen-card):not(#tab-scenario):not(#tab-overview) { background:white; border:1px solid var(--preview-border); padding:1.5rem; border-radius:.65rem; }
 .epi-model-page .epi-card-panel { border:1px solid var(--preview-border); border-radius:.7rem; background:linear-gradient(115deg,#fff 45%,#f6f9ff); padding:1rem 1.65rem; margin:0 0 .85rem; }
 .epi-model-page .epi-card-panel h3 { margin:0 0 .75rem; color:var(--preview-title); font-size:1.2rem; font-weight:700; text-transform:none; letter-spacing:-.02em; line-height:1.3; }
 .epi-model-page .epi-card-panel h3 .epi-card-hint { font-size:inherit; color:inherit; font-weight:600; }
@@ -343,7 +343,7 @@
 .epi-io-req { display: inline-block; margin-left: .3rem; font-size: .68rem; color: #19629a; background: #e5f0fc; border-radius: .2rem; padding: 0 .3rem; }
 .epi-io-rules { display: flex; gap: .7rem; align-items: center; margin-top: .6rem; padding: .45rem .8rem; border: 1px solid #d3dfed; border-radius: .55rem; background: #f2f6fb; color: #344f74; font-size: .8rem; }
 .epi-io-rules ul { margin: 0; padding-left: 1rem; } .epi-io-rules .fa { color: #6387b1; }
-@media (max-width: 900px) { .epi-io-grid { grid-template-columns: 1fr; } .epi-io-params td:first-child { white-space: normal; } }
+@media (max-width: 900px) { .epi-io-grid { grid-template-columns: minmax(0, 1fr); } .epi-io-params td:first-child { white-space: normal; } }
 .epi-io-card:not(.epi-io-card-flat) .epi-io-table th:nth-child(1) { width: 30%; }
 .epi-io-card:not(.epi-io-card-flat) .epi-io-table th:nth-child(2) { width: 18%; }
 .epi-io-rules ul:has(> li:only-child) { list-style: none; padding-left: 0; }
@@ -375,3 +375,18 @@
 .epi-pc-section .epi-excluded { margin-top: 1rem; }
 .epi-pc-api { margin-top: .9rem; font-size: .8rem; }
 @media (max-width: 900px) { .epi-pc-section > .epi-card-scroll { overflow-x: auto; } }
+
+/* Benchmark Overview (snippets/data_overview.html): the cards' layout; the two files one below the other */
+.epi-bm .epi-pc-state { margin-bottom: .8rem; }
+.epi-bm .epi-io-grid.epi-bm-files { grid-template-columns: minmax(0, 1fr); }
+.epi-bm-files .epi-io-table th:nth-child(1) { width: 30%; }
+.epi-bm-files .epi-io-table th:nth-child(2) { width: 1%; white-space: nowrap; padding-right: 2rem; }
+.epi-bm-files .epi-io-table td { vertical-align: top; }
+.epi-bm .epi-bm-rules { margin-top: 1rem; }
+.epi-bm-chart { margin: 0; padding: 1rem 1.2rem .6rem; }
+.epi-bm-recipe { margin-top: 1rem; font-size: .85rem; }
+.epi-bm-recipe summary { cursor: pointer; font-weight: 600; color: #1f6fae; }
+.epi-bm-recipe pre { margin: .6rem 0 0; max-height: 22rem; overflow: auto; background: #f6f8fb; border: 1px solid #dbe3ee;
+  border-radius: .5rem; padding: .8rem 1rem; font-size: .75rem; line-height: 1.45; white-space: pre; }
+.epi-bm-recipe code { color: inherit; background: none; padding: 0; }
+.epi-bm .epi-io-section.epi-ov-chart { margin: 1.6rem 0 1.2rem; }

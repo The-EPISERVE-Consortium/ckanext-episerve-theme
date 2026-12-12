@@ -1,7 +1,8 @@
 /* Overview tab of datasets and benchmarks (snippets/data_overview.html).
  * Dataset: reads only the end of the Parquet file (HTTP Range) for rows, columns, the date column's first and last
- * value (row group statistics) and the size. Benchmark: reads benchmark-definition.json and the target column of
- * input.parquet for a small chart of the history with the forecast window marked. Values are set as text. */
+ * value (row group statistics) and the size. Benchmark: reads benchmark-definition.json for the Summary, the glance,
+ * the two files with the source of each column, and the technical details, and the target column of input.parquet
+ * for a small chart of the history with the forecast window marked. Values are set as text. */
 (function () {
   'use strict';
   var TAIL = 64 * 1024, MAX_INPUT = 16 * 1024 * 1024;
@@ -100,12 +101,13 @@
 
   /** The target over the history as a line, and the forecast window after it as a dashed band. */
   function chart(parent, values, testDays, first, testFirst, testLast, label) {
-    var w = 800, h = 170, left = 44, bottom = 22, top = 8, n = values.length + testDays;
+    var w = 800, h = 170, bottom = 22, top = 8, n = values.length + testDays;
     var finite = values.filter(function (v) { return v !== null && Number.isFinite(v); });
     var high = Math.max.apply(null, finite.concat([0])), raw = high / 3 || 1;
     var mag = Math.pow(10, Math.floor(Math.log10(raw)));
     var step = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; });
     var max = step * Math.ceil(high / step || 1);
+    var left = 14 + 6.6 * number(Math.round(max)).length;
     function x(i) { return left + i * (w - left - 4) / Math.max(n - 1, 1); }
     function y(v) { return top + (1 - v / max) * (h - top - bottom); }
     var root = svg('svg', {viewBox: '0 0 ' + w + ' ' + h, role: 'img', 'aria-label': label,
@@ -122,55 +124,174 @@
     svg('polyline', {points: points.join(' '), fill: 'none', stroke: '#4a76a8', 'stroke-width': '1.8',
       'stroke-linejoin': 'round'}, root);
     svg('text', {x: left, y: h - 5}, root, first);
-    svg('text', {x: x0, y: h - 5, 'text-anchor': 'middle'}, root, testFirst);
+    if (x1 - x0 > 75) svg('text', {x: x0, y: h - 5, 'text-anchor': 'middle'}, root, testFirst);
     svg('text', {x: w - 4, y: h - 5, 'text-anchor': 'end'}, root, testLast);
   }
 
-  async function title(root, qid) {
-    try {
-      var r = await fetch(root.dataset.apiUrl + '?id=' + encodeURIComponent(qid.toLowerCase()), {credentials: 'same-origin'});
-      var body = await r.json();
-      return (body.result && body.result.title) || qid;
-    } catch (e) { return qid; }
+  var titles = {};
+  /** The catalog title of a dataset (one request per QID), or the QID. */
+  function title(root, qid) {
+    if (!titles[qid]) {
+      titles[qid] = fetch(root.dataset.apiUrl + '?id=' + encodeURIComponent(qid.toLowerCase()), {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (body) { return (body.result && body.result.title) || qid; })
+        .catch(function () { return qid; });
+    }
+    return titles[qid];
   }
 
-  async function sourceRow(root, body, heading, qid, chips) {
-    var row = el('tr', null, body);
-    el('th', heading, row).scope = 'row';
-    var cell = el('td', null, row);
-    var link = el('a', await title(root, qid), cell);
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /** '2021-08-01' -> '1 Aug 2021'; '' for anything else. */
+  function date(value) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
+    return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : '';
+  }
+  /** '1 Aug – 30 Sep 2022', or with both years when they differ. */
+  function span(first, last) {
+    var a = date(first), b = date(last);
+    if (!a || !b) return a || b;
+    return a.slice(-4) === b.slice(-4) ? a.slice(0, -5) + ' – ' + b : a + ' – ' + b;
+  }
+  function daysBetween(first, last) {
+    return Math.round((Date.parse(String(last).slice(0, 10)) - Date.parse(String(first).slice(0, 10))) / 864e5) + 1;
+  }
+  function short(hash, n) { hash = String(hash || ''); return hash.length > n ? hash.slice(0, n) + '…' : hash; }
+
+  /** A link to the catalog page of a dataset, named by its title. */
+  function datasetLink(root, qid, parent) {
+    var link = el('a', qid, parent);
     link.href = root.dataset.datasetUrl.replace(/QID$/, encodeURIComponent(qid.toLowerCase()));
-    el('span', qid, cell, 'epi-ov-qid');
-    chips.forEach(function (c) { el('span', c, cell, 'epi-ov-chip'); });
+    title(root, qid).then(function (t) { link.textContent = t; });
+    return link;
+  }
+
+  /** Text, code and links into one element: strings stay text, {code} becomes <code>, {qid} a dataset link. */
+  function parts(root, parent, list) {
+    list.forEach(function (p) {
+      if (typeof p === 'string') parent.appendChild(document.createTextNode(p));
+      else if (p.code !== undefined) el('code', p.code, parent);
+      else if (p.qid) datasetLink(root, p.qid, parent);
+    });
+  }
+
+  function filters(list) {
+    var out = [];
+    (list || []).forEach(function (f, i) { if (i) out.push(', '); out.push({code: f[0] + ' = ' + f[1]}); });
+    return out;
+  }
+
+  /** One row of a file's column table: role and name, type, description with its source as a hint. */
+  function columnRow(root, body, role, name, type, text, source) {
+    var row = el('tr', null, body);
+    var first = el('td', null, row);
+    el('b', role, first); el('br', null, first); el('code', name, first, 'epi-io-name');
+    el('td', type, row);
+    var cell = el('td', text, row);
+    if (source && source.length) {
+      cell.appendChild(document.createTextNode(' '));
+      parts(root, el('span', null, cell, 'epi-io-hint'), ['('].concat(source, [')']));
+    }
   }
 
   async function benchmarkOverview(root, spec) {
     var definition = await (await get(spec.definition_url)).json();
-    var b = definition.benchmark || {}, files = definition.generated_files || {};
-    var historyDays = (files.input || {}).rows, testDays = (files.reference || {}).rows || b.truth_points || 0;
-    var days = root.dataset.days, steps = root.dataset.steps;
-    set(root, 'target', b.target_column || '');
-    set(root, 'history', (b.history_start || '') + ' – ' + (b.history_end || ''));
-    set(root, 'history_days', historyDays ? number(historyDays) + ' ' + days : '');
-    set(root, 'test', (b.test_start || '') + ' – ' + (b.test_end || ''));
-    set(root, 'test_days', testDays ? number(testDays) + ' ' + days : '');
-    set(root, 'length', b.prediction_length ? number(b.prediction_length) + ' ' + steps : '');
-    root.querySelector('.epi-ov-facts').hidden = false;
+    var b = definition.benchmark || {}, files = definition.generated_files || {}, recipe = definition.recipe || {};
+    var input = files.input || {}, reference = files.reference || {};
+    var historyRows = input.rows, testRows = reference.rows || b.truth_points || 0;
+    var historyStart = b.history_start || input.first_date, historyEnd = b.history_end || input.last_date;
+    var steps = root.dataset.steps, rowsLabel = root.dataset.rows;
+    // the time step from the history: one row per day or per week, otherwise only "dates"
+    var gap = historyRows > 1 && historyStart && historyEnd ? (daysBetween(historyStart, historyEnd) - 1) / (historyRows - 1) : 0;
+    var daily = gap === 1, weekly = gap === 7;
+    var unit = daily ? root.dataset.days : weekly ? root.dataset.weeks : root.dataset.dates;
+    var perRow = daily ? 'One row per day, ' : weekly ? 'One row per week, ' : 'One row per date, ';
+    var covariates = b.covariates || [];
 
-    var body = root.querySelector('[data-ov="sources"]'), rows = [];
-    if (b.dataset_qid) {
-      rows.push(sourceRow(root, body, body.dataset.series, b.dataset_qid,
-        (b.filters || []).map(function (f) { return f[0] + ' = ' + f[1]; })));
+    // Summary
+    var hint = root.querySelector('[data-ov="state_hint"]');
+    if (b.retired_at) {
+      root.querySelector('[data-ov="final"]').hidden = true;
+      root.querySelector('[data-ov="retired"]').hidden = false;
+      hint.textContent = hint.dataset.retired + ' ' + date(b.retired_at) + '.';
+    } else {
+      hint.textContent = (b.finalized_at ? hint.dataset.final + ' ' + date(b.finalized_at) + '. ' : '') + hint.dataset.unchanged;
     }
-    (b.covariates || []).forEach(function (c, i) {
-      if (!c.dataset_qid) return;
-      rows.push(sourceRow(root, body, i === 0 ? body.dataset.covariates : '', c.dataset_qid,
-        (c.columns || []).concat((c.filters || []).map(function (f) { return f[0] + ' = ' + f[1]; }))));
-    });
-    // rows are appended as they are created, so the order stays series first, then covariates
-    await Promise.all(rows);
-    if (rows.length) root.querySelector('.epi-ov-sources').hidden = false;
+    var description = root.querySelector('[data-ov="description"]');
+    description.textContent = b.description || '';
+    description.hidden = !b.description;
 
+    // Benchmark at a glance
+    set(root, 'target', b.target_column || '');
+    var step = root.querySelector('[data-ov="step"]');
+    step.textContent = daily ? step.dataset.daily : weekly ? step.dataset.weekly : '';
+    root.querySelector('[data-ov-optional="step"]').hidden = !(daily || weekly);
+    set(root, 'history', span(historyStart, historyEnd));
+    set(root, 'history_days', historyRows ? '(' + number(historyRows) + ' ' + unit + ')' : '');
+    set(root, 'test', span(b.test_start, b.test_end));
+    set(root, 'test_days', testRows ? '(' + number(testRows) + ' ' + unit + ')' : '');
+    set(root, 'length', b.prediction_length ? number(b.prediction_length) + ' ' + steps : '');
+    var columnCount = covariates.reduce(function (n, c) { return n + (c.columns || []).length; }, 0);
+    var cov = root.querySelector('[data-ov="covariates"]');
+    if (!columnCount) cov.textContent = cov.dataset.none;
+    else {
+      cov.textContent = columnCount + (columnCount === 1 ? ' column' : ' columns') + ' from ';
+      covariates.forEach(function (c, i) {
+        if (i) cov.appendChild(document.createTextNode(', '));
+        if (c.dataset_qid) datasetLink(root, c.dataset_qid, cov);
+      });
+    }
+    set(root, 'commit_short', short(b.data_commit, 8).replace('…', ''));
+    root.querySelector('[data-ov="commit_short"]').title = b.data_commit || '';
+
+    // Data: the two files, each column with where it comes from
+    var target = b.dataset_qid ? [{qid: b.dataset_qid}] : [];
+    set(root, 'input_rows', historyRows ? '(' + number(historyRows) + ' ' + rowsLabel + ')' : '');
+    set(root, 'reference_rows', testRows ? '(' + number(testRows) + ' ' + rowsLabel + ')' : '');
+    var body = root.querySelector('[data-ov="input_columns"]');
+    var extra = [];
+    covariates.forEach(function (c) {
+      (c.columns || []).forEach(function (column) { extra.push({covariate: c, column: column}); });
+    });
+    var k = 0;
+    (input.columns || []).forEach(function (name) {
+      if (name === b.date_column) {
+        columnRow(root, body, 'Date', name, 'date', perRow + span(historyStart, historyEnd),
+          target.length ? ['from ', {code: b.date_column}, ' of '].concat(target) : []);
+      } else if (name === b.target_column) {
+        var f = filters(b.filters);
+        columnRow(root, body, 'Target', name, 'number', 'The target series',
+          target.length ? ['from '].concat(target, f.length ? [', filtered to '].concat(f) : []) : []);
+      } else {
+        var x = extra[k++] || {}, c = x.covariate || {};
+        var cf = filters(c.filters);
+        columnRow(root, body, 'Covariate', name, 'number', 'A covariate',
+          x.column ? [(c.aggregation ? c.aggregation + ' per date of ' : ''), {code: x.column}, ' from ']
+            .concat(c.dataset_qid ? [{qid: c.dataset_qid}] : [], cf.length ? [', filtered to '].concat(cf) : []) : []);
+      }
+    });
+    body = root.querySelector('[data-ov="reference_columns"]');
+    (reference.columns || []).forEach(function (name) {
+      if (name === b.date_column) columnRow(root, body, 'Date', name, 'date', perRow + span(b.test_start, b.test_end), ['same source as the input']);
+      else columnRow(root, body, 'Target', name, 'number', 'The true values the forecasts are scored against',
+        ['same source and filters as the input']);
+    });
+    var rules = root.querySelector('[data-ov="rules"]');
+    (recipe.rules || []).forEach(function (r) { el('li', r, rules); });
+    if (rules.children.length) root.querySelector('.epi-bm-rules').hidden = false;
+
+    // Technical details
+    set(root, 'created', date(b.created_at));
+    set(root, 'finalized', date(b.finalized_at));
+    [['commit', b.data_commit, ''], ['files_commit', files.commit, ''], ['input_sha', input.sha256, 'sha256 '],
+     ['reference_sha', reference.sha256, 'sha256 ']].forEach(function (row) {
+      var node = root.querySelector('[data-ov="' + row[0] + '"]');
+      node.textContent = row[1] ? row[2] + short(row[1], 16) : '–';
+      node.title = row[1] || '';
+    });
+    if (recipe.code) { set(root, 'recipe', recipe.code); root.querySelector('.epi-bm-recipe').hidden = false; }
+    root.querySelector('.epi-bm').hidden = false;
+
+    // the chart of the target over the history
     if (!window.hyparquet || !b.target_column) return;
     var response = await get(spec.input_url), data = await response.arrayBuffer();
     if (data.byteLength > MAX_INPUT) return;
@@ -180,7 +301,7 @@
       return v === null || v === undefined ? null : Number(v);
     });
     if (!values.length) return;
-    chart(root.querySelector('[data-ov="chart"]'), values, testDays, b.history_start || '', b.test_start || '',
+    chart(root.querySelector('[data-ov="chart"]'), values, testRows, historyStart || '', b.test_start || '',
       b.test_end || '', b.target_column);
     set(root, 'chart_label', b.target_column);
     root.querySelector('.epi-ov-chart').hidden = false;
@@ -190,7 +311,8 @@
     var status = root.querySelector('.epi-forecast-status'), retry = root.querySelector('.epi-forecast-retry');
     var spec = JSON.parse(root.dataset.overview);
     status.hidden = false; retry.hidden = true;
-    root.querySelectorAll('[data-ov="sources"], [data-ov="chart"]').forEach(function (n) { n.replaceChildren(); });
+    root.querySelectorAll('[data-ov="chart"], [data-ov="input_columns"], [data-ov="reference_columns"], [data-ov="rules"]')
+      .forEach(function (n) { n.replaceChildren(); });
     try {
       if (!window.hyparquet) throw new Error('The Parquet reader is unavailable. Please retry.');
       if (spec.kind === 'benchmark') await benchmarkOverview(root, spec);
