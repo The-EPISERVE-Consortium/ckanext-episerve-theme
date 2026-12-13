@@ -213,3 +213,10 @@ def test_a_citing_entry_gets_a_publications_tab():
 
 def test_the_index_extras_are_hidden_from_additional_info():
     assert {"cites_publications", "cited_by"} <= pub.HIDDEN_EXTRAS
+
+
+def test_a_publication_page_has_no_license_tab():
+    """The licence field is that of the catalogue record, not of the paper, so the tab is left out."""
+    html = render_page(package=package(), publication=pub.view(package()))
+    assert "License Information" not in html and 'id="tab-license"' not in html
+    assert "License Information" in render_page()

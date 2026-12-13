@@ -180,10 +180,13 @@
                 onclick="epiTab(this,'tab-api')"><i class="fa fa-code" aria-hidden="true"></i><span>{{ _('API Access') }}</span></button>
       </li>
       {% endif %}
+      {# A publication's licence field is the licence of our catalogue record, not of the paper; it is not shown. #}
+      {% if not publication %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab" type="button"
                 onclick="epiTab(this,'tab-license')"><i class="fa fa-scale-balanced" aria-hidden="true"></i><span>{{ _('License Information') }}</span></button>
       </li>
+      {% endif %}
     </ul>
     <div class="epi-ds-tab-content">
       {% if overview %}
@@ -298,6 +301,7 @@ curl -o "{{ res.name }}" "{{ file_url }}{{ '&' if '?' in file_url else '?' }}siz
         {% endfor %}
       </div>
       {% endif %}
+      {% if not publication %}
       <div class="epi-pane" id="tab-license" style="display:none">
         <div class="epi-license-section">
           <h3 class="epi-license-h">{{ _('Available License') }}</h3>
@@ -322,6 +326,7 @@ curl -o "{{ res.name }}" "{{ file_url }}{{ '&' if '?' in file_url else '?' }}siz
           {% endif %}
         {% endfor %}
       </div>
+      {% endif %}
     </div>
   </div>
 
