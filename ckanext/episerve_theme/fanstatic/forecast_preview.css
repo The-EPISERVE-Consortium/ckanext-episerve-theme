@@ -18,13 +18,40 @@
 .epi-forecast-source { overflow-wrap:anywhere; }
 @media(max-width:600px) { .epi-forecast-panel { padding:.65rem; } .epi-forecast-controls label { flex-wrap:wrap; } .epi-forecast-controls .epi-forecast-series { flex-basis:100%; width:100%; } }
 
-.epi-forecast-legend { font-size:.85rem; color:#334155; margin:.5rem 0; }
 .epi-forecast-content h4 { font-size:.95rem; color:var(--epi-navy,#1e3a5f); margin:1rem 0 .3rem; }
 
-.epi-forecast-full-range { border:0; background:transparent; color:#52657d; font-size:.75rem; padding:0 .2rem; white-space:nowrap; cursor:pointer; }
-.epi-forecast-chart .apexcharts-toolbar { max-width:none; gap:.15rem; }
-.epi-forecast-chart .apexcharts-toolbar-custom-icon { width:auto; }
 
 .epi-simulation-params table { font-size:.85rem; border-collapse:collapse; margin:.4rem 0 1rem; }
 .epi-simulation-params th,.epi-simulation-params td { padding:.3rem .7rem; border:1px solid #d5dce6; text-align:left; }
 .epi-simulation-params th { font-weight:600; color:#334155; background:#f4f6fa; }
+
+/* Chart panel: title, one toolbar (series choice left, buttons right), chart, legend, counts */
+.epi-fc-head h3 { margin:0; }
+.epi-fc-sub { margin:.2rem 0 0; font-size:.85rem; color:#52657d; overflow-wrap:anywhere; }
+.epi-fc-sub:empty { display:none; }
+.epi-fc-toolbar { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:.6rem 1rem;
+  margin:.8rem 0 .4rem; padding:.5rem .6rem; background:#f6f8fb; border:1px solid #e2e8f0; border-radius:.4rem; }
+.epi-fc-toolbar .epi-forecast-controls { margin:0; flex:1 1 30rem; flex-wrap:nowrap; min-width:0; }
+.epi-fc-toolbar .epi-forecast-controls .epi-forecast-series { flex:1 1 0; width:auto; min-width:0; }
+.epi-fc-label { display:block; font-size:.75rem; font-weight:600; color:#52657d; }
+.epi-fc-toolbar .epi-forecast-controls select { font-size:.85rem; color:#1f2a3a; background:#fff; }
+.epi-fc-fixed { display:block; margin-top:.15rem; font-size:.9rem; color:#1f2a3a; overflow-wrap:anywhere; }
+.epi-fc-fixed[hidden], .epi-forecast-controls select[hidden] { display:none; }
+.epi-fc-tools { display:flex; gap:.25rem; flex-wrap:nowrap; }
+.epi-fc-tool { border:1px solid #cfd8e3; background:#fff; color:#334e6d; border-radius:.3rem; height:2rem; min-width:2rem;
+  padding:0 .5rem; font-size:.8rem; cursor:pointer; white-space:nowrap; }
+.epi-fc-tool:hover, .epi-fc-tool:focus-visible { background:#eef3f9; border-color:#9fb3cb; }
+.epi-fc-legend { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; list-style:none; margin:.3rem 0 0; padding:0; font-size:.85rem; color:#334155; }
+.epi-fc-legend li { display:flex; align-items:center; gap:.45rem; }
+.epi-fc-key { display:inline-block; width:1.6rem; height:0; }
+.epi-fc-key-observed { border-top:2px solid #1f2a3a; }
+.epi-fc-key-heldout { border-top:2px dashed #111827; }
+.epi-fc-key-prediction { border-top:3px solid #1d5fa8; }
+.epi-fc-key-band { width:1.1rem; height:.8rem; background:rgba(47,111,179,.22); border-radius:2px; }
+.epi-fc-key-window { width:1.1rem; height:.8rem; background:#e9f0f9; border:1px solid #cdd9e8; border-radius:2px; }
+.epi-fc-foot { margin:.35rem 0 0; font-size:.75rem; color:#6b7c93; overflow-wrap:anywhere; }
+@media(max-width:600px) {
+  .epi-fc-toolbar .epi-forecast-controls { flex-wrap:wrap; flex-basis:100%; }
+  .epi-fc-toolbar .epi-forecast-controls .epi-forecast-series { flex-basis:100%; }
+  .epi-fc-tools { width:100%; justify-content:flex-end; }
+}

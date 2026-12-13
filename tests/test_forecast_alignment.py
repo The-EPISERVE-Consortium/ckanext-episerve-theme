@@ -13,7 +13,7 @@ def test_combined_chart_aligns_dates_weeks_positions_and_backtests():
     source = Path(__file__).parents[1] / 'ckanext/episerve_theme/fanstatic/forecast_preview.js'
     script = r'''
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
-const source = fs.readFileSync(process.argv[1], 'utf8').replace('}());', 'window.combine = combine; window.forecastTransition = forecastTransition; window.chartOptions = chartOptions;}());');
+const source = fs.readFileSync(process.argv[1], 'utf8').replace('}());', 'window.combine = combine; window.forecastTransition = forecastTransition; window.chartOptions = chartOptions; window.viewRanges = viewRanges; window.tickDate = tickDate;}());');
 const context = {window:{}, document:{readyState:'complete', getElementById:()=>null}};
 vm.runInNewContext(source, context);
 const combine = context.window.combine;
@@ -61,10 +61,18 @@ assert.equal(configuration.series[2].data.length, 2);
 assert.equal(configuration.series[3].data.length, 2);
 assert.equal(configuration.series[3].data[0].y, 2);
 assert.equal(configuration.series[3].data[1].y, 3);
-let reset;
-configuration.chart.toolbar.tools.customIcons[0].click({updateOptions:(value)=>{reset=value;}});
-assert.equal(reset.xaxis.min, future.points[0].axis_value);
-assert.equal(reset.xaxis.max, future.points[3].axis_value);
+const ranges = context.window.viewRanges(future);
+assert.equal(ranges.full.min, future.points[0].axis_value);
+assert.equal(ranges.full.max, future.points[3].axis_value);
+assert.equal(configuration.chart.toolbar.show, false); // Own toolbar; drag-to-zoom stays.
+assert.equal(configuration.colors[2], '#1d5fa8'); // Predictions are blue, not red.
+assert.equal(configuration.stroke.dashArray[4], 5); // Held-out observations are dashed.
+assert.equal(configuration.annotations.xaxis[0].x2, future.points[3].axis_value); // Forecast window shading.
+assert.equal(configuration.xaxis.title.text, 'Date');
+const tick = context.window.tickDate;
+const aug = Date.UTC(2022, 7, 12);
+assert.equal(tick(aug, aug, {w:{globals:{minX:aug - 300 * 86400000, maxX:aug}}}), 'Aug 2022');
+assert.equal(tick(aug, aug, {w:{globals:{minX:aug - 110 * 86400000, maxX:aug}}}), '12 Aug');
 
 assert.equal(future.points.length, 4); // Connector never inserts observations or predictions.
 future.points[1].history = null;

@@ -103,28 +103,94 @@
     return {from:last, to:first};
   }
 
+  /** Create a labelled selector that turns into plain text when there is only one choice.
+   *
+   * Args:
+   *   parent: Element receiving the label.
+   *   name: Visible and accessible selector name.
+   *
+   * Returns:
+   *   The select element; call fitSelect after filling it.
+   */
+  function selectorIn(parent, name) {
+    var label = el('label', null, parent, 'epi-forecast-series');
+    el('span', name, label, 'epi-fc-label');
+    var select = el('select', null, label);
+    select.setAttribute('aria-label', name);
+    el('span', null, label, 'epi-fc-fixed').hidden = true;
+    return select;
+  }
+
+  /** Show a selector with one choice as plain text. */
+  function fitSelect(select) {
+    var fixed = select.parentNode.querySelector('.epi-fc-fixed'), single = select.options.length <= 1;
+    select.hidden = single; fixed.hidden = !single;
+    fixed.textContent = single && select.options.length ? select.options[0].textContent : '';
+  }
+
+  /** Zoom, reset and download buttons for one chart.
+   *
+   * Args:
+   *   tools: Element receiving the buttons.
+   *   instance: Rendered chart.
+   *   ranges: {full, start} axis ranges from viewRanges.
+   *   filename: Name of the downloaded PNG.
+   */
+  function chartTools(tools, instance, ranges, filename) {
+    tools.replaceChildren();
+    tools.title = 'Drag across the chart to zoom into a range';
+    function button(label, title, icon, onClick) {
+      var node = el('button', icon ? null : label, tools, 'epi-fc-tool' + (icon ? '' : ' epi-fc-tool-text'));
+      node.type = 'button'; node.title = title;
+      if (icon) { node.setAttribute('aria-label', label); el('i', null, node, 'fa-solid ' + icon).setAttribute('aria-hidden', 'true'); }
+      node.addEventListener('click', onClick);
+    }
+    // updateOptions, not zoomX: the library ignores the first zoomX call after rendering.
+    function show(min, max) { return instance.updateOptions({xaxis:{min:min, max:max}}, false, false); }
+    function zoomBy(factor) {
+      var g = instance.w.globals, centre = (g.minX + g.maxX) / 2, half = (g.maxX - g.minX) * factor / 2;
+      show(Math.max(ranges.full.min, centre - half), Math.min(ranges.full.max, centre + half));
+    }
+    button('Zoom in', 'Zoom in', 'fa-magnifying-glass-plus', function () { zoomBy(0.5); });
+    button('Zoom out', 'Zoom out', 'fa-magnifying-glass-minus', function () { zoomBy(2); });
+    if (ranges.start.min !== ranges.full.min || ranges.start.max !== ranges.full.max) {
+      button('Forecast', 'Show the forecast and the time before it', null, function () { show(ranges.start.min, ranges.start.max); });
+    }
+    button('Full range', 'Show the full range', null, function () { show(ranges.full.min, ranges.full.max); });
+    button('Download', 'Download the chart as PNG', 'fa-download', function () {
+      instance.dataURI({scale:2}).then(function (image) {
+        var link = document.createElement('a'); link.href = image.imgURI; link.download = filename; link.click();
+      });
+    });
+  }
+
   /** Offer compatible input and prediction series together in one chart. */
   function combinedChart(parent, result) {
+    var root = parent.closest ? parent.closest('.epi-forecast') : null, titles = {};
+    try { JSON.parse((root && root.dataset.inputs) || '[]').forEach(function (input) { titles[input.qid] = input.title; }); } catch (error) { /* titles are optional */ }
     var choices = [];
     result.inputs.forEach(function (input) {
-      input.series.forEach(function (series) { choices.push({series:series, filename:input.filename, reference:input.reference}); });
+      input.series.forEach(function (series) { choices.push({series:series, filename:input.filename, reference:input.reference, qid:input.qid}); });
     });
-    var controls = el('div', null, parent, 'epi-forecast-controls');
-    var forecastLabel = el('label', 'Prediction series', controls, 'epi-forecast-series');
-    var forecasts = el('select', null, forecastLabel);
-    forecasts.setAttribute('aria-label', 'Prediction series');
+    var panel = el('section', null, parent, 'epi-forecast-panel');
+    var head = el('div', null, panel, 'epi-fc-head');
+    el('h3', 'Forecast results', head);
+    var sub = el('p', null, head, 'epi-fc-sub');
+    var toolbar = el('div', null, panel, 'epi-fc-toolbar');
+    var controls = el('div', null, toolbar, 'epi-forecast-controls');
+    var forecasts = selectorIn(controls, 'Prediction series');
     result.predictions.forEach(function (series, index) { var option = el('option', series.label, forecasts); option.value = index; });
-    var inputLabel = el('label', 'Input supplied series', controls, 'epi-forecast-series');
-    var inputSelect = el('select', null, inputLabel);
-    inputSelect.setAttribute('aria-label', 'Input supplied series');
-    var host = el('div', null, parent), selectedInputs = [], instance = null;
+    fitSelect(forecasts);
+    var inputSelect = selectorIn(controls, 'Input series');
+    var tools = el('div', null, toolbar, 'epi-fc-tools');
+    var host = el('div', null, panel), selectedInputs = [], instance = null;
 
     /** Replace the graph after a series choice while releasing library handlers. */
     async function render() {
       forecasts.disabled = true; inputSelect.disabled = true;
       destroyChart(instance);
       instance = null;
-      host.replaceChildren();
+      host.replaceChildren(); tools.replaceChildren(); sub.textContent = '';
       var input = selectedInputs[Number(inputSelect.value)];
       var forecast = result.predictions[Number(forecasts.value)];
       var references = input && input.reference && forecast ? input.reference.series.filter(function (series) {
@@ -133,8 +199,13 @@
         });
       }) : [];
       var merged = input || forecast ? [combine(input && input.series, forecast, references.length === 1 ? references[0] : null)] : [];
+      if (merged.length) {
+        sub.textContent = [input && titles[input.qid], merged[0].column,
+          merged[0].forecast_rows ? merged[0].forecast_rows + (merged[0].forecast_rows === 1 ? ' forecast step' : ' forecast steps') : '']
+          .filter(Boolean).join(' · ');
+      }
       try {
-        instance = await chart(host, 'Input supplied & recorded predictions', merged);
+        instance = await chart(host, tools, merged);
         return Boolean(instance);
       } finally {
         forecasts.disabled = !result.predictions.length; inputSelect.disabled = !selectedInputs.length;
@@ -149,8 +220,9 @@
       selectedInputs.forEach(function (choice, index) {
         var option = el('option', choice.series.label + ' · ' + choice.filename, inputSelect); option.value = index;
       });
-      if (!selectedInputs.length) { var option = el('option', 'No matching supplied input series', inputSelect); option.value = '-1'; }
+      if (!selectedInputs.length) { var option = el('option', 'No matching input series', inputSelect); option.value = '-1'; }
       inputSelect.disabled = !selectedInputs.length;
+      fitSelect(inputSelect);
       if (forecast) {
         var matching = selectedInputs.findIndex(function (choice) {
           return Object.keys(forecast.groups).every(function (key) { return choice.series.groups[key] === forecast.groups[key]; });
@@ -218,10 +290,43 @@
     return {min:selected[0].axis_value, max:selected[selected.length - 1].axis_value};
   }
 
+  /** The full axis range and the forecast-focused start view.
+   *
+   * Args:
+   *   series: Combined series from combine().
+   *
+   * Returns:
+   *   {full: {min, max}, start: {min, max}} in axis coordinates.
+   */
+  function viewRanges(series) {
+    var points = series.points;
+    return {full:{min:points[0].axis_value, max:points[points.length - 1].axis_value}, start:initialRange(series)};
+  }
+
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  /** Date axis ticks: "Aug 2022" when ticks are 45 days or more apart, else "12 Aug" (tooltips keep ISO dates). */
+  function tickDate(value, timestamp, opts) {
+    var g = opts && opts.w && opts.w.globals, span = g ? g.maxX - g.minX : Infinity;
+    var date = new Date(Number(timestamp !== undefined ? timestamp : value));
+    if (!Number.isFinite(date.getTime())) return '';
+    return span / 5 >= 45 * 86400000 ? MONTHS[date.getUTCMonth()] + ' ' + date.getUTCFullYear() : date.getUTCDate() + ' ' + MONTHS[date.getUTCMonth()];
+  }
+
+  /** Draw the forecast-window shading and the uncertainty band underneath the lines. */
+  function layerBehind(context) {
+    var band = context.el.querySelector('.apexcharts-rangeArea-series, .apexcharts-rangearea-series');
+    var lines = context.el.querySelector('.apexcharts-line-series');
+    if (band && lines && band.parentNode === lines.parentNode) lines.parentNode.insertBefore(band, lines);
+    var shading = context.el.querySelector('.apexcharts-xaxis-annotations'), first = band || lines;
+    if (shading && first && shading.parentNode === first.parentNode) first.parentNode.insertBefore(shading, first);
+  }
+
+  var WIDE = function () { return (window.innerWidth || 1024) > 600; };
+
   /** Build mixed range-area and line options from already aligned cached data. */
   function chartOptions(series) {
     var points = series.points, transition = forecastTransition(points);
-    var fullMin = points[0].axis_value, fullMax = points[points.length - 1].axis_value;
     var range = initialRange(series);
     var dateAxis = series.date_axis;
 
@@ -253,10 +358,9 @@
       chart: {
         type:hasBand ? 'rangeArea' : 'line', height:350, animations:{enabled:false}, fontFamily:'inherit',
         parentHeightOffset:0, redrawOnParentResize:true, redrawOnWindowResize:true,
-        toolbar:{show:true, autoSelected:'zoom', tools:{download:true, selection:false, zoom:true, zoomin:true, zoomout:true, pan:true, reset:false,
-          customIcons:[{icon:'<button type="button" class="epi-forecast-full-range">Full range</button>', title:'Show the full supplied range', index:0,
-            click:function (chart) { return chart.updateOptions({xaxis:{min:fullMin, max:fullMax}}, false, false); }}]}},
-        zoom:{enabled:true, type:'x', autoScaleYaxis:true}, events:{}
+        // The library's toolbar stays hidden (drag-to-zoom still works); chartTools draws the buttons.
+        toolbar:{show:false, autoSelected:'zoom'},
+        zoom:{enabled:true, type:'x', autoScaleYaxis:true}, events:{mounted:layerBehind, updated:layerBehind}
       },
       series: [
         {name:'Reported q10–q90', type:hasBand ? 'rangeArea' : 'line', data:band},
@@ -265,18 +369,25 @@
         {name:'Transition', type:'line', data:connector},
         {name:'Observed values', type:'line', data:lineData('observed')}
       ],
-      colors:['#c62828', '#111827', '#c62828', '#c62828', '#111827'],
-      stroke:{curve:'straight', width:[0, 2, 2, 2, 2], dashArray:0},
-      fill:{type:'solid', opacity:[0.16, 1, 1, 1, 1]},
-      markers:{size:[0, 0, 3, 0, 2], strokeWidth:0, hover:{sizeOffset:2}},
+      // Blue predictions and band, dark observations (dashed when held out); red stays free for errors.
+      colors:['#2f6fb3', '#1f2a3a', '#1d5fa8', '#1d5fa8', '#111827'],
+      stroke:{curve:'straight', width:[0, 2, 3, 3, 2], dashArray:[0, 0, 0, 0, 5]},
+      fill:{type:'solid', opacity:[0.2, 1, 1, 1, 1]},
+      markers:{size:0, strokeWidth:0, hover:{size:4}},
       dataLabels:{enabled:false}, legend:{show:false},
       xaxis:{type:dateAxis ? 'datetime' : 'numeric', min:range.min, max:range.max,
-             tickAmount:4, labels:{datetimeUTC:true, hideOverlappingLabels:true, formatter:formatX,
-                                  style:{colors:'#52657d', fontSize:'11px'}}, tooltip:{enabled:false}},
-      yaxis:{decimalsInFloat:3, labels:{style:{colors:'#52657d', fontSize:'11px'},
+             tickAmount:5, labels:{datetimeUTC:true, hideOverlappingLabels:true, rotate:0, formatter:dateAxis ? tickDate : formatX,
+                                  style:{colors:'#52657d', fontSize:'12px'}}, tooltip:{enabled:false},
+             title:{text:series.axis, style:{color:'#52657d', fontSize:'12px', fontWeight:500}}},
+      yaxis:{decimalsInFloat:3, title:{text:WIDE() ? series.column : undefined, style:{color:'#52657d', fontSize:'12px', fontWeight:500}},
+             labels:{style:{colors:'#52657d', fontSize:'12px'},
               formatter:function (value) { return Number.isFinite(value) ? Number(value.toPrecision(5)).toLocaleString() : ''; }}},
       grid:{borderColor:'#e2e8f0', padding:{left:8, right:12}},
-      annotations:{xaxis:forecast.length ? [{x:forecast[0].x, borderColor:'#64748b', strokeDashArray:4}] : []},
+      annotations:{xaxis:forecast.length ? [
+        {x:forecast[0].x, x2:forecast[forecast.length - 1].x, fillColor:'#dbe7f5', opacity:0.45, borderColor:'transparent',
+         label:{text:WIDE() ? 'Forecast window' : '', orientation:'horizontal', position:'top', textAnchor:'start', offsetX:6, offsetY:16,
+                borderWidth:0, style:{background:'transparent', color:'#334e6d', fontSize:'12px', fontWeight:500}}},
+        {x:forecast[0].x, borderColor:'#7b8fa8', strokeDashArray:4}] : []},
       tooltip:{shared:false, intersect:false, enabledOnSeries:[0, 1, 2, 4],
         custom:function (context) {
           var entry = context.w.config.series[context.seriesIndex].data[context.dataPointIndex];
@@ -288,44 +399,60 @@
           el('strong', point.x, box);
           el('div', series.column, box);
           if (Object.prototype.hasOwnProperty.call(point, 'history')) {
-            el('div', 'Input supplied: ' + (point.history === null ? 'missing' : point.history), box);
+            el('div', 'Observed (model input): ' + (point.history === null ? 'missing' : point.history), box);
             if (point.input_x && point.input_x !== point.x) el('div', 'Input label: ' + point.input_x, box);
           }
           if (Object.prototype.hasOwnProperty.call(point, 'value')) el('div', 'Prediction: ' + (point.value === null ? 'missing' : point.value), box);
-          if (Object.prototype.hasOwnProperty.call(point, 'observed')) el('div', 'Observed value: ' + (point.observed === null ? 'missing' : point.observed), box);
-          if (Number.isFinite(point.q10) && Number.isFinite(point.q90)) el('div', 'Reported q10: ' + point.q10 + ' · q90: ' + point.q90, box);
+          if (Object.prototype.hasOwnProperty.call(point, 'observed')) el('div', 'Observed (held out): ' + (point.observed === null ? 'missing' : point.observed), box);
+          if (Number.isFinite(point.q10) && Number.isFinite(point.q90)) el('div', '10–90% interval: ' + point.q10 + ' – ' + point.q90, box);
           return box.outerHTML;
         }
       },
-      responsive:[{breakpoint:600, options:{chart:{height:330}, xaxis:{tickAmount:2}, grid:{padding:{left:0, right:4}}}}]
+      responsive:[{breakpoint:600, options:{chart:{height:330}, xaxis:{tickAmount:3}, grid:{padding:{left:4, right:4}}}}]
     };
   }
 
-  /** Render the combined chart using ApexCharts' native zoom, pan, reset and export. */
-  async function chart(parent, title, allSeries) {
-    var panel = el('section', null, parent, 'epi-forecast-panel');
-    el('h3', title, panel);
-    var legend = el('p', 'Black: input supplied · Red: recorded predictions · Shading: reported q10–q90', panel, 'epi-forecast-legend');
-    var note = el('p', '', panel, 'epi-forecast-note');
+  /** Render the combined chart, its legend and its buttons.
+   *
+   * Args:
+   *   host: Element receiving notes, the chart, the legend and the counts.
+   *   tools: Toolbar element receiving the zoom, reset and download buttons.
+   *   allSeries: Combined series (at most one is drawn).
+   *
+   * Returns:
+   *   The rendered chart, or undefined when nothing could be drawn.
+   */
+  async function chart(host, tools, allSeries) {
+    var note = el('p', '', host, 'epi-forecast-note');
     if (!allSeries.length) { note.textContent = 'A reliable chart mapping is unavailable. Inspect the recorded files in Resources.'; return; }
     var series = allSeries[0];
-    if (series.observed_rows) legend.textContent += ' · Black: observed values';
     if (series.unaligned) {
       note.textContent = 'These recorded axes cannot be aligned reliably without guessing. Inspect the recorded input and predictions in Resources.'; return;
     }
     if (series.duplicate_x) { note.textContent = 'Repeated axis values make a single line ambiguous. Use the series selector or inspect the recorded files in Resources.'; return; }
     if (!series.points.length) { note.textContent = 'No values available.'; return; }
-    note.textContent = series.axis + ' · ' + series.input_rows + ' supplied rows · ' + series.forecast_rows + ' predictions' + (series.observed_rows ? ' · ' + series.observed_rows + ' observed values' : '') +
-      (series.sampled ? ' · input display is sampled' : '') + '. Input supplied does not imply every observation was used internally.';
-    var host = el('div', null, panel, 'epi-forecast-chart');
-    host.setAttribute('role', 'region'); host.setAttribute('aria-label', title + ': ' + series.label);
-    el('p', 'Drag to zoom. Use the toolbar to pan, reset the full range, or download the chart.', panel, 'epi-forecast-note');
+    note.remove();
+    var chartHost = el('div', null, host, 'epi-forecast-chart');
+    chartHost.setAttribute('role', 'region'); chartHost.setAttribute('aria-label', 'Forecast results: ' + series.label);
+    var legend = el('ul', null, host, 'epi-fc-legend');
+    function key(kind, text) { var item = el('li', null, legend); el('span', null, item, 'epi-fc-key epi-fc-key-' + kind); el('span', text, item); }
+    var hasHistory = series.points.some(function (point) { return Object.prototype.hasOwnProperty.call(point, 'history'); });
+    var hasBand = series.points.some(function (point) { return Number.isFinite(point.q10) && Number.isFinite(point.q90) && point.q10 <= point.q90; });
+    if (hasHistory) key('observed', 'Observed (model input)');
+    if (series.observed_rows) key('heldout', 'Observed (held out)');
+    if (series.forecast_rows) key('prediction', 'Prediction');
+    if (hasBand) key('band', '10–90% interval');
+    if (series.forecast_rows) key('window', 'Forecast window');
+    el('p', series.axis + ' · ' + series.input_rows + ' input rows · ' + series.forecast_rows + ' predictions' +
+      (series.observed_rows ? ' · ' + series.observed_rows + ' held-out observations' : '') +
+      (series.sampled ? ' · input display is sampled' : '') + '. The model may not have used every input row.', host, 'epi-fc-foot');
     // Omit chart.id: v3 copies its global named-chart registry into options,
     // creating cyclic configuration when a registered chart is later updated.
-    var instance = new window.ApexCharts(host, chartOptions(series));
+    var instance = new window.ApexCharts(chartHost, chartOptions(series));
     state.charts.push(instance);
     try {
       await instance.render();
+      chartTools(tools, instance, viewRanges(series), 'forecast.png');
     } catch (error) {
       state.charts = state.charts.filter(function (candidate) { return candidate !== instance; });
       try { instance.destroy(); } catch (cleanupError) { /* Rendering never completed. */ }
@@ -371,9 +498,10 @@
     options.series = [{name:yColumn.name, type:options.chart.type, data:points.map(function (point) {
       return {x:point.axis_value, y:point[file.prediction ? 'value' : 'history']};
     })}];
-    options.colors = [file.prediction ? '#c62828' : '#111827'];
+    options.colors = [file.prediction ? '#1d5fa8' : '#1f2a3a'];
     options.stroke = {curve:'straight', width:repeated ? 0 : 2, dashArray:0};
     options.fill = {opacity:1};
+    options.chart.events = {};
     options.markers = {size:repeated ? 3 : 2, strokeWidth:0, hover:{sizeOffset:2}};
     options.annotations = {};
     options.xaxis.title = {text:xColumn.name};
@@ -390,9 +518,6 @@
       if (dates) options.xaxis.tickAmount = 2;
     }
     options.xaxis.min = min; options.xaxis.max = max;
-    options.chart.toolbar.tools.customIcons[0].click = function (chart) {
-      return chart.updateOptions({xaxis:{min:min, max:max}}, false, false);
-    };
     options.tooltip = {shared:false, intersect:false, custom:function (context) {
       var point = points[context.dataPointIndex];
       if (!point) return '';
@@ -405,7 +530,7 @@
       });
       return box.outerHTML;
     }};
-    return {options:options, repeated:repeated, count:points.length};
+    return {options:options, repeated:repeated, count:points.length, ranges:{full:{min:min, max:max}, start:{min:min, max:max}}};
   }
 
   /** Offer a file and X/Y columns when automatic chart mapping is unavailable.
@@ -424,7 +549,8 @@
     var panel = el('section', null, parent, 'epi-forecast-panel epi-forecast-manual');
     el('h3', 'Choose chart axes', panel);
     el('p', 'Automatic mapping is unavailable for some recorded data. Choose a file and the columns to plot.', panel, 'epi-forecast-note');
-    var controls = el('div', null, panel, 'epi-forecast-controls');
+    var toolbar = el('div', null, panel, 'epi-fc-toolbar');
+    var controls = el('div', null, toolbar, 'epi-forecast-controls'), tools = el('div', null, toolbar, 'epi-fc-tools');
 
     /** Create one labelled column selector.
      *
@@ -448,7 +574,7 @@
 
     /** Reset column choices when the user changes the recorded file. */
     function chooseFile() {
-      destroyChart(instance); instance = null; host.replaceChildren();
+      destroyChart(instance); instance = null; host.replaceChildren(); tools.replaceChildren();
       xSelect.replaceChildren(); ySelect.replaceChildren();
       el('option', 'Choose a column', xSelect).value = '';
       el('option', 'Choose a numeric column', ySelect).value = '';
@@ -463,7 +589,7 @@
 
     /** Render only the chosen columns while preserving duplicate coordinates. */
     async function renderManual() {
-      destroyChart(instance); instance = null; host.replaceChildren();
+      destroyChart(instance); instance = null; host.replaceChildren(); tools.replaceChildren();
       if (xSelect.value === '' || ySelect.value === '') { note.textContent = 'Select X and Y columns to draw the chart.'; return; }
       var file = files[Number(fileSelect.value)], prepared = manualOptions(file, Number(xSelect.value), Number(ySelect.value));
       if (!prepared) { note.textContent = 'No numeric values with a usable X coordinate are available for these columns.'; return; }
@@ -476,7 +602,7 @@
       chartHost.setAttribute('role', 'region'); chartHost.setAttribute('aria-label', 'Selected columns chart');
       instance = new window.ApexCharts(chartHost, prepared.options);
       state.charts.push(instance);
-      try { await instance.render(); }
+      try { await instance.render(); chartTools(tools, instance, prepared.ranges, 'chart.png'); }
       catch (error) { destroyChart(instance); instance = null; note.textContent = 'The selected columns could not be plotted. Change the selection to retry.'; }
       finally { fileSelect.disabled = false; xSelect.disabled = false; ySelect.disabled = false; }
     }

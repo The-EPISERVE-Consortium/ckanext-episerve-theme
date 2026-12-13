@@ -39,9 +39,7 @@ prepared=options(single,0,1);
 assert.equal(prepared.options.series[0].data.length,1);
 assert.equal(prepared.options.series[0].data[0].y,0);
 assert(prepared.options.xaxis.min < prepared.options.xaxis.max);
-assert.equal(prepared.options.colors[0],'#c62828');
-let reset;
-prepared.options.chart.toolbar.tools.customIcons[0].click({updateOptions:value=>{reset=value;}});
-assert(reset.xaxis.min < reset.xaxis.max);
+assert.equal(prepared.options.colors[0],'#1d5fa8');
+assert(prepared.ranges.full.min < prepared.ranges.full.max);
 '''
     subprocess.run(['node', '-e', script, str(source)], check=True, capture_output=True, text=True)

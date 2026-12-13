@@ -236,8 +236,9 @@
       {% endif %}
       {% if has_forecast %}
       <div class="epi-pane" id="tab-forecast"{% if first_tab != 'forecast' %} style="display:none"{% endif %}>
-        {% set results %}{% snippet "package/snippets/forecast_preview.html", qid=pkg.name, version=ver.commit if ver else None %}{% endset %}
-        {% if run_header %}{% snippet "package/snippets/run_overview.html", run=h.episerve_run_overview(pkg, run_header), results=results, pkg=pkg, pkg_type=pkg.type %}{% else %}{{ results }}{% endif %}
+        {% set run_view = h.episerve_run_overview(pkg, run_header) if run_header else none %}
+        {% set results %}{% snippet "package/snippets/forecast_preview.html", qid=pkg.name, version=ver.commit if ver else None, inputs=run_view.inputs if run_view else none %}{% endset %}
+        {% if run_view %}{% snippet "package/snippets/run_overview.html", run=run_view, results=results, pkg=pkg, pkg_type=pkg.type %}{% else %}{{ results }}{% endif %}
       </div>
       {% endif %}
       <div class="epi-pane" id="tab-info"{% if first_tab != 'info' %} style="display:none"{% endif %}>

@@ -3,6 +3,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+import json
 import jinja2
 from jinja2 import nodes
 from jinja2.ext import Extension
@@ -152,6 +153,17 @@ def test_run_header_retains_links_and_escapes_recorded_sql():
     assert '&lt;script&gt;source&lt;/script&gt;' in html
     assert '&lt;script&gt;alert(1)&lt;/script&gt;' in html
     assert '<script>source</script>' not in html
+
+
+def test_the_forecast_chart_gets_the_titles_of_the_run_inputs_as_escaped_json():
+    """The chart shows the input's title above it; the title stays inert text inside the attribute."""
+    header = {'title': 'Test model run', 'model': 'model__test', 'model_qid': 'Q123', 'model_version': 'a' * 64,
+              'sources': [{'qid': 'Q456', 'title': "Berlin's <b>COVID</b>", 'version': 'b' * 64}], 'sql': [], 'notes': ''}
+    html = render_page(run_header=header)
+    attribute = html.split("data-inputs='", 1)[1].split("'", 1)[0]
+    assert '<' not in attribute and '\\u0027' in attribute  # the quote cannot end the attribute
+    data = json.loads(attribute)
+    assert data[0]['qid'] == 'Q456' and data[0]['title'] == "Berlin's <b>COVID</b>"
 
 
 @pytest.mark.parametrize('entry_type,restricted,authenticated,visible', [
