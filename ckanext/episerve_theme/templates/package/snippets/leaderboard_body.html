@@ -15,7 +15,7 @@ leaderboard.html puts it into the tab and draws the chart from the JSON at the e
       <thead><tr>
         <th>{{ _('Rank') }}</th><th>{{ _('Model') }}</th><th class="epi-lb-hide-sm">{{ _('Scored run') }}</th>
         {% for key, label, _v in view.rows[0].metrics %}
-        <th class="num{% if key == view.rank_by %} rankby{% else %} epi-lb-hide-sm{% endif %}">{{ _(label) }}{% if key == view.rank_by %} ↓{% endif %}</th>
+        <th class="num{% if key == view.rank_by %} rankby{% else %} epi-lb-hide-sm{% endif %}">{{ label }}{% if key == view.rank_by %} ↓{% endif %}</th>
         {% endfor %}
       </tr></thead>
       <tbody>
@@ -37,7 +37,7 @@ leaderboard.html puts it into the tab and draws the chart from the JSON at the e
   </div>
   <div class="epi-lb-chart">
     <h4>{{ _('Forecasts against the true values') }}</h4>
-    <p>{% if view.window %}{{ _('Forecast window') }} {{ view.window }}. {% endif %}{{ _('Lines: median forecasts. Shaded: the 10–90% range of') }}
+    <p>{% if view.window %}{{ _('Forecast window') }} {{ view.window }}. {% endif %}{{ _('Lines: median forecasts. Shaded: the range from the 10th to the 90th percentile of') }}
       <b class="epi-lb-bandname">{{ view.rows[0].model }}</b>; {{ _("click a model's name to show its range.") }}</p>
     <div class="epi-lb-apex" role="img" aria-label="{{ _('Forecasts of the ranked models against the true values') }}"></div>
     <div class="epi-lb-legend">

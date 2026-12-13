@@ -93,7 +93,7 @@ def render_body(v, api_url="https://api.example/benchmarks/1/leaderboard?rank_by
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(TEMPLATES), autoescape=True)
     h = SimpleNamespace(url_for=lambda route, id=None: f"/dataset/{id}")
     return env.get_template("package/snippets/leaderboard_body.html").render(
-        view=v, api_url=api_url, h=h, _=lambda text: text)
+        view=v, api_url=api_url, h=h, _=lambda text: text % {})   # CKAN's gettext %-formats every text
 
 
 def test_body_shows_the_ranking_with_mae_first():
