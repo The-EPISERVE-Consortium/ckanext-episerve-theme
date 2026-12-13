@@ -88,7 +88,7 @@
   {% for c in view.categories %}
   {% if view.categories|length > 1 %}<h4 class="epi-card-category">{{ _(c.label) }}</h4>{% endif %}
   <div class="epi-card-scroll"><table class="epi-card-table epi-param-table">
-    <thead><tr><th class="epi-col-toggle"><span class="sr-only">{{ _('Show evidence') }}</span></th><th>{{ _('Parameter') }}</th>{% if by_subtype %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}<th class="epi-col-values">{{ _('Values') }}</th><th class="epi-col-evidence">{{ _('Evidence') }}</th><th>{{ _('Checked') }}</th><th>{{ _('Not in use') }}</th></tr></thead>
+    <thead><tr><th class="epi-col-toggle"><span class="sr-only">{{ _('Show evidence') }}</span></th><th>{{ _('Parameter') }}</th>{% if by_subtype %}<th class="epi-col-subtype">{{ _('Subtype') }}</th>{% endif %}<th class="epi-col-values">{{ _('Values') }}</th><th class="epi-col-evidence">{{ _('Evidence') }}</th></tr></thead>
     <tbody>
     {% for p in c.parameters %}
     {% set row_id = 'epi-par-' ~ c.id ~ '-' ~ loop.index %}
@@ -96,12 +96,12 @@
       <td class="epi-col-toggle">{% if p.evidence %}<button type="button" class="epi-param-toggle" aria-expanded="false" aria-controls="{{ row_id }}-ev" aria-label="{{ _('Show evidence') }}: {{ p.parameter }}{% if p.subtype %} ({{ p.subtype }}){% endif %}"></button>{% endif %}</td>
       <td>{% if p.definition %}<span class="epi-card-term" title="{{ p.definition }}">{{ p.parameter }}</span>{% else %}{{ p.parameter }}{% endif %}</td>{% if by_subtype %}<td class="epi-col-subtype">{{ p.subtype or _('Not specified') }}</td>{% endif %}
       <td>{% for line in p.ranges %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
-      <td><span class="epi-evidence-count{% if not p.records %} epi-evidence-none{% endif %}">{{ p.records }} {{ _('evidence record') if p.records == 1 else _('evidence records') }}</span></td>
-      <td>{{ p.checked }}</td><td>{{ p.excluded }}</td>
+      {# the records in use and how many of them are checked (a bar), then the records not in use #}
+      <td class="epi-col-evidence">{% if p.records %}<span class="epi-ev-bar" role="img" aria-label="{{ p.checked }} {{ _('of') }} {{ p.records }} {{ _('records in use checked') }}"><span style="width: {{ (100 * p.checked / p.records) | round(1) }}%"></span></span><span class="epi-ev-text">{{ p.checked }}/{{ p.records }} {{ _('checked') }}</span>{% else %}<span class="epi-ev-none">{{ _('No record in use') }}</span>{% endif %}{% if p.excluded %}<span class="epi-ev-unused">{{ p.excluded }} {{ _('not in use') }}</span>{% endif %}</td>
     </tr>
     {% if p.evidence %}
     <tr class="epi-evidence-row" id="{{ row_id }}-ev" data-subtype="{{ p.subtype_id }}" data-row="{{ row_id }}" hidden>
-      <td colspan="{{ 6 + (1 if by_subtype else 0) }}"><div class="epi-evidence-box">
+      <td colspan="{{ 4 + (1 if by_subtype else 0) }}"><div class="epi-evidence-box">
         <div class="epi-evidence-title">{{ _('Supporting evidence') }} &mdash; {{ p.parameter }}{% if by_subtype %} ({{ p.subtype or _('Not specified') }}){% endif %}</div>
         {{ evidence_table(p.evidence, nested=True) }}
       </div></td>

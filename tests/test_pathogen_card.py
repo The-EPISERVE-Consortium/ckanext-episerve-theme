@@ -376,7 +376,8 @@ def test_body_puts_the_numbered_evidence_under_its_parameter_row():
     box = shown.index('class="epi-evidence-row"')
     assert row < box < shown.index('id="epi-ev-1"') < shown.index('id="epi-ev-2"')
     assert 'aria-controls="epi-par-other-1-ev"' in shown and 'id="epi-par-other-1-ev"' in shown
-    assert "2 evidence records" in shown and "Supporting evidence &mdash; Incubation period" in shown
+    assert '<span class="epi-ev-text">2/2 checked</span><span class="epi-ev-unused">1 not in use</span>' in shown
+    assert 'style="width: 100.0%"' in shown and "Supporting evidence &mdash; Incubation period" in shown
 
 
 def test_a_record_can_be_linked_by_its_id():
@@ -390,7 +391,8 @@ def test_a_record_can_be_linked_by_its_id():
 def test_a_parameter_without_evidence_in_use_has_no_box_to_open():
     card = values_card({"summary": {"mean": 3}, "excluded_reason": "x"})
     shown, _ = parts(render_body(pc.view(answer(card))))
-    assert "0 evidence records" in shown and "epi-param-toggle" not in shown and "epi-evidence-row" not in shown
+    assert '<span class="epi-ev-none">No record in use</span><span class="epi-ev-unused">1 not in use</span>' in shown
+    assert "epi-ev-bar" not in shown and "epi-param-toggle" not in shown and "epi-evidence-row" not in shown
 
 # ── subtype filter ────────────────────────────────────────────────────────────
 

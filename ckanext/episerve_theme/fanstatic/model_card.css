@@ -160,8 +160,12 @@
 .epi-param-toggle::before { content:"\203A"; display:inline-block; font-size:1.15rem; font-weight:700; transition:transform .15s; }
 .epi-param-toggle[aria-expanded="true"]::before { transform:rotate(90deg); }
 .epi-param-row:has(.epi-param-toggle[aria-expanded="true"]) td { background:#eef4fc; border-bottom-color:transparent; }
-.epi-evidence-count { display:inline-block; padding:.05rem .6rem; border-radius:1rem; background:#e3edf9; color:#1e4f86; font-size:.78rem; white-space:nowrap; }
-.epi-evidence-count.epi-evidence-none { background:#eef1f5; color:#6b7a90; }
+/* the Evidence column: a bar of the checked share of the records in use, the count below, then the records not in use */
+.epi-ev-bar { display:block; height:.42rem; max-width:10rem; margin:.4rem 0 .3rem; border-radius:999px; background:#c9d9ec; overflow:hidden; }
+.epi-ev-bar > span { display:block; height:100%; border-radius:999px; background:#3f8f5b; }
+.epi-ev-text { display:block; font-size:.86rem; line-height:1.35; color:#33475f; white-space:nowrap; }
+.epi-ev-none { display:block; font-size:.86rem; line-height:1.35; color:#6b7a90; white-space:nowrap; }
+.epi-ev-unused { display:block; font-size:.8rem; color:#8a5a00; white-space:nowrap; }
 .epi-model-page .epi-card-table tr.epi-evidence-row > td { padding:.15rem .5rem .8rem 1.6rem; background:#eef4fc; }
 .epi-evidence-box { border:1px solid #c9d8ee; border-radius:.4rem; background:#fff; padding:.5rem .6rem .3rem; }
 .epi-evidence-title { margin:0 0 .35rem; font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#344c70; }
