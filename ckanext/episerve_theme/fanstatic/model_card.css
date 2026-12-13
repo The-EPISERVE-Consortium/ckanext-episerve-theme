@@ -522,6 +522,8 @@ details.epi-fl-item:not([open]) .epi-fl-desc { display: -webkit-box; -webkit-lin
 .epi-rel-h { margin-bottom:.3rem; font-size:.8rem; color:#52657d; }
 .epi-rel-params ul { margin:0; padding:0; list-style:none; }
 .epi-rel-params li { padding:.3rem 0; font-size:.9rem; }
-.epi-rel-params a { font-weight:600; color:#1e3a5f; }
-.epi-rel-sub { display:block; font-size:.8rem; color:#52657d; }
+.epi-rel-param { display:block; font-weight:700; color:#14284b; }
+.epi-rel-value { display:block; margin:.2rem -.4rem 0; padding:.2rem .4rem; border-radius:.35rem; color:#1f2a3a; text-decoration:none !important; }
+.epi-rel-value:hover, .epi-rel-value:focus-visible { background:#e6eef8; }
+.epi-rel-sub { display:block; font-size:.78rem; color:#52657d; }
 @media(max-width:900px) { .epi-pub-grid-2 { grid-template-columns:1fr; } .epi-pub-grid-2 > .epi-rel { order:-1; } }

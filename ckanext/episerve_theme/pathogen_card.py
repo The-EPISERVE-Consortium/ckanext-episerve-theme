@@ -201,8 +201,10 @@ def cited_parameters(answer, doi: str) -> dict | None:
         doi: DOI of the publication.
 
     Returns:
-        ``{"pathogen": short name or species, "parameters": [{"name", "subtypes", "count", "record"}]}`` in the
-        order the card lists them (``record``: id of the first such record, the anchor in the card), or None.
+        ``{"pathogen": short name or species, "parameters": [{"name", "subtypes", "count", "record", "values"}]}``
+        in the order the card lists them, or None. ``record`` is the id of the first such record (the anchor in
+        the card); ``values`` has one item per record: ``id``, ``label`` (subtype and group of people),
+        ``estimate`` (the reported numbers, as in the card) and ``note`` (first sentence of its notes).
     """
     card = _dict(_dict(answer).get("card"))
     wanted = _doi(doi)
@@ -214,12 +216,16 @@ def cited_parameters(answer, doi: str) -> dict | None:
         if _doi(_dict(record.get("source")).get("doi")) != wanted or not _text(record.get("parameter")):
             continue
         key = _text(record.get("parameter"))
-        entry = found.setdefault(key, {"name": _name(key), "subtypes": [], "count": 0, "record": _text(record.get("id"))})
+        entry = found.setdefault(key, {"name": _name(key), "subtypes": [], "count": 0, "record": _text(record.get("id")),
+                                       "values": []})
         entry["count"] += 1
         subtype = _text(record.get("subtype"))
         label = subtypes.get(subtype, subtype) if subtype else ""
         if label and label not in entry["subtypes"]:
             entry["subtypes"].append(label)
+        note = re.split(r"(?<=[.!?])\s", _text(record.get("notes")).strip(), maxsplit=1)[0]
+        entry["values"].append({"id": _text(record.get("id")), "estimate": "; ".join(_estimate(record)),
+                                "label": ", ".join(p for p in (label, _group(_dict(record.get("context")))) if p), "note": note})
     pathogen = _dict(card.get("pathogen"))
     return {"pathogen": _text(pathogen.get("short_name")) or _text(pathogen.get("species")), "parameters": list(found.values())}
 

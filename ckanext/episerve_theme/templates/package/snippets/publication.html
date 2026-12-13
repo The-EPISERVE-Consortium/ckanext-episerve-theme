@@ -22,7 +22,9 @@
         <span class="epi-rel-kind">{{ _(e.label) }}</span><span class="epi-rel-title">{{ e.title }}</span><i class="fa-solid fa-chevron-right epi-rel-go" aria-hidden="true"></i></a>
       {% if e.parameters %}
       <div class="epi-rel-params"><div class="epi-rel-h">{{ _('Parameters from this paper') }}</div><ul>
-        {% for p in e.parameters %}<li><a href="{{ h.url_for('dataset.read', id=e.name) }}#{{ p.record }}">{{ p.name }}</a><span class="epi-rel-sub">{% if p.subtypes %}{{ p.subtypes | join(', ') }} &middot; {% endif %}{{ p.count }} {{ _('record') if p.count == 1 else _('records') }}</span></li>
+        {% for p in e.parameters %}<li><span class="epi-rel-param">{{ p.name }}</span>
+          {% for v in p['values'] %}<a class="epi-rel-value" href="{{ h.url_for('dataset.read', id=e.name) }}#{{ v.id }}"{% if v.note %} title="{{ v.note }}"{% endif %}>{% if v.label %}<span class="epi-rel-sub">{{ v.label }}</span>{% endif %}{{ v.estimate or _('no value') }}</a>
+          {% endfor %}</li>
         {% endfor %}</ul></div>
       {% endif %}
     </div>

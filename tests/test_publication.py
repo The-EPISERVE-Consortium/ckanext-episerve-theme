@@ -172,23 +172,31 @@ def test_a_card_lists_the_parameters_it_takes_from_a_paper():
                        "subtypes": [{"id": "alpha", "name": "Alpha (B.1.1.7)"}, {"id": "delta", "name": "Delta"}],
                        "records": [
                            {"id": "ev-1", "parameter": "serial_interval", "source": {"doi": "10.1/other"}},
-                           {"id": "ev-2", "parameter": "generation_time", "subtype": "alpha", "source": {"doi": "10.1016/S1473-3099(22)00001-9"}},
+                           {"id": "ev-2", "parameter": "generation_time", "subtype": "alpha", "unit": "days", "context": {"age_min": 15},
+                            "notes": "Intrinsic generation time. Household study.",
+                            "summary": {"mean": 5.5, "uncertainty": [{"statistic": "mean", "limits": [4.7, 6.5], "level": 95, "type": "credible_interval"}]},
+                            "source": {"doi": "10.1016/S1473-3099(22)00001-9"}},
                            {"id": "ev-3", "parameter": "generation_time", "subtype": "delta", "source": {"doi": "https://doi.org/10.1016/s1473-3099(22)00001-9"}},
                            {"id": "ev-4", "parameter": "serial_interval", "subtype": "alpha", "source": {"doi": "10.1016/S1473-3099(22)00001-9"}}]}}
     found = pc.cited_parameters(answer, "10.1016/S1473-3099(22)00001-9")
     assert found["pathogen"] == "SARS-CoV-2"
-    assert found["parameters"] == [{"name": "Generation time", "subtypes": ["Alpha (B.1.1.7)", "Delta"], "count": 2, "record": "ev-2"},
-                                   {"name": "Serial interval", "subtypes": ["Alpha (B.1.1.7)"], "count": 1, "record": "ev-4"}]
+    assert [(p["name"], p["subtypes"], p["count"], p["record"]) for p in found["parameters"]] == [
+        ("Generation time", ["Alpha (B.1.1.7)", "Delta"], 2, "ev-2"), ("Serial interval", ["Alpha (B.1.1.7)"], 1, "ev-4")]
+    first = found["parameters"][0]["values"][0]
+    assert first == {"id": "ev-2", "label": "Alpha (B.1.1.7), age 15+", "estimate": "mean 5.5 days (95% CrI 4.7–6.5)",
+                     "note": "Intrinsic generation time."}
     assert pc.cited_parameters(answer, "") is None and pc.cited_parameters({}, "10.1/x") is None
 
 
 def test_a_publication_page_shows_related_resources_next_to_the_abstract():
     citing = [{"name": "q5", "title": "SARS-CoV-2", "label": "Pathogen card", "icon": "fa-virus",
-               "parameters": [{"name": "Generation time", "subtypes": ["Alpha"], "count": 2, "record": "ev-0107"}]},
+               "parameters": [{"name": "Generation time", "subtypes": ["Alpha"], "count": 2, "record": "ev-0107",
+                               "values": [{"id": "ev-0107", "label": "Alpha", "estimate": "mean 5.5 days", "note": "Intrinsic <i>time</i>."}]}]},
               {"name": "q6", "title": "A <b>model</b>", "label": "Model", "icon": "fa-cube", "parameters": []}]
     html = render_page(package=package(), publication=pub.view(package()), citing=citing)
     assert "epi-pub-grid-2" in html and html.index(">Abstract</h3>") < html.index("Related EPISERVE resources")
-    assert 'href="/dataset/q5#ev-0107">Generation time</a>' in html and "Alpha &middot; 2 records" in html
+    assert 'href="/dataset/q5#ev-0107" title="Intrinsic &lt;i&gt;time&lt;/i&gt;."><span class="epi-rel-sub">Alpha</span>mean 5.5 days</a>' in html
+    assert '<span class="epi-rel-param">Generation time</span>' in html
     assert "A &lt;b&gt;model&lt;/b&gt;" in html and "Cited by" not in html
     plain = render_page(package=package(), publication=pub.view(package()))
     assert "Related EPISERVE resources" not in plain and "epi-pub-grid-2" not in plain
