@@ -56,7 +56,7 @@ class Snippets(Extension):
                             'package/snippets/pathogen_card.html', 'package/snippets/scenario_card.html',
                             'package/snippets/pathogen_card_api.html', 'package/snippets/model_inputs.html',
                             'package/snippets/publication.html', 'package/snippets/publication_links.html',
-                            'package/snippets/publication_head.html', 'package/snippets/entry_head_row.html',
+                            'package/snippets/publication_head.html', 'package/snippets/entry_head_row.html', 'package/snippets/entry_head_actions.html',
                             'package/snippets/version_banner.html', 'package/snippets/data_overview.html',
                             'package/snippets/model_card.html', 'package/snippets/run_overview.html'):
             return ''
@@ -197,7 +197,8 @@ def test_benchmarks_and_scenario_cards_have_no_description_in_the_header(group):
 
 def test_a_model_links_all_its_runs_within_ckan():
     html = render_page(package=_entry('type-model', 'Zero-shot forecast.'))
-    assert '<a href="/dataset/?q=extras_model_qid:Q1793997474911">All runs of this model &rarr;</a>' in html
+    nav = html.split('class="epi-entry-nav"', 1)[1].split('</div>', 1)[0]
+    assert '<a href="/dataset/?q=extras_model_qid:Q1793997474911">' in nav and 'All runs of this model</a>' in nav
     assert 'All runs of this model' not in render_page(package=_entry('type-raw-data', 'x'))
 
 

@@ -102,7 +102,7 @@ def test_every_type_links_its_json_its_schema_and_its_playbook(group, json_path,
     assert h["schema_url"] == ("https://raw.githubusercontent.com/The-EPISERVE-Consortium/episerve_specs/main/"
                                f"src/episerve_specs/specs/{schema}/v1.schema.json")
     assert h["howto_url"].endswith("/releases/download/pdfs/" + playbook)
-    assert h["howto_label"] and h["howto_title"].startswith("How to")
+    assert h["howto_title"].startswith("How to")
 
 
 def test_no_json_link_without_a_qid():
@@ -110,8 +110,12 @@ def test_no_json_link_without_a_qid():
     assert head(pkg, "T")["json_url"] == ""
 
 
-def test_the_json_schema_and_playbook_pills_follow_the_date():
+def test_json_schema_and_guide_are_in_the_last_row_of_the_header():
     html = render_page(package=package("type-model", modified="2026-12-10T08:00:00Z"))
-    row = html.split('class="epi-entry-row"', 1)[1].split("</div>", 1)[0]
-    assert row.index("epi-entry-date") < row.index('>JSON</a>') < row.index('>Schema</a>') < row.index('>Create a model</a>')
-    assert 'href="https://doip.episerve.zib.de/doip/retrieve/Q1/model-card.json"' in row
+    top = html.split('class="epi-entry-row"', 1)[1].split("</div>", 1)[0]
+    assert "epi-entry-date" in top and ">JSON</a>" not in top and "Guide" not in top
+    head_html = html.split('<header class="epi-entry-head', 1)[1].split("</header>", 1)[0]
+    actions = head_html.split('class="epi-entry-actions"', 1)[1]
+    assert head_html.index("epi-entry-title") < head_html.index("epi-entry-actions")
+    assert actions.index("epi-entry-nav") < actions.index(">JSON</a>") < actions.index(">Schema</a>") < actions.index("> Guide</a>")
+    assert 'href="https://doip.episerve.zib.de/doip/retrieve/Q1/model-card.json"' in actions

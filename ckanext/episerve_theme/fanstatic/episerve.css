@@ -702,15 +702,6 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
   line-height: 1.15;
   color: var(--epi-head-muted);
 }
-/* the JSON, Schema and playbook links after the date: shaped like the type pill, dark blue */
-.epi-entry-link {
-  display: inline-flex; align-items: center; padding: .3rem .7rem; border-radius: .45rem;
-  background: #1d3a66; color: #fff;
-  font-size: .78rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; line-height: 1.2;
-  text-decoration: none;
-}
-.epi-entry-link + .epi-entry-link { margin-left: -.4rem; }
-.epi-entry-link:hover, .epi-entry-link:focus { background: #10264a; color: #fff; text-decoration: none; }
 .epi-entry-status {
   display: inline-block;
   padding: .2rem .65rem;
@@ -770,11 +761,28 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
   color: var(--epi-link, #1f6fae); font-size: .85rem; font-weight: 600; cursor: pointer;
 }
 .epi-desc-more:hover { text-decoration: underline; }
-.epi-entry-head .epi-desc-runs { position: relative; z-index: 1; margin: .45rem 0 0; font-size: .88rem; font-weight: 600; }
 
-/* the icon of the type on the right, under the Manage button; the text keeps clear of it */
-/* the icon of the type (a transparent PNG), centred on the right, on a soft gradient with waves at the bottom
-   (waves.svg via --epi-waves, set in read.html) that run behind the text */
+/* last row: a model's runs on the left; JSON and Schema as quiet links and the Guide button on the right */
+.epi-entry-actions {
+  position: relative; z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
+  margin-top: 1rem;
+}
+.epi-entry-nav a { font-size: .9rem; font-weight: 600; color: var(--epi-link, #1f6fae); text-decoration: none; }
+.epi-entry-nav a:hover { text-decoration: underline; }
+.epi-entry-nav .fa { margin-right: .3rem; }
+.epi-entry-tools { display: flex; align-items: center; gap: 1.1rem; margin-left: auto; }
+.epi-entry-quiet { font-size: .9rem; color: var(--epi-head-text); text-decoration: none; }
+.epi-entry-quiet .fa { font-size: .72rem; color: var(--epi-head-muted); margin-right: .3rem; }
+.epi-entry-quiet:hover, .epi-entry-quiet:focus { color: var(--epi-head-title); text-decoration: underline; }
+.epi-entry-guide {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .95rem; border-radius: .45rem;
+  background: #1d3a66; color: #fff; font-size: .86rem; font-weight: 600; text-decoration: none;
+}
+.epi-entry-guide:hover, .epi-entry-guide:focus { background: #10264a; color: #fff; text-decoration: none; }
+
+/* the icon of the type (a transparent PNG), small in the top right corner above the last row, on a soft gradient with
+   waves at the bottom (waves.svg via --epi-waves, set in read.html) that run behind the text */
 .epi-entry-head.epi-entry-has-graphic {
   min-height: 9.5rem;
   background-image: var(--epi-waves), linear-gradient(100deg, #f1f6fc 0%, #e9f1fa 55%, #e3edf8 100%);
@@ -784,24 +792,26 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 }
 .epi-entry-graphic {
   position: absolute;
-  top: 50%;
+  top: 1rem;
   right: 1.5rem;
-  width: 8.5rem;
-  height: 7.25rem;  /* fits the lowest header (9.5rem) with room above and below */
-  transform: translateY(-50%);
+  width: 5.5rem;
+  height: 4.5rem;
   object-fit: contain;
   object-position: center;
   pointer-events: none;
 }
+/* the first row (with Manage on its right) and the text keep clear of it */
+.epi-entry-has-graphic .epi-entry-row,
 .epi-entry-has-graphic .epi-entry-title,
 .epi-entry-has-graphic .epi-ds-desc,
 .epi-entry-has-graphic .epi-pub-authors,
-.epi-entry-has-graphic .epi-pub-doi { max-width: calc(100% - 11rem); }
+.epi-entry-has-graphic .epi-pub-doi { max-width: calc(100% - 8rem); }
 
 /* narrower, the icon is hidden and the text takes the whole width; the waves stay */
 @media (max-width: 900px) {
   .epi-entry-head.epi-entry-has-graphic { min-height: 0; background-size: 100% 55%, 100% 100%; }
   .epi-entry-graphic { display: none; }
+  .epi-entry-has-graphic .epi-entry-row,
   .epi-entry-has-graphic .epi-entry-title,
   .epi-entry-has-graphic .epi-ds-desc,
   .epi-entry-has-graphic .epi-pub-authors,
@@ -812,6 +822,7 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
   .epi-entry-title { font-size: 1.3rem; }
   .epi-entry-break { display: block; flex-basis: 100%; height: 0; }
   .epi-entry-date { border-left: 0; padding-left: 0; }
+  .epi-entry-tools { margin-left: 0; }
 }
 
 /* Overview tab of datasets and benchmarks (package/snippets/data_overview.html); header tokens above */

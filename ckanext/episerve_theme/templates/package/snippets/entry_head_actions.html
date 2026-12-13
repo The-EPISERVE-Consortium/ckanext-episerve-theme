@@ -1,0 +1,15 @@
+{#
+The last row of the shared entry header: on the left the links of the type (a model: all its runs, within CKAN), on
+the right the entry's JSON (DOIP), its JSON Schema and the Guide button (the playbook of the type). `head` is
+h.episerve_entry_head(pkg, title); `runs_url` is set only for a model.
+#}
+<div class="epi-entry-actions">
+  {% if runs_url %}
+  <div class="epi-entry-nav"><a href="{{ runs_url }}"><i class="fa fa-clock-rotate-left" aria-hidden="true"></i> {{ _('All runs of this model') }}</a></div>
+  {% endif %}
+  <div class="epi-entry-tools">
+    {% if head.json_url %}<a class="epi-entry-quiet" href="{{ head.json_url }}" title="{{ _('The JSON of this entry (DOIP)') }}"><i class="fa fa-code" aria-hidden="true"></i>JSON</a>{% endif %}
+    {% if head.schema_url %}<a class="epi-entry-quiet" href="{{ head.schema_url }}" title="{{ _('The JSON Schema of this JSON (GitHub)') }}"><i class="fa fa-code" aria-hidden="true"></i>{{ _('Schema') }}</a>{% endif %}
+    {% if head.howto_url %}<a class="epi-entry-guide" href="{{ head.howto_url }}" title="{{ _(head.howto_title) }} (PDF)"><i class="fa fa-book-open" aria-hidden="true"></i> {{ _('Guide') }}</a>{% endif %}
+  </div>
+</div>
