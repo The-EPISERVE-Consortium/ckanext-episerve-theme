@@ -1,0 +1,72 @@
+{#
+The parameters of a model (its card) or of a run (its config.json), one row each; a click on a row opens its
+description. Shared by model_card.html and run_overview.html.
+
+`params`: model_card.parameter_rows (mode 'model') or run_overview.view's parameters (mode 'run').
+A run first shows the values it set; "All" adds the defaults it ran with. "changed" marks a value other than the
+model's default.
+#}
+{% set run = mode == 'run' %}
+{% set n_set = (params | rejectattr('default') | list | length) if run else 0 %}
+{% set toggle = run and 0 < n_set < params | length %}
+{% set n_changed = (params | selectattr('changed') | list | length) if run else 0 %}
+<div class="epi-pl-wrap">
+  {% if toggle or n_changed or not run %}
+  <div class="epi-pl-head">
+    {% if toggle %}
+    <div class="epi-pl-toggle" role="group" aria-label="{{ _('Parameters shown') }}">
+      <button type="button" aria-pressed="true" data-epi-pl="set">{{ _('Set by this run') }} ({{ n_set }})</button><button type="button" aria-pressed="false" data-epi-pl="all">{{ _('All') }} ({{ params | length }})</button>
+    </div>
+    {% endif %}
+    <span class="epi-pl-count">
+      {%- if run -%}
+        {%- if n_changed %}{{ n_changed }} {{ _('differs from the model\'s default') if n_changed == 1 else _('differ from the model\'s default') }}{% endif -%}
+      {%- else -%}
+        {{ params | length }} {{ _('parameter') if params | length == 1 else _('parameters') }}{% set n_req = params | selectattr('required') | list | length %}{% if n_req %} · {{ n_req }} {{ _('required') }}{% endif %} · {{ _('click a row for its description') }}
+      {%- endif -%}
+    </span>
+  </div>
+  {% endif %}
+  <div class="epi-pl{% if not run %} epi-pl-model{% endif %}">
+    <div class="epi-pl-cols" aria-hidden="true"><span>{{ _('Parameter') }}</span>{% if run %}<span>{{ _('Value') }}</span>{% else %}<span>{{ _('Default') }}</span><span>{{ _('Type and range') }}</span>{% endif %}<span></span></div>
+    {% for p in params %}
+    {% if run %}
+    <details{% if toggle and p.default %} data-epi-default hidden{% endif %}>
+      <summary><span class="epi-pl-name"><code>{{ p.name }}</code></span>
+        <span class="epi-pl-val">{% if p.value != '' %}{{ p.value }}{% else %}<span class="epi-pl-empty">{{ _('empty') }}</span>{% endif %}{% if p.default %}<span class="epi-pl-def">{{ _('default') }}</span>{% endif %}{% if p.changed %}<span class="epi-pl-chg">{{ _('changed') }}</span>{% endif %}</span></summary>
+      <div class="epi-pl-body">
+        <p>{{ p.description or _('The model card does not describe this parameter.') }}</p>
+        {% if p.changed %}<p class="epi-pl-facts">{{ _('Model default') }}: <code>{{ p.model_default if p.model_default != '' else _('empty') }}</code></p>{% endif %}
+      </div>
+    </details>
+    {% else %}
+    <details>
+      <summary><span class="epi-pl-name"><code>{{ p.name }}</code>{% if p.required %}<span class="epi-pl-req">{{ _('required') }}</span>{% endif %}</span>
+        <span class="epi-pl-val">{% if p.default == '""' %}<span class="epi-pl-empty">{{ _('empty') }}</span>{% elif p.default %}{{ p.default }}{% else %}<span class="epi-pl-empty">–</span>{% endif %}</span>
+        <span class="epi-pl-meta">{{ p.type }}{% if p.range %} · {{ p.range }}{% endif %}</span></summary>
+      <div class="epi-pl-body">
+        <p>{{ p.description or _('The model card does not describe this parameter.') }}</p>
+        {% if p.pathogen %}<p class="epi-pl-facts">{{ _('From a pathogen card') }}: <code>{{ p.pathogen.parameter }}</code>{% if p.pathogen.details %} ({{ p.pathogen.details }}){% endif %}</p>{% endif %}
+        {% if p.examples %}<p class="epi-pl-facts">{{ _('Examples') }}: <code>{{ p.examples }}</code></p>{% endif %}
+      </div>
+    </details>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% if toggle %}
+  <script>
+  (function () {
+    var wrap = document.currentScript.parentNode;
+    var buttons = wrap.querySelectorAll('[data-epi-pl]');
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === button ? 'true' : 'false'); });
+        wrap.querySelectorAll('details[data-epi-default]').forEach(function (row) {
+          row.hidden = button.getAttribute('data-epi-pl') === 'set';
+        });
+      });
+    });
+  })();
+  </script>
+  {% endif %}
+</div>

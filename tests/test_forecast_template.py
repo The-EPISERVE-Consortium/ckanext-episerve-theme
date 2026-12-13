@@ -58,7 +58,8 @@ class Snippets(Extension):
                             'package/snippets/publication.html', 'package/snippets/publication_links.html',
                             'package/snippets/publication_head.html', 'package/snippets/entry_head_row.html', 'package/snippets/entry_head_actions.html',
                             'package/snippets/version_banner.html', 'package/snippets/data_overview.html',
-                            'package/snippets/model_card.html', 'package/snippets/run_overview.html'):
+                            'package/snippets/model_card.html', 'package/snippets/run_overview.html',
+                            'package/snippets/param_list.html', 'package/snippets/file_list.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
@@ -93,7 +94,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
     helpers = SimpleNamespace(
         episerve_version=lambda pkg: None, episerve_run_header=lambda pkg: run_header,
         episerve_simulation=lambda pkg: simulation, episerve_run_overview=lambda pkg, header: run_overview.view(pkg, header, None, {}, {}), episerve_data_overview=lambda pkg: overview, episerve_entry_head=entry_head.head,
-        url_for_static=lambda path: '/static' + path,
+        url_for_static=lambda path: '/static' + path, episerve_signed_url=lambda url: url,
         render_markdown=lambda text: Markup('<p>' + text + '</p>'), get_translated=lambda pkg, key: pkg.get(key) or '',
         url_for=lambda route, id=None, **kwargs: (
             "/api/3/action/" + kwargs["logic_function"] if route == "api.action"
@@ -147,7 +148,7 @@ def test_run_header_retains_links_and_escapes_recorded_sql():
     html = render_page(run_header=header)
     assert '/dataset/q123?version=' + 'a' * 64 in html
     assert '/dataset/q456?version=' + 'b' * 64 in html
-    assert '<details class="epi-run-sql">' in html
+    assert '<details class="epi-run-sql' in html
     assert '&lt;script&gt;source&lt;/script&gt;' in html
     assert '&lt;script&gt;alert(1)&lt;/script&gt;' in html
     assert '<script>source</script>' not in html

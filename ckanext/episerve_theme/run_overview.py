@@ -9,7 +9,7 @@ imports CKAN.
 import json
 import re
 from datetime import datetime
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from .model_card import model_card
 
@@ -104,8 +104,8 @@ def view(pkg, header, fdo, model_extras, config, commit=None):
 
     Returns:
         dict with ``kind`` ('forecast' or 'simulation'), ``status``, ``model``, ``inputs``, ``benchmark`` (the
-        benchmark whose input file the run read, else None), ``glance``, ``parameters``, ``sql``, ``outputs``
-        and ``technical``.
+        benchmark whose input file the run read, else None), ``glance``, ``parameters``, ``config_url`` (the
+        run's config.json, '' if it is not a resource), ``sql``, ``outputs`` and ``technical``.
     """
     extras = {e.get("key"): e.get("value") for e in pkg.get("extras") or [] if isinstance(e, dict)}
     card = model_card(model_extras or {}) or {}
@@ -130,26 +130,35 @@ def view(pkg, header, fdo, model_extras, config, commit=None):
     benchmark = inputs[0] if len(inputs) == 1 and inputs[0]["benchmark"] and inputs[0]["file"] == "input.parquet" else None
 
     # Parameters: every parameter of the card the run set, then the defaults it ran with; keys the card does not
-    # declare at the end, without a description.
+    # declare at the end, without a description. ``default``: the run did not set it; ``changed``: the run set a value
+    # other than the card's default (``model_default`` shows that default).
     specs = {p["name"]: p for p in card.get("parameters") or []}
     raw = _json(model_extras.get("model_parameters"), {}) if model_extras else {}
     units = {k: (v or {}).get("unit", "") for k, v in (raw.get("properties") or {}).items() if isinstance(v, dict)}
     parameters = []
     for name, spec in specs.items():
+        has_default = spec.get("default") not in ("", None)
+        default = json.loads(spec["default"]) if has_default else None
         if name in config:
+            changed = has_default and config[name] != default
             parameters.append({"name": name, "value": _value(config[name], units.get(name)), "default": False,
+                               "changed": changed, "model_default": _value(default, units.get(name)) if changed else "",
                                "description": spec.get("description", "")})
-        elif spec.get("default") not in ("", None):
-            parameters.append({"name": name, "value": _value(json.loads(spec["default"]), units.get(name)),
-                               "default": True, "description": spec.get("description", "")})
-    parameters += [{"name": k, "value": _value(v, ""), "default": False, "description": ""}
-                   for k, v in config.items() if k not in specs]
+        elif has_default:
+            parameters.append({"name": name, "value": _value(default, units.get(name)), "default": True,
+                               "changed": False, "model_default": "", "description": spec.get("description", "")})
+    parameters += [{"name": k, "value": _value(v, ""), "default": False, "changed": False, "model_default": "",
+                    "description": ""} for k, v in config.items() if k not in specs]
 
     glance = [{"icon": icon, "label": label, "value": _value(config[key], units.get(key))}
               for key, (label, icon) in CONFIG_GLANCE[kind].items() if key in config]
 
-    names = {str(r.get("url") or "").split("?")[0].rsplit("/", 1)[-1] for r in pkg.get("resources") or []}
-    outputs = [f for f in card.get("outputs") or [] if f.get("file") in names]
+    # the run's files among its resources: name -> resource (an output file is under output/, the first one wins)
+    resources = {}
+    for r in sorted(pkg.get("resources") or [], key=lambda r: "/output/" not in str(r.get("url") or "")):
+        resources.setdefault(str(r.get("url") or "").split("?")[0].rsplit("/", 1)[-1], r)
+    names = set(resources)
+    outputs = [dict(f) for f in card.get("outputs") or [] if f.get("file") in names]
     for f in outputs:
         for c in f.get("columns") or []:
             if not c.get("description") and c.get("role", "").startswith("quantile "):
@@ -159,6 +168,14 @@ def view(pkg, header, fdo, model_extras, config, commit=None):
     if "run.log" in names:
         outputs.append({"file": "run.log", "description": "What the model printed while it ran.", "notes": "",
                         "columns": []})
+    # each output links its resource page (preview) and its file (download); a forecast opens predictions.tsv
+    for f in outputs:
+        res = resources.get(f["file"]) or {}
+        f.update(resource_id=res.get("id") or "", url=res.get("url") or "",
+                 open=kind == "forecast" and f["file"] == "predictions.tsv")
+    config_url = str((resources.get("config.json") or {}).get("url") or "").split("?")[0]
+    if config_url and commit:
+        config_url += "?" + urlencode({"version": commit})
 
     agent = prov.get("prov:wasAssociatedWith") if isinstance(prov.get("prov:wasAssociatedWith"), dict) else {}
     image = agent.get("@id") or snapshot.get("image") or ""
@@ -181,5 +198,6 @@ def view(pkg, header, fdo, model_extras, config, commit=None):
     return {"kind": kind, "status": {"label": status[0], "style": status[1], "hint": status[2]} if status else None,
             "model": model, "inputs": inputs, "benchmark": benchmark,
             "started": _when(start), "duration": _duration(start, end), "glance": glance,
-            "parameters": parameters, "sql": (header or {}).get("sql") or [], "outputs": outputs,
+            "parameters": parameters, "config_url": config_url, "sql": (header or {}).get("sql") or [],
+            "outputs": outputs,
             "technical": technical}

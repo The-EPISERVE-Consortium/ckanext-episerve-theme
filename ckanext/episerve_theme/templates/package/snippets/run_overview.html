@@ -4,6 +4,8 @@ charts, drawn by the browser), Parameters, Data and Technical details (ui/html/m
 model-run-simulation-v3.html are the mockups). Links only to CKAN pages.
   run      – run_overview.view()
   results  – the chart snippet (forecast_preview.html or simulation_preview.html), already rendered
+  pkg      – the run (for the links to its resources); pkg_type – the package type of the entry links
+Parameters and files are param_list.html and file_list.html, shared with the model card.
 #}
 {% macro entry_link(qid, version, text) %}<a href="{{ h.url_for(pkg_type ~ '.read', id=qid | lower, version=version) if version else h.url_for(pkg_type ~ '.read', id=qid | lower) }}">{{ text }}</a>{% endmacro %}
 <div class="epi-card epi-run">
@@ -46,56 +48,19 @@ model-run-simulation-v3.html are the mockups). Links only to CKAN pages.
 
   {% if run.parameters %}
   <section class="epi-io-section"><h2 class="epi-io-h">{{ _('Parameters') }}</h2>
-    <p class="epi-io-sub">{{ _('The') }} <code>config.json</code> {{ _('of this run; the descriptions come from the model card.') }}</p>
-    <div class="epi-io-card epi-io-card-flat"><div class="epi-card-scroll"><table class="epi-io-table epi-run-params">
-      <thead><tr><th>{{ _('Parameter') }}</th><th>{{ _('Value') }}</th><th>{{ _('Description') }}</th></tr></thead>
-      <tbody>
-      {% for p in run.parameters %}
-        <tr><td><code class="epi-io-key">{{ p.name }}</code></td>
-          <td class="epi-run-value">{{ p.value }}{% if p.default %} <span class="epi-io-hint">({{ _('default') }})</span>{% endif %}</td>
-          <td>{{ p.description or '–' }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table></div></div>
+    <p class="epi-io-sub">{{ _('The values of this run, from its') }} {% if run.config_url %}<a href="{{ h.episerve_signed_url(run.config_url) }}"><code>config.json</code></a>{% else %}<code>config.json</code>{% endif %}. {{ _('Click a row for the description from the model card.') }}</p>
+    {% snippet "package/snippets/param_list.html", params=run.parameters, mode='run' %}
   </section>
   {% endif %}
 
   {% if run.inputs or run.outputs %}
-  {% macro output_box(f) %}
-  <div class="epi-io-card">
-    <div class="epi-io-card-head"><span class="epi-io-pill">{{ _('Output') }}</span><code class="epi-io-file">{{ f.file }}</code></div>
-    {% if f.description %}<p class="epi-io-lead">{{ f.description }}</p>{% endif %}
-    {% if f.columns %}
-    <div class="epi-card-scroll"><table class="epi-io-table">
-      <thead><tr><th>{{ _('Column') }}</th><th>{{ _('Type') }}</th><th>{{ _('Description') }}</th></tr></thead>
-      <tbody>
-      {% for c in f.columns %}
-        <tr><td><b>{{ _(c.role_label) if c.role_label else c.role }}</b>{% if c.where %}<br><code class="epi-io-name">{{ c.where }}</code>{% endif %}</td>
-          <td>{{ c.type }}</td><td>{{ c.description or '–' }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table></div>
-    {% endif %}
-  </div>
-  {% endmacro %}
-  <section class="epi-io-section"><h2 class="epi-io-h">{{ _('Data') }}</h2>
+  <section class="epi-io-section epi-fl-section"><h2 class="epi-io-h">{{ _('Data') }}</h2>
     <p class="epi-io-sub">{{ _('What the run read and what it wrote.') if run.inputs else _('What the run wrote.') }}</p>
-    <div class="epi-io-grid{% if not run.inputs %} epi-run-onecol{% endif %}">
-      {% if run.inputs %}
-      <div class="epi-io-col">
-        {% for i in run.inputs %}
-        <div class="epi-io-card">
-          <div class="epi-io-card-head"><span class="epi-io-pill">{{ _('Input') }}</span>{% if i.file %}<code class="epi-io-file">{{ i.file }}</code>{% endif %}</div>
-          <p class="epi-io-lead">{{ _('From') }} {{ entry_link(i.qid, i.version, i.title) }}{% if i.version_short %}, {{ _('version') }} <code>{{ i.version_short }}</code>{% endif %}.</p>
-          {% if run.sql %}
-          <details class="epi-run-sql"><summary>{{ _('SQL applied to the file') }}</summary>{% for sql in run.sql %}<pre><code>{{ sql }}</code></pre>{% endfor %}</details>
-          {% endif %}
-        </div>
-        {% endfor %}
-      </div>
-      {% endif %}
-      <div class="epi-io-col">{% for f in run.outputs %}{{ output_box(f) }}{% endfor %}</div>
-    </div>
+    {% if run.inputs %}
+    {% snippet "package/snippets/file_list.html", title=_('Input files'), files=run.inputs, pkg_type=pkg_type, sql=run.sql %}
+    {% endif %}
+    {% snippet "package/snippets/file_list.html", title=_('Output files'), files=run.outputs, pkg=pkg, pkg_type=pkg_type,
+       empty=_('The run wrote none of the files the model card declares.') %}
   </section>
   {% endif %}
 

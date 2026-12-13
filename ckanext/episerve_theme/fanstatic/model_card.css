@@ -321,7 +321,6 @@
 .epi-io-sub { margin: -.25rem 0 .75rem; color: #2b3a52; font-size: .9rem; }
 .epi-io-sub code, .epi-io-hint code { background: #e9eef5; border-radius: .25rem; padding: .05rem .3rem; font-size: .85em; color: #24334f; }
 .epi-io-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
-.epi-io-col { display: grid; gap: 1rem; }
 .epi-io-card { border: 1px solid #d3deec; border-radius: .7rem; background: #fff; padding: .75rem .85rem .55rem; box-shadow: 0 1px 2px rgba(20, 40, 75, .04); }
 .epi-io-card-flat { padding: 0; overflow: hidden; }
 .epi-io-card-head { display: flex; align-items: center; gap: .65rem; margin-bottom: .35rem; }
@@ -337,13 +336,10 @@
 .epi-io-name { font-size: .72rem; color: #6a7a90; background: none; padding: 0; }
 .epi-io-card:not(.epi-io-card-flat) > .epi-card-scroll { margin: 0 -.85rem -.55rem; }
 .epi-io-card:not(.epi-io-card-flat) .epi-io-table thead th { border-top: 1px solid #e3e9f1; }
-.epi-io-params td:first-child { white-space: nowrap; }
-.epi-io-params th:nth-child(1) { width: 20%; } .epi-io-params th:nth-child(2) { width: 15%; } .epi-io-params th:nth-child(3) { width: 12%; }
 .epi-io-key { background: #e6eef9; color: #17345e; border-radius: .35rem; padding: .15rem .5rem; font-weight: 600; font-size: .8rem; }
-.epi-io-req { display: inline-block; margin-left: .3rem; font-size: .68rem; color: #19629a; background: #e5f0fc; border-radius: .2rem; padding: 0 .3rem; }
 .epi-io-rules { display: flex; gap: .7rem; align-items: center; margin-top: .6rem; padding: .45rem .8rem; border: 1px solid #d3dfed; border-radius: .55rem; background: #f2f6fb; color: #344f74; font-size: .8rem; }
 .epi-io-rules ul { margin: 0; padding-left: 1rem; } .epi-io-rules .fa { color: #6387b1; }
-@media (max-width: 900px) { .epi-io-grid { grid-template-columns: minmax(0, 1fr); } .epi-io-params td:first-child { white-space: normal; } }
+@media (max-width: 900px) { .epi-io-grid { grid-template-columns: minmax(0, 1fr); } }
 .epi-io-card:not(.epi-io-card-flat) .epi-io-table th:nth-child(1) { width: 30%; }
 .epi-io-card:not(.epi-io-card-flat) .epi-io-table th:nth-child(2) { width: 18%; }
 .epi-io-rules ul:has(> li:only-child) { list-style: none; padding-left: 0; }
@@ -409,15 +405,94 @@
 .epi-run-box { padding: 1rem 1.2rem .8rem; }
 .epi-run-box .epi-forecast-panel { border: 0; padding: 0; margin: 0 0 1.2rem; box-shadow: none; background: none; }
 .epi-run-box .epi-forecast-panel:last-child { margin-bottom: 0; }
-.epi-run-params td { vertical-align: top; }
-.epi-run-params .epi-run-value { white-space: nowrap; }
 .epi-run-sql { margin-top: .4rem; font-size: .85rem; }
 .epi-run-sql summary { cursor: pointer; font-weight: 600; color: #1f6fae; }
 .epi-run-sql pre { margin: .5rem 0 0; background: #f6f8fb; border: 1px solid #dbe3ee; border-radius: .5rem; padding: .6rem .8rem;
   font-size: .78rem; white-space: pre-wrap; }
 .epi-run-sql code { color: inherit; background: none; }
-.epi-io-grid.epi-run-onecol { grid-template-columns: minmax(0, 1fr); }
 .epi-run-technical .epi-facts dd code { overflow-wrap: anywhere; }
-.epi-run .epi-io-col { grid-template-columns: minmax(0, 1fr); }
 .epi-run .epi-io-file, .epi-run .epi-io-lead { overflow-wrap: anywhere; }
 .epi-run-box .epi-forecast .epi-forecast-panel:not(.epi-forecast-manual) > h3 { display: none; } /* the section heading says it */
+
+/* Parameters of a model or a run (snippets/param_list.html): one row each, a click opens the description; a run
+   shows the values it set first ("All" adds the defaults) and marks values other than the model's default. */
+.epi-pl-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .2rem 0 .7rem; }
+.epi-pl-count { font-size: .85rem; color: #5d6e86; }
+.epi-pl-toggle + .epi-pl-count { margin-left: auto; }
+.epi-pl-toggle { display: inline-flex; border: 1px solid #c9d6e6; border-radius: .45rem; overflow: hidden; }
+.epi-pl-toggle button { border: 0; background: #fff; padding: .3rem .8rem; font-size: .84rem; color: #33475f; cursor: pointer; }
+.epi-pl-toggle button + button { border-left: 1px solid #c9d6e6; }
+.epi-pl-toggle button[aria-pressed="true"] { background: #1d3a66; color: #fff; }
+.epi-pl { border: 1px solid #d3deec; border-radius: .7rem; background: #fff; overflow: hidden; }
+.epi-pl-cols, .epi-pl summary { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 1.2rem; gap: 1rem; align-items: center; }
+.epi-pl-model .epi-pl-cols, .epi-pl-model summary { grid-template-columns: minmax(0, 15rem) minmax(0, 12rem) minmax(0, 1fr) 1.2rem; }
+.epi-pl-cols { padding: .5rem 1rem; background: #f3f6fa; font-size: .76rem; font-weight: 700; color: #2b3a52; text-transform: uppercase; letter-spacing: .04em; }
+.epi-pl details { border-top: 1px solid #e6ecf3; }
+.epi-pl details[hidden] { display: none; }
+.epi-pl summary { list-style: none; padding: .6rem 1rem; cursor: pointer; }
+.epi-pl summary::-webkit-details-marker { display: none; }
+.epi-pl summary:hover { background: #f7fafd; }
+.epi-pl summary::after { content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: .7rem; color: #7d8ea3; justify-self: end; grid-column: -2 / -1; }
+.epi-pl details[open] > summary::after { content: "\f077"; }
+.epi-pl-name code { background: #e6eef9; color: #17345e; border-radius: .35rem; padding: .15rem .5rem; font-weight: 600; font-size: .8rem; overflow-wrap: anywhere; }
+.epi-pl-val { font-size: .9rem; color: #17243a; overflow-wrap: anywhere; }
+.epi-pl-meta { font-size: .84rem; color: #5d6e86; overflow-wrap: anywhere; }
+.epi-pl-def { font-size: .78rem; color: #7d8ea3; margin-left: .35rem; }
+.epi-pl-empty { font-size: .78rem; color: #7d8ea3; }
+.epi-pl-chg { display: inline-block; margin-left: .45rem; padding: .05rem .45rem; border-radius: 999px; background: #fff3d6; color: #8a5a00; font-size: .72rem; font-weight: 700; vertical-align: .08rem; }
+.epi-pl-req { display: inline-block; margin-left: .4rem; padding: .05rem .4rem; border-radius: 999px; background: #e5f0fc; color: #19629a; font-size: .7rem; font-weight: 700; }
+.epi-pl-body { padding: .65rem 1rem .8rem; background: #f4f7fb; font-size: .88rem; line-height: 1.55; color: #24324a; }
+.epi-pl-body p { margin: 0 0 .35rem; }
+.epi-pl-body p:last-child { margin: 0; }
+.epi-pl-facts { color: #5d6e86; font-size: .82rem; }
+.epi-pl-facts code { background: #e9eef5; border-radius: .25rem; padding: .05rem .3rem; color: #24334f; }
+
+/* Files of a model or a run (snippets/file_list.html): one row each with a one-line description; a click opens the
+   columns and, for a run's output, Preview and Download. */
+.epi-fl-h { display: flex; align-items: baseline; margin: 1rem 0 .5rem; font-size: 1rem; font-weight: 700; color: #1d3a66; }
+.epi-fl-section .epi-io-sub + .epi-fl-h { margin-top: .4rem; }
+.epi-fl-h span { margin-left: auto; font-size: .85rem; font-weight: 400; color: #5d6e86; }
+.epi-fl { display: flex; flex-direction: column; gap: .5rem; }
+.epi-fl-item { border: 1px solid #d3deec; border-radius: .7rem; background: #fff; }
+.epi-fl-item > summary, .epi-fl-row { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; gap: .2rem .7rem; align-items: start; padding: .65rem 1rem; list-style: none; }
+.epi-fl-item > summary { cursor: pointer; border-radius: .7rem; }
+.epi-fl-item > summary::-webkit-details-marker { display: none; }
+.epi-fl-item > summary:hover { background: #f7fafd; }
+.epi-fl-item > summary::after { content: "\f054"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: .72rem; color: #7d8ea3; align-self: center; grid-column: 3; grid-row: 1 / span 2; }
+.epi-fl-item[open] > summary::after { content: "\f078"; }
+.epi-fl-icon { color: #6f8bad; padding-top: .15rem; grid-row: 1 / span 2; }
+.epi-fl-name { font-family: var(--bs-font-monospace, monospace); font-size: .9rem; font-weight: 600; color: #1d3a66; overflow-wrap: anywhere; }
+.epi-fl-desc { grid-column: 2; font-size: .86rem; color: #5d6e86; line-height: 1.45; overflow-wrap: anywhere; }
+.epi-fl-desc code { background: #e9eef5; border-radius: .25rem; padding: .05rem .3rem; font-size: .85em; color: #24334f; }
+details.epi-fl-item:not([open]) .epi-fl-desc { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.epi-fl-body { padding: 0 1rem .9rem 3.1rem; }
+.epi-fl-links { display: flex; gap: 1.1rem; margin: 0 0 .6rem; font-size: .86rem; }
+.epi-fl-links a { text-decoration: none; font-weight: 600; }
+.epi-fl-links a:hover { text-decoration: underline; }
+.epi-fl-links .fa { margin-right: .3rem; font-size: .78rem; }
+.epi-fl-cols { width: 100%; border-collapse: collapse; font-size: .85rem; line-height: 1.45; }
+.epi-fl-cols th { text-align: left; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: #2b3a52; padding: .4rem .5rem; border-bottom: 1px solid #dbe3ee; background: #f3f6fa; }
+.epi-fl-cols td { padding: .45rem .5rem; border-bottom: 1px solid #edf2f7; vertical-align: top; color: #24324a; }
+.epi-fl-cols tbody tr:last-child td { border-bottom: 0; }
+.epi-fl-cols td:first-child { width: 30%; }
+.epi-fl-cols td:nth-child(2) { width: 12%; white-space: nowrap; }
+.epi-fl-cols td:first-child code { font-weight: 600; color: #1d3a66; background: none; padding: 0; overflow-wrap: anywhere; }
+.epi-fl-role { display: block; font-size: .76rem; color: #7d8ea3; }
+.epi-fl-opt { font-size: .76rem; color: #7d8ea3; }
+.epi-fl-sql { margin: .1rem 0 0; }
+@media (max-width: 700px) {
+  .epi-pl-cols { display: none; }
+  .epi-pl summary, .epi-pl-model summary { grid-template-columns: minmax(0, 1fr) 1.2rem; gap: .15rem .8rem; }
+  .epi-pl summary > * { grid-column: 1; }
+  .epi-pl summary::after { grid-column: 2; grid-row: 1; }
+  .epi-fl-body { padding-left: 1rem; }
+  .epi-fl-cols thead { display: none; }
+  .epi-fl-cols, .epi-fl-cols tbody, .epi-fl-cols tr { display: block; width: 100%; }
+  .epi-fl-cols tr { padding: .45rem 0; border-bottom: 1px solid #edf2f7; }
+  .epi-fl-cols tbody tr:last-child { border-bottom: 0; }
+  .epi-fl-cols td { display: inline; border: 0; padding: 0; width: auto; }
+  .epi-fl-cols td:first-child { margin-right: .5rem; }
+  .epi-fl-cols td:first-child .epi-fl-role { display: inline; margin-left: .4rem; }
+  .epi-fl-cols td:nth-child(2) { font-size: .78rem; color: #7d8ea3; }
+  .epi-fl-cols td:nth-child(3) { display: block; margin-top: .15rem; }
+}

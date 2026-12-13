@@ -1,0 +1,53 @@
+{#
+A list of files, one row each: name and a one-line description; a click opens its columns (and, for a run's output,
+links to its resource page and its file). Shared by model_card.html and run_overview.html.
+
+`title`: the heading ("Input files"); `files`: model_card.file_rows, the outputs of run_overview.view (with
+resource_id, url and open), or the inputs of run_overview.view (with qid, title and version: the entry the file
+comes from); `empty`: the text when there is no file; `pkg`: the run (for the resource links); `pkg_type`: the
+package type of the entry links; `sql`: the SQL applied to a run's input files.
+#}
+<div class="epi-fl-h">{{ title }}<span>{% if files %}{{ files | length }} {{ _('file') if files | length == 1 else _('files') }}{% endif %}</span></div>
+<div class="epi-fl">
+  {% for f in files %}
+  {% set icon = 'fa-database' if f.qid else 'fa-file-lines' %}
+  {% set desc %}{% if f.qid %}{{ _('From') }} <a href="{{ h.url_for(pkg_type ~ '.read', id=f.qid | lower, version=f.version) if f.version else h.url_for(pkg_type ~ '.read', id=f.qid | lower) }}">{{ f.title }}</a>{% if f.version_short %}, {{ _('version') }} <code>{{ f.version_short }}</code>{% endif %}{% else %}{{ f.description }}{% if f.notes %} <span class="epi-io-hint">({{ f.notes }})</span>{% endif %}{% endif %}{% endset %}
+  {% if f.columns or f.resource_id or f.url %}
+  <details class="epi-fl-item"{% if f.open %} open{% endif %}>
+    <summary><i class="fa {{ icon }} epi-fl-icon" aria-hidden="true"></i><span class="epi-fl-name">{{ f.file }}</span>{% if desc | trim %}<span class="epi-fl-desc">{{ desc }}</span>{% endif %}</summary>
+    <div class="epi-fl-body">
+      {% if (f.resource_id and pkg) or f.url %}
+      <div class="epi-fl-links">
+        {% if f.resource_id and pkg %}<a href="{{ h.url_for(pkg.type ~ '_resource.read', id=pkg.name, resource_id=f.resource_id) }}"><i class="fa fa-eye" aria-hidden="true"></i>{{ _('Preview') }}</a>{% endif %}
+        {% if f.url %}<a href="{{ h.episerve_signed_url(f.url) }}"><i class="fa fa-download" aria-hidden="true"></i>{{ _('Download') }}</a>{% endif %}
+      </div>
+      {% endif %}
+      {% if f.columns %}
+      <table class="epi-fl-cols">
+        <thead><tr><th>{{ _('Column') }}</th><th>{{ _('Type') }}</th><th>{{ _('Description') }}</th></tr></thead>
+        <tbody>
+        {% for c in f.columns %}
+          {% set notes = c.notes.split('; ') if c.notes else [] %}
+          {% set rest = notes | reject('equalto', 'optional') | join('; ') %}
+          {% set role = _(c.role_label) if c.role_label and c.role != 'other' else '' %}
+          <tr>
+            <td><code>{{ c.where or role or c.role }}</code>{% if 'optional' in notes %} <span class="epi-fl-opt">{{ _('optional') }}</span>{% endif %}{% if c.where and role %}<span class="epi-fl-role">{{ role }}</span>{% endif %}</td>
+            <td>{{ c.type }}</td>
+            <td>{{ c.description or '–' }}{% if rest %} <span class="epi-io-hint">({{ rest }})</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </details>
+  {% else %}
+  <div class="epi-fl-item"><div class="epi-fl-row"><i class="fa {{ icon }} epi-fl-icon" aria-hidden="true"></i>{% if f.file %}<span class="epi-fl-name">{{ f.file }}</span>{% endif %}{% if desc | trim %}<span class="epi-fl-desc">{{ desc }}</span>{% endif %}</div></div>
+  {% endif %}
+  {% else %}
+  <div class="epi-fl-item"><div class="epi-fl-row"><i class="fa fa-file-lines epi-fl-icon" aria-hidden="true"></i><span class="epi-fl-desc epi-fl-empty">{{ empty }}</span></div></div>
+  {% endfor %}
+  {% if sql %}
+  <details class="epi-run-sql epi-fl-sql"><summary>{{ _('SQL applied to the input') }}</summary>{% for s in sql %}<pre><code>{{ s }}</code></pre>{% endfor %}</details>
+  {% endif %}
+</div>

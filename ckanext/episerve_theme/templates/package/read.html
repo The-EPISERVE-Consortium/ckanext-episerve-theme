@@ -231,13 +231,13 @@
       {% if has_simulation %}
       <div class="epi-pane" id="tab-simulation"{% if first_tab != 'simulation' %} style="display:none"{% endif %}>
         {% set results %}{% snippet "package/snippets/simulation_preview.html", qid=pkg.name, simulation=simulation %}{% endset %}
-        {% if run_header %}{% snippet "package/snippets/run_overview.html", run=h.episerve_run_overview(pkg, run_header), results=results, pkg_type=pkg.type %}{% else %}{{ results }}{% endif %}
+        {% if run_header %}{% snippet "package/snippets/run_overview.html", run=h.episerve_run_overview(pkg, run_header), results=results, pkg=pkg, pkg_type=pkg.type %}{% else %}{{ results }}{% endif %}
       </div>
       {% endif %}
       {% if has_forecast %}
       <div class="epi-pane" id="tab-forecast"{% if first_tab != 'forecast' %} style="display:none"{% endif %}>
         {% set results %}{% snippet "package/snippets/forecast_preview.html", qid=pkg.name, version=ver.commit if ver else None %}{% endset %}
-        {% if run_header %}{% snippet "package/snippets/run_overview.html", run=h.episerve_run_overview(pkg, run_header), results=results, pkg_type=pkg.type %}{% else %}{{ results }}{% endif %}
+        {% if run_header %}{% snippet "package/snippets/run_overview.html", run=h.episerve_run_overview(pkg, run_header), results=results, pkg=pkg, pkg_type=pkg.type %}{% else %}{{ results }}{% endif %}
       </div>
       {% endif %}
       <div class="epi-pane" id="tab-info"{% if first_tab != 'info' %} style="display:none"{% endif %}>

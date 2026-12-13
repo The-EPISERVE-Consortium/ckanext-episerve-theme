@@ -180,7 +180,9 @@ def _render(card, **kw):
     import jinja2
 
     templates = Path(mc.__file__).parent / "templates"
-    env = jinja2.Environment(loader=jinja2.FileSystemLoader(templates), autoescape=True)
+    from test_forecast_template import Snippets
+
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(templates), extensions=[Snippets], autoescape=True)
     h = SimpleNamespace(render_markdown=lambda text: f"<p>{text}</p>")
     return env.get_template("package/snippets/model_card.html").render(card=card, h=h, _=lambda t: t, **kw)
 
@@ -243,7 +245,7 @@ def test_the_horizon_follows_the_intended_use_or_the_method():
     assert mc.glance({}, task)[0]["value"] == "1 step" and mc.glance({}, {"type": "simulation"}) == []
 
 
-def test_inputs_and_outputs_side_by_side_then_parameters():
+def test_parameters_then_inputs_and_outputs_as_lists_that_open():
     card = mc.model_card(_extras(
         task={"type": "forecast"}, parameters=PARAMETERS,
         inputs=[{"file": "input.parquet", "description": "One series.", "minRows": 3,
@@ -252,13 +254,16 @@ def test_inputs_and_outputs_side_by_side_then_parameters():
                               "description": "Context."}]}],
         outputs=[{"file": "predictions.tsv", "columns": [{"name": "y_q10", "role": "quantile", "level": 0.1, "type": "number"}]}]))
     html = _render(card)
-    assert html.index(">Inputs and outputs</h2>") < html.index(">Input</span>") < html.index(">Output</span>") \
-        < html.index(">Parameters</h2>")
-    assert '<code class="epi-io-file">input.parquet</code>' in html and "One series. <span class=\"epi-io-hint\">(at least 3 rows)</span>" in html
-    assert "<b>Extra predictor</b> <span class=\"epi-io-hint\">(optional)</span><br><code class=\"epi-io-name\">column 3</code>" in html
+    assert html.index(">Parameters</h2>") < html.index(">Inputs and outputs</h2>") < html.index(">Input files<") \
+        < html.index(">Output files<")
+    # a file: name and description in the row, its columns when opened; the column name first, its role below
+    assert '<span class="epi-fl-name">input.parquet</span><span class="epi-fl-desc">One series. <span class="epi-io-hint">(at least 3 rows)</span></span>' in html
+    assert '<code>column 3</code> <span class="epi-fl-opt">optional</span><span class="epi-fl-role">Extra predictor</span>' in html
     assert "Context. <span class=\"epi-io-hint\">(gaps allowed)</span>" in html
-    assert "<b>10th percentile</b>" in html and '<code class="epi-io-name">y_q10</code>' in html
-    assert '<code class="epi-io-key">history_length</code> <span class="epi-io-req">required</span>' in html
-    assert 'Default: <code>&#34;mean&#34;</code>' in html or 'Default: <code>"mean"</code>' in html
+    assert '<code>y_q10</code><span class="epi-fl-role">10th percentile</span>' in html
+    # a parameter: name, required, default and type in the row, its description when opened
+    assert '<code>history_length</code><span class="epi-pl-req">required</span>' in html
+    assert '<span class="epi-pl-val">&#34;mean&#34;</span>' in html or '<span class="epi-pl-val">"mean"</span>' in html
+    assert "parameters · 1 required" in html and "data-epi-pl" not in html  # no toggle on a model
     assert "keys not listed here are rejected" in html and "history_length + prediction_offset &lt;= rows" in html
     assert '<i class="fa' not in html.split(">Inputs and outputs</h2>")[0].rsplit("<section", 1)[1]  # no icon in the heading

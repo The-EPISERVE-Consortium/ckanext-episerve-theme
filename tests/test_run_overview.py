@@ -65,3 +65,50 @@ def test_the_overview_replaces_the_header_description_and_escapes_the_sql():
     assert "epi-run" in html and "Run at a glance" in html and "Run of model" not in html
     assert "&lt;b&gt;source&lt;/b&gt;" in html and "&lt;i&gt;" in html and "<b>source</b>" not in html
     assert html.index("Run at a glance") < html.index("epi-forecast-status")
+
+
+def test_a_value_other_than_the_default_is_marked_changed_and_outputs_link_their_resource_and_file():
+    pkg = run({"status": "success"}, ["output/states.parquet", "input/config.json", "output/run.log"])
+    for n, r in enumerate(pkg["resources"]):
+        r["id"] = f"r{n}"
+    v = view(pkg, header(), FDO, CARD, {"population": 10000, "seed": 7}, COMMIT)
+    assert [(p["name"], p["changed"]) for p in v["parameters"]] == [("population", False), ("seed", False)]
+    v = view(pkg, header(), FDO, CARD, {"population": 10000, "seed": 9}, COMMIT)
+    assert [(p["name"], p["changed"], p["model_default"]) for p in v["parameters"]] == [
+        ("population", False, ""), ("seed", True, "7")]
+    assert v["config_url"] == f"https://doip.example/doip/retrieve/Q1/input/config.json?version={COMMIT}"
+    states, log = v["outputs"]
+    assert (states["resource_id"], states["url"], states["open"]) == (
+        "r0", "https://doip.example/doip/retrieve/Q1/output/states.parquet", False)
+    assert log["file"] == "run.log" and log["resource_id"] == "r2"
+
+
+def _render_run(config):
+    import test_forecast_template as tft
+
+    pkg = {"name": "q1", "type": "dataset", "state": "active", "notes": "", "groups": [],
+           "extras": [{"key": "dataset_type", "value": "model-run"}, {"key": "status", "value": "success"}],
+           "resources": [{"id": "r1", "url": "https://doip.example/doip/retrieve/Q1/output/states.parquet"}]}
+    original = tft.run_overview.view
+    tft.run_overview.view = lambda pkg, h, fdo, extras, cfg, commit=None: original(pkg, h, FDO, CARD, config)
+    try:
+        return render_page(package=pkg, run_header=header())
+    finally:
+        tft.run_overview.view = original
+
+
+def test_the_run_shows_the_values_it_set_and_all_on_request():
+    html = _render_run({"population": 5})
+    params = html.split('class="epi-pl-wrap"', 1)[1].split("</section>", 1)[0]
+    assert ">Set by this run (1)</button>" in params and ">All (2)</button>" in params
+    assert "<details data-epi-default hidden>" in params and params.count("<details") == 2
+    assert "epi-pl-chg" not in params
+    html = _render_run({"population": 5, "seed": 9})
+    params = html.split('class="epi-pl-wrap"', 1)[1].split("</section>", 1)[0]
+    assert "data-epi-pl" not in params  # every parameter was set: no toggle
+    assert '<code>seed</code></span>' in params and '<span class="epi-pl-chg">changed</span>' in params
+    assert "Model default: <code>7</code>" in params and "1 differs from the model&#39;s default" in params
+    files = html.split("Output files", 1)[1]
+    assert '<span class="epi-fl-name">states.parquet</span>' in files
+    assert ">Preview</a>" in files and 'href="https://doip.example/doip/retrieve/Q1/output/states.parquet"' in files
+    assert html.index(">Parameters</h2>") < html.index(">Data</h2>")
