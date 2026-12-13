@@ -4,7 +4,7 @@ description. Shared by model_card.html and run_overview.html.
 
 `params`: model_card.parameter_rows (mode 'model') or run_overview.view's parameters (mode 'run').
 A run first shows the values it set; "All" adds the defaults it ran with. "changed" marks a value other than the
-model's default.
+model's default, with that default next to it.
 #}
 {% set run = mode == 'run' %}
 {% set n_set = (params | rejectattr('default') | list | length) if run else 0 %}
@@ -33,10 +33,9 @@ model's default.
     {% if run %}
     <details{% if toggle and p.default %} data-epi-default hidden{% endif %}>
       <summary><span class="epi-pl-name"><code>{{ p.name }}</code></span>
-        <span class="epi-pl-val">{% if p.value != '' %}{{ p.value }}{% else %}<span class="epi-pl-empty">{{ _('empty') }}</span>{% endif %}{% if p.default %}<span class="epi-pl-def">{{ _('default') }}</span>{% endif %}{% if p.changed %}<span class="epi-pl-chg">{{ _('changed') }}</span>{% endif %}</span></summary>
+        <span class="epi-pl-val">{% if p.value != '' %}{{ p.value }}{% else %}<span class="epi-pl-empty">{{ _('empty') }}</span>{% endif %}{% if p.default %}<span class="epi-pl-def">{{ _('default') }}</span>{% endif %}{% if p.changed %}<span class="epi-pl-chg">{{ _('changed') }}</span><span class="epi-pl-def">({{ _('default') }}: {{ p.model_default if p.model_default != '' else _('empty') }})</span>{% endif %}</span></summary>
       <div class="epi-pl-body">
         <p>{{ p.description or _('The model card does not describe this parameter.') }}</p>
-        {% if p.changed %}<p class="epi-pl-facts">{{ _('Model default') }}: <code>{{ p.model_default if p.model_default != '' else _('empty') }}</code></p>{% endif %}
       </div>
     </details>
     {% else %}

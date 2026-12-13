@@ -107,7 +107,8 @@ def test_the_run_shows_the_values_it_set_and_all_on_request():
     params = html.split('class="epi-pl-wrap"', 1)[1].split("</section>", 1)[0]
     assert "data-epi-pl" not in params  # every parameter was set: no toggle
     assert '<code>seed</code></span>' in params and '<span class="epi-pl-chg">changed</span>' in params
-    assert "Model default: <code>7</code>" in params and "1 differs from the model&#39;s default" in params
+    assert '<span class="epi-pl-chg">changed</span><span class="epi-pl-def">(default: 7)</span>' in params
+    assert "1 differs from the model&#39;s default" in params
     files = html.split("Output files", 1)[1]
     assert '<span class="epi-fl-name">states.parquet</span>' in files
     assert ">Preview</a>" in files and 'href="https://doip.example/doip/retrieve/Q1/output/states.parquet"' in files
