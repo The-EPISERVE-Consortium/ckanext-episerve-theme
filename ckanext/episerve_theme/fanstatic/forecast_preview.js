@@ -94,6 +94,31 @@
             initial_position: Math.round(viewStart / Math.max(1, points.length - (viewEnd - viewStart)) * 100)};
   }
 
+  /** Split observations at the forecast start: before it the model could use them, from it on they are held out.
+   *
+   * A model cannot use values from the period it forecasts as history (e.g. with prediction_offset the
+   * input file goes on past the forecast), so supplied rows from the forecast start on count as held out.
+   *
+   * Args:
+   *   points: Combined chart points.
+   *
+   * Returns:
+   *   {input, heldout}: {x, y} lists; heldout uses the benchmark value where present, else the supplied
+   *   row, and starts at the last input point when supplied rows reach into the forecast (no gap).
+   */
+  function splitObserved(points) {
+    var has = function (point, key) { return Object.prototype.hasOwnProperty.call(point, key); };
+    var first = points.findIndex(function (point) { return has(point, 'value'); });
+    var start = first < 0 ? Infinity : points[first].axis_value;
+    var y = function (value) { return Number.isFinite(value) ? value : null; };
+    var input = points.filter(function (point) { return has(point, 'history') && point.axis_value < start; })
+      .map(function (point) { return {x:point.axis_value, y:y(point.history)}; });
+    var later = points.filter(function (point) { return point.axis_value >= start && (has(point, 'observed') || has(point, 'history')); });
+    var heldout = later.map(function (point) { return {x:point.axis_value, y:y(has(point, 'observed') ? point.observed : point.history)}; });
+    if (input.length && later.some(function (point) { return has(point, 'history'); })) heldout.unshift(input[input.length - 1]);
+    return {input:input, heldout:heldout, count:later.length};
+  }
+
   /** Locate a visual connector only when the supplied series ends before the forecast. */
   function forecastTransition(points) {
     var first = points.findIndex(function (point) { return Object.prototype.hasOwnProperty.call(point, 'value'); });
@@ -343,7 +368,7 @@
         return {x:point.axis_value, y:Number.isFinite(point[key]) ? point[key] : null};
       });
     }
-    var forecast = lineData('value');
+    var forecast = lineData('value'), observed = splitObserved(points);
     var band = points.filter(function (point) { return Object.prototype.hasOwnProperty.call(point, 'value'); }).map(function (point) {
       var valid = Number.isFinite(point.q10) && Number.isFinite(point.q90) && point.q10 <= point.q90;
       return {x:point.axis_value, y:valid ? [point.q10, point.q90] : [null, null]};
@@ -364,10 +389,10 @@
       },
       series: [
         {name:'Reported q10–q90', type:hasBand ? 'rangeArea' : 'line', data:band},
-        {name:'Input supplied', type:'line', data:lineData('history')},
+        {name:'Input supplied', type:'line', data:observed.input},
         {name:'Recorded predictions', type:'line', data:forecast},
         {name:'Transition', type:'line', data:connector},
-        {name:'Observed values', type:'line', data:lineData('observed')}
+        {name:'Observed values', type:'line', data:observed.heldout}
       ],
       // Blue predictions and band, dark observations (dashed when held out); red stays free for errors.
       colors:['#2f6fb3', '#1f2a3a', '#1d5fa8', '#1d5fa8', '#111827'],
@@ -436,15 +461,15 @@
     chartHost.setAttribute('role', 'region'); chartHost.setAttribute('aria-label', 'Forecast results: ' + series.label);
     var legend = el('ul', null, host, 'epi-fc-legend');
     function key(kind, text) { var item = el('li', null, legend); el('span', null, item, 'epi-fc-key epi-fc-key-' + kind); el('span', text, item); }
-    var hasHistory = series.points.some(function (point) { return Object.prototype.hasOwnProperty.call(point, 'history'); });
+    var observed = splitObserved(series.points), hasHistory = observed.input.length > 0;
     var hasBand = series.points.some(function (point) { return Number.isFinite(point.q10) && Number.isFinite(point.q90) && point.q10 <= point.q90; });
     if (hasHistory) key('observed', 'Observed (model input)');
-    if (series.observed_rows) key('heldout', 'Observed (held out)');
+    if (observed.count) key('heldout', 'Observed (held out)');
     if (series.forecast_rows) key('prediction', 'Prediction');
     if (hasBand) key('band', '10–90% interval');
     if (series.forecast_rows) key('window', 'Forecast window');
     el('p', series.axis + ' · ' + series.input_rows + ' input rows · ' + series.forecast_rows + ' predictions' +
-      (series.observed_rows ? ' · ' + series.observed_rows + ' held-out observations' : '') +
+      (observed.count ? ' · ' + observed.count + ' held-out observations' : '') +
       (series.sampled ? ' · input display is sampled' : '') + '. The model may not have used every input row.', host, 'epi-fc-foot');
     // Omit chart.id: v3 copies its global named-chart registry into options,
     // creating cyclic configuration when a registered chart is later updated.

@@ -51,6 +51,12 @@ assert.equal(options(observed).series[4].data[1].y, null);
 assert.equal(options(observed).series[1].data.length, 2);
 assert.equal(options(observed).series[3].data.length, 2);
 assert.equal(combine(input, output, Object.assign({}, truth, {duplicate_x:true})).observed_rows, 0);
+// Supplied rows from the forecast start on are held out (e.g. prediction_offset): dashed, not model input.
+let offset = combine(series('day', [{x:'2026-01-01',value:1},{x:'2026-01-02',value:2},{x:'2026-01-03',value:3},{x:'2026-01-04',value:4},{x:'2026-01-05',value:5}]),
+                     series('day', [{x:'2026-01-03',value:9},{x:'2026-01-04',value:9}]));
+let offsetOptions = options(offset);
+assert.deepEqual(offsetOptions.series[1].data.map(p => p.y), [1, 2]);
+assert.deepEqual(offsetOptions.series[4].data.map(p => p.y), [2, 3, 4, 5]); // Starts at the last input point, runs past the window.
 let configuration = options(future);
 assert.equal(configuration.chart.type, 'rangeArea');
 assert.equal(configuration.chart.id, undefined); // Avoid v3 named-chart registry cycles on updates.
