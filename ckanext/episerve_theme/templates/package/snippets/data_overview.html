@@ -2,7 +2,7 @@
 The Overview tab of a dataset or benchmark (data_overview.py). The page sends only labels and the file links;
 data_overview.js reads the files and fills in the values. Links only to CKAN pages.
   overview – data_overview.view(): kind and file links
-  notes, access, license, category – a dataset's description, access extra, license title and sub-category
+  notes, category – a dataset's description and sub-category
 #}
 {% asset 'episerve_theme/data_overview' %}
 <section class="epi-ov" data-overview='{{ overview | tojson }}' data-days="{{ _('days') }}" data-steps="{{ _('steps') }}" data-rows="{{ _('rows') }}" data-weeks="{{ _('weeks') }}" data-dates="{{ _('dates') }}"
@@ -89,11 +89,6 @@ data_overview.js reads the files and fills in the values. Links only to CKAN pag
   <div class="epi-card epi-dsov">
     <div class="epi-card-top">
     <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
-      <div class="epi-pc-state">
-        {% if access == 'restricted' %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Restricted') }}</span>
-        {% else %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Open') }}</span>{% endif %}
-        {% if license %}<span class="epi-card-badge epi-dsov-license">{{ license }}</span>{% endif %}
-      </div>
       {% if notes %}<div class="epi-model-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
       <div class="epi-dsov-credit" hidden><span class="epi-dsov-credit-label">{{ _('When you use it, credit:') }}</span> <span data-ov="credit"></span></div>
     </section>

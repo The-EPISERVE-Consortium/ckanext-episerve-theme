@@ -147,7 +147,7 @@ def test_a_benchmark_overview_has_the_layout_of_the_cards():
 
 
 def test_a_dataset_overview_has_the_layout_of_the_cards():
-    """Summary (description, access, license) and glance on top, then Columns and Technical details; the header
+    """Summary (description, no access or license pills) and glance on top, then Columns and Technical details; the header
     has no description."""
     overview = {'kind': 'dataset', 'file': 'a.parquet', 'url': 'https://doip.example/a', 'fdo_url': ''}
     html = render_page('raw-data', overview=overview)
@@ -157,4 +157,4 @@ def test_a_dataset_overview_has_the_layout_of_the_cards():
     assert positions == sorted(positions)
     for key in ('rows', 'columns', 'dates', 'column_rows', 'credit', 'source', 'format', 'generated'):
         assert f'data-ov="{key}"' in html
-    assert '>Open</span>' in html and 'Benchmark at a glance' not in html
+    assert '>Open</span>' not in html and 'epi-pc-state' not in html and 'Benchmark at a glance' not in html

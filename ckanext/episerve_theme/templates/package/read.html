@@ -188,9 +188,7 @@
     <div class="epi-ds-tab-content">
       {% if overview %}
       <div class="epi-pane" id="tab-overview"{% if first_tab != 'overview' %} style="display:none"{% endif %}>
-        {% snippet "package/snippets/data_overview.html", overview=overview, notes=h.get_translated(pkg, 'notes'),
-                   access=h.get_pkg_dict_extra(pkg, 'access'), category=head.subtype,
-                   license=(pkg.license_title or pkg.license_id) if pkg.license_id and pkg.license_id != 'notspecified' else '' %}
+        {% snippet "package/snippets/data_overview.html", overview=overview, notes=h.get_translated(pkg, 'notes'), category=head.subtype %}
       </div>
       {% endif %}
       {% if card %}
