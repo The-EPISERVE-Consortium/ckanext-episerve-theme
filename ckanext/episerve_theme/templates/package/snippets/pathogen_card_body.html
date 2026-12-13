@@ -71,15 +71,13 @@
 
   {% set by_subtype = view.subtype_options|length > 1 %}
   {# Parameters: a plain heading over the tables in white boxes, like Inputs and outputs on a model #}
-  {# The subtype selector sits on the heading line: it filters the parameters, their evidence and the records not in
-     use, all in this section. The loader on the page filters the rows (a script in this fragment would not run). #}
-  <section class="epi-card-parameters epi-pc-section"><div class="epi-pc-hline"><h3 class="epi-pc-h">{{ _('Parameters') }}</h3>
-  {% if by_subtype %}<label class="epi-subtype-pick" title="{{ _('Filters the parameters and their evidence in this section.') }}">{{ _('Subtype') }}
-    <select class="epi-subtype-filter">
-      <option value="">{{ _('All subtypes') }}</option>
-      {% for o in view.subtype_options %}<option value="{{ o.id or '__none' }}">{{ _(o.label) }} ({{ o.count }})</option>
-      {% endfor %}
-    </select></label>{% endif %}</div>
+  {# Subtype buttons under the heading: they filter the parameters, their evidence and the records not in use, all in
+     this section. The loader on the page filters the rows (a script in this fragment would not run). #}
+  <section class="epi-card-parameters epi-pc-section"><h3 class="epi-pc-h">{{ _('Parameters') }}</h3>
+  {% if by_subtype %}<div class="epi-st-chips" role="group" aria-label="{{ _('Show subtype') }}"><span class="epi-st-label">{{ _('Show subtype') }}</span>
+    <button type="button" class="epi-st-chip" data-pick="" aria-pressed="true">{{ _('All') }}<span class="epi-st-n">{{ view.subtype_options | sum(attribute='count') }}</span></button>
+    {% for o in view.subtype_options %}<button type="button" class="epi-st-chip" data-pick="{{ o.id or '__none' }}" aria-pressed="false">{{ _(o.label) }}<span class="epi-st-n">{{ o.count }}</span></button>
+    {% endfor %}</div>{% endif %}
   {% if view.usable_count %}<p class="epi-pc-sub">{{ _('Click a row to show the supporting evidence.') }}</p>{% endif %}
   {% for c in view.categories %}
   {% if view.categories|length > 1 %}<h4 class="epi-card-category">{{ _(c.label) }}</h4>{% endif %}

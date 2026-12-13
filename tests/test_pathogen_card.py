@@ -418,28 +418,28 @@ def test_undeclared_subtypes_are_still_offered():
 def test_body_offers_a_filter_only_when_there_is_something_to_choose():
     two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
     html = render_body(pc.view(answer(two)))
-    assert 'class="epi-subtype-filter"' in html and '<option value="">All subtypes</option>' in html
-    assert '<option value="a">A (1)</option>' in html and '<option value="__none">' not in html
+    assert 'data-pick="" aria-pressed="true">All<span class="epi-st-n">2</span>' in html
+    assert 'data-pick="a" aria-pressed="false">A<span class="epi-st-n">1</span>' in html and 'data-pick="__none"' not in html
     assert html.count('data-subtype="a"') == 3 and html.count('data-subtype="b"') == 3  # row, its box, the record
     one = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "a", "summary": {"mean": 2}})
-    assert "epi-subtype-filter" not in render_body(pc.view(answer(one)))
+    assert "epi-st-chip" not in render_body(pc.view(answer(one)))
 
 
 def test_the_subtype_filter_comes_before_the_table_it_filters():
     two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
     html = render_body(pc.view(answer(two)))
-    assert html.index(">Parameters</h3>") < html.index("epi-subtype-filter") < html.index("<table")  # on the heading line
-    assert html.count("epi-subtype-filter") == 1
+    assert html.index(">Parameters</h3>") < html.index("epi-st-chips") < html.index("<table")
+    assert html.count("epi-st-chips") == 1
 
 def test_records_without_a_subtype_can_be_chosen():
     card = values_card({"subtype": "a", "summary": {"mean": 1}}, {"summary": {"mean": 2}})
     html = render_body(pc.view(answer(card)))
-    assert '<option value="__none">Not specified (1)</option>' in html and 'data-subtype=""' in html
+    assert 'data-pick="__none" aria-pressed="false">Not specified<span class="epi-st-n">1</span>' in html and 'data-subtype=""' in html
 
 
 def test_the_filter_script_is_on_the_page_not_in_the_loaded_body():
     html = render_page(package=package(), card_qid=QID)
-    assert "epi-subtype-filter" in html and "<script>" not in render_body(pc.view(answer()))
+    assert "epi-st-chip" in html and "<script>" not in render_body(pc.view(answer()))
 
 
 # ── sorting by column ─────────────────────────────────────────────────────────
