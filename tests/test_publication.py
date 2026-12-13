@@ -5,6 +5,7 @@ import json
 import jinja2
 import pytest
 
+from ckanext.episerve_theme import pathogen_card as pc
 from ckanext.episerve_theme import publication as pub
 from test_forecast_template import TEMPLATES, render_page
 
@@ -158,17 +159,39 @@ def test_cited_publications_keep_their_order_and_count_the_missing():
     assert found["entries"][0] == {"name": "q1", "title": "First", "citation": "Citation First", "year": "2020"}
 
 
-def test_citing_entries_are_sorted_by_title():
-    rows = pub.citing([{"name": "b", "title": "beta", "extras": [{"key": "additional_type", "value": "pathogen-card"}]},
-                       {"name": "a", "title": "Alpha", "extras": []}])
-    assert [r["title"] for r in rows] == ["Alpha", "beta"] and rows[1]["kind"] == "pathogen-card"
+def test_related_entries_are_sorted_by_title_and_a_card_shows_its_pathogen():
+    heads = {"b": {"title": "beta", "label": "Pathogen card", "icon": "fa-virus"}, "a": {"title": "Alpha", "label": "Model", "icon": "fa-cube"}}
+    cards = {"b": {"pathogen": "SARS-CoV-2", "parameters": [{"name": "Generation time", "subtypes": [], "count": 1, "record": "ev-1"}]}}
+    rows = pub.related([{"name": "b", "title": "Pathogen card: beta"}, {"name": "a", "title": "Alpha"}], heads, cards)
+    assert [r["title"] for r in rows] == ["Alpha", "SARS-CoV-2"]
+    assert rows[0]["parameters"] == [] and rows[1]["icon"] == "fa-virus" and rows[1]["parameters"][0]["record"] == "ev-1"
 
 
-def test_a_publication_page_lists_what_cites_it():
-    citing = [{"name": "q5", "title": "A dataset", "kind": "incidence"}]
+def test_a_card_lists_the_parameters_it_takes_from_a_paper():
+    answer = {"card": {"pathogen": {"species": "Betacoronavirus pandemicum", "short_name": "SARS-CoV-2"},
+                       "subtypes": [{"id": "alpha", "name": "Alpha (B.1.1.7)"}, {"id": "delta", "name": "Delta"}],
+                       "records": [
+                           {"id": "ev-1", "parameter": "serial_interval", "source": {"doi": "10.1/other"}},
+                           {"id": "ev-2", "parameter": "generation_time", "subtype": "alpha", "source": {"doi": "10.1016/S1473-3099(22)00001-9"}},
+                           {"id": "ev-3", "parameter": "generation_time", "subtype": "delta", "source": {"doi": "https://doi.org/10.1016/s1473-3099(22)00001-9"}},
+                           {"id": "ev-4", "parameter": "serial_interval", "subtype": "alpha", "source": {"doi": "10.1016/S1473-3099(22)00001-9"}}]}}
+    found = pc.cited_parameters(answer, "10.1016/S1473-3099(22)00001-9")
+    assert found["pathogen"] == "SARS-CoV-2"
+    assert found["parameters"] == [{"name": "Generation time", "subtypes": ["Alpha (B.1.1.7)", "Delta"], "count": 2, "record": "ev-2"},
+                                   {"name": "Serial interval", "subtypes": ["Alpha (B.1.1.7)"], "count": 1, "record": "ev-4"}]
+    assert pc.cited_parameters(answer, "") is None and pc.cited_parameters({}, "10.1/x") is None
+
+
+def test_a_publication_page_shows_related_resources_next_to_the_abstract():
+    citing = [{"name": "q5", "title": "SARS-CoV-2", "label": "Pathogen card", "icon": "fa-virus",
+               "parameters": [{"name": "Generation time", "subtypes": ["Alpha"], "count": 2, "record": "ev-0107"}]},
+              {"name": "q6", "title": "A <b>model</b>", "label": "Model", "icon": "fa-cube", "parameters": []}]
     html = render_page(package=package(), publication=pub.view(package()), citing=citing)
-    assert "Cited by" in html and "A dataset" in html
-    assert "Cited by" not in render_page(package=package(), publication=pub.view(package()))
+    assert "epi-pub-grid-2" in html and html.index(">Abstract</h3>") < html.index("Related EPISERVE resources")
+    assert 'href="/dataset/q5#ev-0107">Generation time</a>' in html and "Alpha &middot; 2 records" in html
+    assert "A &lt;b&gt;model&lt;/b&gt;" in html and "Cited by" not in html
+    plain = render_page(package=package(), publication=pub.view(package()))
+    assert "Related EPISERVE resources" not in plain and "epi-pub-grid-2" not in plain
 
 
 def test_a_citing_entry_gets_a_publications_tab():

@@ -8,10 +8,28 @@
     </div>
   </section>
 
+  {# The abstract with the entries that cite the paper next to it; on narrow screens the box comes first. #}
+  <div class="epi-pub-grid{% if citing %} epi-pub-grid-2{% endif %}">
   <section class="epi-card-panel"><h3>{{ _('Abstract') }}</h3>
     {% for paragraph in view.abstract %}<p class="epi-license-p">{{ paragraph }}</p>
     {% else %}<p class="epi-card-hint">{{ _('No abstract is stored for this publication.') }}</p>{% endfor %}
   </section>
+  {% if citing %}
+  <aside class="epi-rel"><h3>{{ _('Related EPISERVE resources') }}</h3>
+    {% for e in citing %}
+    <div class="epi-rel-entry">
+      <a class="epi-rel-item" href="{{ h.url_for('dataset.read', id=e.name) }}"><i class="fa-solid {{ e.icon }} epi-rel-icon" aria-hidden="true"></i>
+        <span class="epi-rel-kind">{{ _(e.label) }}</span><span class="epi-rel-title">{{ e.title }}</span><i class="fa-solid fa-chevron-right epi-rel-go" aria-hidden="true"></i></a>
+      {% if e.parameters %}
+      <div class="epi-rel-params"><div class="epi-rel-h">{{ _('Parameters from this paper') }}</div><ul>
+        {% for p in e.parameters %}<li><a href="{{ h.url_for('dataset.read', id=e.name) }}#{{ p.record }}">{{ p.name }}</a><span class="epi-rel-sub">{% if p.subtypes %}{{ p.subtypes | join(', ') }} &middot; {% endif %}{{ p.count }} {{ _('record') if p.count == 1 else _('records') }}</span></li>
+        {% endfor %}</ul></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </aside>
+  {% endif %}
+  </div>
 
   {% if view.errors or view.warnings %}
   <section class="epi-card-panel">
@@ -25,12 +43,4 @@
   </section>
   {% endif %}
 
-  {% if citing %}
-  <section class="epi-card-panel"><h3>{{ _('Cited by') }}</h3>
-    <p class="epi-card-hint">{{ _('These entries of the catalog cite this publication.') }}</p>
-    <ul class="epi-pub-list">
-      {% for e in citing %}<li><a href="{{ h.url_for('dataset.read', id=e.name) }}">{{ e.title }}</a>{% if e.kind %} <span class="epi-card-hint">&middot; {{ e.kind }}</span>{% endif %}</li>{% endfor %}
-    </ul>
-  </section>
-  {% endif %}
 </div>

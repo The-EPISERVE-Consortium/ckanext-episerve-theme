@@ -33,8 +33,27 @@ def episerve_cited_publications(pkg):
 
 
 def episerve_citing_entries(pkg):
-    """The entries that cite a publication, from its ``cited_by`` extra."""
-    return publication.citing(_entries(publication.index_qids(pkg, publication.CITED_BY)))
+    """The entries that cite a publication (its ``cited_by`` extra), for the "Related EPISERVE resources" box.
+
+    A citing pathogen card is read from the API, like its card tab, to list the parameters it takes from the
+    paper; if that fails the entry is listed without them.
+    """
+    packages = _entries(publication.index_qids(pkg, publication.CITED_BY))
+    doi = {e.get('key'): e.get('value') for e in pkg.get('extras') or []}.get('doi') or ''
+    heads, cards = {}, {}
+    for p in packages:
+        head = entry_head.head(p, p.get('title') or '')
+        heads[p.get('name')] = head
+        qid = pathogen_card.qid_for(p) if head['kind'] == 'pathogen-card' else None
+        if qid and doi:
+            try:
+                with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}/pathogen-cards/{qid.upper()}", timeout=10) as r:
+                    found = pathogen_card.cited_parameters(json.loads(r.read()), doi)
+            except Exception:
+                found = None
+            if found:
+                cards[p.get('name')] = found
+    return publication.related(packages, heads, cards)
 
 
 def episerve_run_header(pkg):

@@ -106,8 +106,25 @@ def cited(packages: list[dict], wanted: list[str]) -> dict:
     return {"entries": entries, "missing": len([q for q in wanted if q not in by_qid])}
 
 
-def citing(packages: list[dict]) -> list[dict]:
-    """The entries that cite a publication: ``name``, ``title`` and ``kind`` (their catalog category), sorted by title."""
-    rows = [{"name": p.get("name") or "", "title": p.get("title") or p.get("name") or "",
-             "kind": _extras(p).get("additional_type") or _extras(p).get("dataset_type") or ""} for p in packages]
+def related(packages: list[dict], heads: dict, cards: dict) -> list[dict]:
+    """The "Related EPISERVE resources" of a publication: the entries that cite it, sorted by title.
+
+    Args:
+        packages: The citing CKAN entries.
+        heads: ``{name: entry_head.head(...)}`` of each entry (type label, icon and display title).
+        cards: ``{name: pathogen_card.cited_parameters(...)}`` for the pathogen cards that could be read.
+
+    Returns:
+        ``[{"name", "title", "label", "icon", "parameters"}]``; ``parameters`` is empty unless the entry is a
+        pathogen card with records from this publication.
+    """
+    rows = []
+    for p in packages:
+        name = p.get("name") or ""
+        head = heads.get(name) or {}
+        card = cards.get(name) or {}
+        rows.append({"name": name, "title": card.get("pathogen") or head.get("title") or p.get("title") or name,
+                     "label": head.get("label") or "", "icon": head.get("icon") or "fa-file-lines",
+                     "parameters": card.get("parameters") or []})
     return sorted(rows, key=lambda r: r["title"].lower())
+

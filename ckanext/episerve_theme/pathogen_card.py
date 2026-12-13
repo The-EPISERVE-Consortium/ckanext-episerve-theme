@@ -187,6 +187,43 @@ def _values(found: list, usable: int) -> list[str]:
     return lines
 
 
+def _doi(value) -> str:
+    """A DOI in one spelling: lower case, without a resolver prefix."""
+    text = _text(value).strip().lower()
+    return re.sub(r"^(https?://(dx\.)?doi\.org/|doi:)", "", text)
+
+
+def cited_parameters(answer, doi: str) -> dict | None:
+    """What a pathogen card takes from one publication: its records whose source has ``doi``, by parameter.
+
+    Args:
+        answer: The API's answer for the card (``GET /pathogen-cards/{qid}``).
+        doi: DOI of the publication.
+
+    Returns:
+        ``{"pathogen": short name or species, "parameters": [{"name", "subtypes", "count", "record"}]}`` in the
+        order the card lists them (``record``: id of the first such record, the anchor in the card), or None.
+    """
+    card = _dict(_dict(answer).get("card"))
+    wanted = _doi(doi)
+    if not card or not wanted:
+        return None
+    subtypes = {_text(s.get("id")): _text(s.get("name")) or _text(s.get("id")) for s in _dicts(card.get("subtypes"))}
+    found: dict[str, dict] = {}
+    for record in _dicts(card.get("records")):
+        if _doi(_dict(record.get("source")).get("doi")) != wanted or not _text(record.get("parameter")):
+            continue
+        key = _text(record.get("parameter"))
+        entry = found.setdefault(key, {"name": _name(key), "subtypes": [], "count": 0, "record": _text(record.get("id"))})
+        entry["count"] += 1
+        subtype = _text(record.get("subtype"))
+        label = subtypes.get(subtype, subtype) if subtype else ""
+        if label and label not in entry["subtypes"]:
+            entry["subtypes"].append(label)
+    pathogen = _dict(card.get("pathogen"))
+    return {"pathogen": _text(pathogen.get("short_name")) or _text(pathogen.get("species")), "parameters": list(found.values())}
+
+
 def _subtype_options(records: list, subtypes: dict) -> list[dict]:
     """The subtypes that records belong to (declared ones first, in their order), with record counts."""
     counts: dict = {}
