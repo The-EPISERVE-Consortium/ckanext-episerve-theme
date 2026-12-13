@@ -320,7 +320,7 @@
 .epi-model-page .epi-card-top:has(.epi-model-glance) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 .epi-model-glance .epi-facts > div { grid-template-columns: 9.5rem minmax(0, 1fr); align-items: start; }
 .epi-model-glance .epi-facts dt { padding-top: .05rem; }
-.epi-model-glance .epi-glance-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.epi-model-glance .epi-glance-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .epi-model-glance .epi-glance-text.epi-glance-open { display: block; -webkit-line-clamp: unset; line-clamp: none; }
 @media (max-width: 900px) { .epi-model-page .epi-card-top:has(.epi-model-glance) { grid-template-columns: 1fr; } }
 
@@ -527,3 +527,20 @@ details.epi-fl-item:not([open]) .epi-fl-desc { display: -webkit-box; -webkit-lin
 .epi-rel-value:hover, .epi-rel-value:focus-visible { background:#e6eef8; }
 .epi-rel-sub { display:block; font-size:.78rem; color:#52657d; }
 @media(max-width:900px) { .epi-pub-grid-2 { grid-template-columns:1fr; } .epi-pub-grid-2 > .epi-rel { order:-1; } }
+
+/* Model at a glance: capabilities from the card's structured fields as a plain grid, then the texts */
+.epi-cap-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.9rem 1.2rem; margin:.3rem 0 1rem; }
+.epi-cap { display:flex; gap:.55rem; align-items:flex-start; min-width:0; }
+.epi-cap > i { width:1rem; margin-top:.15rem; text-align:center; color:#1e3a5f; }
+.epi-cap-l { display:block; font-size:.72rem; letter-spacing:.03em; text-transform:uppercase; color:#52657d; }
+.epi-cap-v { display:block; font-size:.92rem; font-weight:700; color:#14284b; overflow-wrap:anywhere; }
+.epi-cap-v.epi-cap-no { font-weight:600; color:#6b7c93; }
+.epi-cap-docs { margin-top:.2rem; padding-top:.7rem; border-top:1px solid #dbe4ef; }
+.epi-model-glance .epi-cap-limit { margin-left:-.6rem; padding-left:.55rem; border-left:3px solid #e0a43a; }
+@media(max-width:700px) {
+  .epi-cap-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .epi-cap-v { font-size:.85rem; }
+  .epi-cap-docs > div { display:block; }
+  .epi-cap-docs dt { margin-bottom:.2rem; }
+  .epi-cap-docs dd { margin-left:0; }
+}

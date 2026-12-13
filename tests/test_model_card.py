@@ -104,8 +104,10 @@ def test_resources_documentation_and_no_task():
     ))
     assert "task" not in card and "parameter_roles" not in card and "resources" not in card
     assert {r["label"]: r["value"] for r in card["technical"]}["Compute"] == "no GPU, internet access"
-    assert card["documentation"] == [{"icon": "fa-gear", "label": "Method", "value": "zero-shot"},
-                                     {"icon": "fa-arrows-left-right", "label": "Max. horizon", "value": "512 steps"}]
+    assert card["documentation"] == [{"icon": "fa-gear", "label": "Method", "value": "zero-shot"}]
+    assert [(c["label"], c["value"], c["muted"]) for c in card["capabilities"]] == [
+        ("Task", "Forecast · probabilistic", False), ("Max. horizon", "512 steps", False),
+        ("Covariates", "Not supported", True), ("Execution", "CPU only · internet", False)]
     assert card["references"] == ["https://example.org", "a paper"]
 
 
@@ -195,14 +197,13 @@ def test_technical_details_of_a_forecast_model():
         resources={"cpu": "8", "memory": "24Gi", "gpu": 0, "network": True, "typicalRuntimeSeconds": 7200},
     ) + [{"key": "docker_image", "value": "ghcr.io/x/model"}, {"key": "docker_tag", "value": "latest"}])
     assert [(r["label"], r["value"]) for r in card["technical"]] == [
-        ("Time step", "Weekly"),
-        ("Forecast", "Probabilistic (quantiles or samples)"),
-        ("Covariates", "Used"),
         ("Parameters", "5 (1 required)"),
-        ("Typical runtime", "about 2 h"),
         ("Compute", "8 CPUs, 24Gi memory, no GPU, internet access"),
         ("Container", "model:latest"),
     ]
+    assert [(c["label"], c["value"]) for c in card["capabilities"]] == [
+        ("Task", "Forecast · probabilistic"), ("Max. horizon", "660 steps"), ("Time step", "Weekly"),
+        ("Covariates", "Supported"), ("Execution", "CPU only · internet"), ("Runtime", "about 2 h")]
     assert card["technical"][-1]["full"] == "ghcr.io/x/model:latest"
     assert mc._runtime(5400) == "about 1.5 h" and mc._runtime(90) == "about 2 min" and mc._runtime(None) == ""
 
@@ -219,11 +220,12 @@ def test_summary_and_glance_stand_side_by_side_and_technical_details_close_the_p
     glance = top.split("<h3>Model at a glance</h3>", 1)[1].split("</section>", 1)[0]
     assert glance.index("fa-gear") < glance.index("Zero-shot.") < glance.index("fa-database") < glance.index("None.") \
         < glance.index('<a href="https://example.org/paper"')
-    assert html.index("<h3>Technical details</h3>") > html.index(">Parameters</h2>")  # the last panel
-    assert glance.index("fa-gear") < glance.index("Max. horizon") < glance.index("fa-database")
+    assert glance.index("Max. horizon") < glance.index("30 steps") < glance.index("epi-cap-docs") < glance.index("fa-gear")
     assert glance.rstrip().split("References", 1)[1].index("Source code") > 0
-    assert "Source code" not in html.split("Technical details", 1)[1] and "Max. horizon" not in html.split("Technical details", 1)[1]
-    assert "Time step" in html.split("Technical details", 1)[1]
+    assert "Technical details" not in html  # its task rows moved up; nothing else to show for this card
+    with_params = _render(mc.model_card(_extras(task={"type": "forecast", "maxHorizon": 30}, parameters=PARAMETERS)), notes="", source="")
+    assert with_params.index("<h3>Technical details</h3>") > with_params.index(">Parameters</h2>")  # the last panel
+    assert "Max. horizon" not in with_params.split("Technical details", 1)[1]
     assert "Status &amp; Warnings" not in html and "<h3>Resources</h3>" not in html and "<h3>Documentation</h3>" not in html
     assert "Source code" not in _render(card, notes="", source="https://example.org/x")
 
@@ -231,18 +233,18 @@ def test_summary_and_glance_stand_side_by_side_and_technical_details_close_the_p
 
 def test_template_shows_pathogen_links():
     html = _render(mc.model_card(_seir_extras()))
-    assert "Runs" in html
+    assert "Simulation · " in html
     assert "From a pathogen card: <code>reproduction_number</code> (mean, basic)" in html
     assert "Number in a compartment" in html and "The model reads no input files." in html
 
 
-def test_the_horizon_follows_the_intended_use_or_the_method():
-    task = {"type": "forecast", "maxHorizon": 1}
-    labels = lambda doc: [r["label"] for r in mc.glance(doc, task)]
-    assert labels({"method": "m", "intendedUse": "u", "limitations": "l"}) == ["Method", "Intended use", "Max. horizon", "Limitations"]
-    assert labels({"method": "m", "limitations": "l"}) == ["Method", "Max. horizon", "Limitations"]
-    assert labels({"limitations": "l"}) == ["Max. horizon", "Limitations"]
-    assert mc.glance({}, task)[0]["value"] == "1 step" and mc.glance({}, {"type": "simulation"}) == []
+def test_capabilities_come_from_structured_fields_only():
+    assert [c["value"] for c in mc.capabilities({"type": "forecast", "maxHorizon": 1024, "probabilistic": False}, {})] == [
+        "Forecast · point", "1,024 steps", "Not supported"]
+    assert [c["value"] for c in mc.capabilities({"type": "simulation", "stochastic": True}, {"gpu": 1})] == [
+        "Simulation · stochastic", "1 GPU"]
+    assert mc.capabilities({}, {}) == []
+    assert [r["label"] for r in mc.glance({"limitations": "l", "method": "m"})] == ["Method", "Limitations"]
 
 
 def test_parameters_then_inputs_and_outputs_as_lists_that_open():

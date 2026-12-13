@@ -32,11 +32,15 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
   </section>
 
   {% set github = source and source.startswith('https://github.com/') %}
-  {% if card.documentation or card.references or github %}
+  {% if card.capabilities or card.documentation or card.references or github %}
   <section class="epi-card-panel epi-card-status epi-card-facts epi-model-glance"><h3>{{ _('Model at a glance') }}</h3>
-    <dl class="epi-facts">
+    {# What the model can do, from the card's structured fields; the texts follow, each cut to two lines. #}
+    {% if card.capabilities %}<div class="epi-cap-grid">
+      {% for c in card.capabilities %}<div class="epi-cap"><i class="fa {{ c.icon }}" aria-hidden="true"></i><span><span class="epi-cap-l">{{ _(c.label) }}</span><span class="epi-cap-v{% if c.muted %} epi-cap-no{% endif %}">{{ _(c.value) }}</span></span></div>
+      {% endfor %}</div>{% endif %}
+    <dl class="epi-facts{% if card.capabilities %} epi-cap-docs{% endif %}">
       {% for row in card.documentation %}
-      <div><dt><i class="fa {{ row.icon }}" aria-hidden="true"></i><span>{{ _(row.label) }}</span></dt><dd><span class="epi-glance-text">{{ row.value }}</span><button type="button" class="epi-desc-more" hidden aria-expanded="false">{{ _('Show more') }}</button></dd></div>
+      <div{% if row.label == 'Limitations' %} class="epi-cap-limit"{% endif %}><dt><i class="fa {{ row.icon }}" aria-hidden="true"></i><span>{{ _(row.label) }}</span></dt><dd><span class="epi-glance-text">{{ row.value }}</span><button type="button" class="epi-desc-more" hidden aria-expanded="false">{{ _('Show more') }}</button></dd></div>
       {% endfor %}
       {% if card.references %}
       <div><dt><i class="fa fa-link" aria-hidden="true"></i><span>{{ _('References') }}</span></dt>
@@ -46,7 +50,7 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
       <div><dt><i class="fa fa-code-branch" aria-hidden="true"></i><span>{{ _('Source code') }}</span></dt><dd><a href="{{ source }}" target="_blank" rel="noopener" title="{{ source }}">{{ _('On GitHub') }} <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i></a></dd></div>
       {% endif %}
     </dl>
-    {# A text longer than five lines shows its start and a "Show more" button. #}
+    {# A text longer than two lines shows its start and a "Show more" button. #}
     <script>
     document.currentScript.parentElement.querySelectorAll('.epi-glance-text').forEach(function (text) {
       var more = text.nextElementSibling;

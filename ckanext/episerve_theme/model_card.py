@@ -244,36 +244,51 @@ def _compute(resources: dict) -> str:
     return ", ".join(parts)
 
 
-def glance(documentation: dict, task: dict) -> list[dict]:
-    """The rows of "Model at a glance": the card's documentation, with the longest horizon after the intended use."""
-    rows = [{"icon": icon, "label": label, "value": _text(documentation[key])}
-            for key, (label, icon) in _DOC_FIELDS.items() if documentation.get(key) not in (None, "")]
-    horizon = task.get("maxHorizon")
-    if isinstance(horizon, int) and not isinstance(horizon, bool):
-        # after Intended use, or after Method when the card has no intended use
-        labels = [r["label"] for r in rows]
-        after = next((labels.index(label) + 1 for label in ("Intended use", "Method") if label in labels), 0)
-        rows.insert(after, {"icon": "fa-arrows-left-right", "label": "Max. horizon",
-                            "value": f"{horizon} step{'' if horizon == 1 else 's'}"})
-    return rows
+def capabilities(task: dict, resources: dict) -> list[dict]:
+    """The facts at the top of "Model at a glance", from the card's structured fields only (never from its texts).
 
-
-def technical(task: dict, parameters: list[dict], resources: dict, image: str, tag: str) -> list[dict]:
-    """The rows of "Technical details": what the model does and what a run of it needs; rows without a value are left out."""
-    rows = []
+    Each item has ``icon``, ``label``, ``value`` and ``muted`` (True for something the model cannot do); items
+    without a value are left out.
+    """
+    items = []
     if task.get("type") == "simulation":
-        if isinstance(task.get("stochastic"), bool):
-            rows.append(("fa-dice", "Runs", "Stochastic (results differ between seeds)" if task["stochastic"] else "Deterministic"))
-    else:
-        rows.append(("fa-calendar-days", "Time step", _FREQUENCIES.get(task.get("frequency"), "")))
-        if isinstance(task.get("probabilistic"), bool):
-            rows.append(("fa-chart-area", "Forecast", "Probabilistic (quantiles or samples)" if task["probabilistic"] else "Point forecast"))
-        if task.get("type") == "forecast":
-            rows.append(("fa-layer-group", "Covariates", "Used" if task.get("covariates") else "Not used"))
+        runs = {True: "stochastic", False: "deterministic"}.get(task.get("stochastic"))
+        items.append(("fa-diagram-project", "Task", "Simulation" + (f" · {runs}" if runs else ""), False))
+    elif task.get("type") == "forecast":
+        kind = {True: "probabilistic", False: "point"}.get(task.get("probabilistic"))
+        items.append(("fa-chart-area", "Task", "Forecast" + (f" · {kind}" if kind else ""), False))
+        horizon = task.get("maxHorizon")
+        if isinstance(horizon, int) and not isinstance(horizon, bool):
+            items.append(("fa-arrows-left-right", "Max. horizon", f"{horizon:,} step{'' if horizon == 1 else 's'}", False))
+        items.append(("fa-calendar-days", "Time step", _FREQUENCIES.get(task.get("frequency"), ""), False))
+        items.append(("fa-layer-group", "Covariates", "Supported" if task.get("covariates") else "Not supported",
+                      not task.get("covariates")))
+    gpu = resources.get("gpu")
+    execution = []
+    if isinstance(gpu, (int, float)) and not isinstance(gpu, bool):
+        execution.append("CPU only" if gpu == 0 else f"{_text(gpu)} GPU{'' if gpu == 1 else 's'}")
+    if resources.get("network") is True:
+        execution.append("internet")
+    items.append(("fa-microchip", "Execution", " · ".join(execution), False))
+    items.append(("fa-clock", "Runtime", _runtime(resources.get("typicalRuntimeSeconds")), False))
+    return [{"icon": i, "label": l, "value": v, "muted": m} for i, l, v, m in items if v]
+
+
+def glance(documentation: dict) -> list[dict]:
+    """The texts of "Model at a glance": the card's documentation, in a fixed order."""
+    return [{"icon": icon, "label": label, "value": _text(documentation[key])}
+            for key, (label, icon) in _DOC_FIELDS.items() if documentation.get(key) not in (None, "")]
+
+
+def technical(parameters: list[dict], resources: dict, image: str, tag: str) -> list[dict]:
+    """The rows of "Technical details": what a run of the model needs; rows without a value are left out.
+
+    What the model can do (task, horizon, time step, covariates, runtime) is in "Model at a glance".
+    """
+    rows = []
     if parameters:
         required = sum(1 for p in parameters if p["required"])
         rows.append(("fa-sliders", "Parameters", f"{len(parameters)}" + (f" ({required} required)" if required else "")))
-    rows.append(("fa-clock", "Typical runtime", _runtime(resources.get("typicalRuntimeSeconds"))))
     rows.append(("fa-microchip", "Compute", _compute(resources)))
     rows.append(("fa-box", "Container", f"{image}:{tag}" if image and tag else image or ""))
     rows = [{"icon": icon, "label": label, "value": value} for icon, label, value in rows if value]
@@ -312,11 +327,12 @@ def model_card(extras) -> dict | None:
         "errors": [i for i in issues if i.get("severity") == "error"],
         "warnings": [i for i in issues if i.get("severity") == "warning"],
         "parameters": params,
-        "technical": technical(task, params, resources, extras.get("docker_image") or "", extras.get("docker_tag") or ""),
+        "technical": technical(params, resources, extras.get("docker_image") or "", extras.get("docker_tag") or ""),
+        "capabilities": capabilities(task, resources),
         "unknown_keys_rejected": parameters.get("additionalProperties") is False,
         "rules": [r for r in parameters.get("rules") or [] if isinstance(r, str)],
         "inputs": file_rows(sections["inputs"]),
         "outputs": file_rows(sections["outputs"], output=True, simulation=kind == "simulation"),
-        "documentation": glance(documentation, task),
+        "documentation": glance(documentation),
         "references": [r for r in (refs if isinstance(refs, list) else []) if isinstance(r, str)],
     }
