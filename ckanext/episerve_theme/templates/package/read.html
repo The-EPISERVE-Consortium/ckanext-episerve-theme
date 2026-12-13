@@ -24,6 +24,8 @@
 {% set run_header = h.episerve_run_header(pkg) %}
 {# Datasets, benchmark files and model runs get a "Lineage" tab (where the item comes from); cards and publications do not. #}
 {% set lineage_qid = h.episerve_lineage_qid(pkg) %}
+{# Benchmarks get a "Leaderboard" tab after their Overview, loaded from the API (leaderboard.py). #}
+{% set leaderboard_qid = h.episerve_leaderboard_qid(pkg) %}
 {% set run_group = pkg.groups | selectattr('name', 'equalto', 'type-model-run') | list %}
 {% set is_run = (h.get_pkg_dict_extra(pkg, 'dataset_type') == 'model-run' or run_group) and not hide_files %}
 {# A run's "Overview" tab is its input and forecast; for a run of a simulation model the states over time across replicates. #}
@@ -119,6 +121,11 @@
         <button class="epi-ds-tab{% if first_tab == 'overview' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-overview')"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
       </li>
       {% endif %}
+      {% if leaderboard_qid %}
+      <li class="nav-item" role="presentation">
+        <button class="epi-ds-tab epi-lb-tab" type="button" onclick="epiTab(this,'tab-leaderboard'); epiLeaderboard()"><i class="fa fa-trophy" aria-hidden="true"></i><span>{{ _('Leaderboard') }}</span><span class="epi-tab-count" hidden></span></button>
+      </li>
+      {% endif %}
       {% if has_simulation %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab{% if first_tab == 'simulation' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-simulation'); epiSimulation()"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
@@ -192,6 +199,11 @@
       {% if overview %}
       <div class="epi-pane" id="tab-overview"{% if first_tab != 'overview' %} style="display:none"{% endif %}>
         {% snippet "package/snippets/data_overview.html", overview=overview, notes=h.get_translated(pkg, 'notes'), category=head.subtype %}
+      </div>
+      {% endif %}
+      {% if leaderboard_qid %}
+      <div class="epi-pane" id="tab-leaderboard" style="display:none">
+        {% snippet "package/snippets/leaderboard.html", qid=leaderboard_qid %}
       </div>
       {% endif %}
       {% if card %}

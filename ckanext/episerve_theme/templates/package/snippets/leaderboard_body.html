@@ -1,0 +1,59 @@
+{#
+The Leaderboard tab's content, rendered by /leaderboard-view/<QID> (plugin.py) from leaderboard.view(...).
+leaderboard.html puts it into the tab and draws the chart from the JSON at the end.
+#}
+<div class="epi-lb" data-count="{{ view.rows|length }}">
+  <div class="epi-lb-head">
+    <h3>{{ _('Leaderboard') }}</h3>
+    <p>{{ _('Ranked by') }} <b>MAE</b> ({{ _('mean absolute error, lower is better') }}).
+      {%- if view.runs and view.runs > view.rows|length %} <b>{{ view.runs }} {{ _('runs') }}</b> {{ _("scored; each model's best run is shown.") }}{% endif %}
+      {%- if view.versions and view.versions > 1 %} {{ _('Runs were scored against') }} {{ view.versions }} {{ _('versions of the true values.') }}{% endif %}</p>
+  </div>
+  {% if view.rows %}
+  <div class="epi-lb-scroll">
+    <table class="epi-lb-table">
+      <thead><tr>
+        <th>{{ _('Rank') }}</th><th>{{ _('Model') }}</th><th class="epi-lb-hide-sm">{{ _('Scored run') }}</th>
+        {% for key, label, _v in view.rows[0].metrics %}
+        <th class="num{% if key == view.rank_by %} rankby{% else %} epi-lb-hide-sm{% endif %}">{{ _(label) }}{% if key == view.rank_by %} ↓{% endif %}</th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for row in view.rows %}
+        <tr{% if loop.first %} class="best"{% endif %}>
+          <td><span class="epi-lb-rank{% if loop.first %} first{% endif %}">{{ row.rank }}</span></td>
+          <td><span class="epi-lb-model"><span class="epi-lb-sw epi-lb-c{{ loop.index0 % 6 }}" aria-hidden="true"></span>
+            {% if row.model_page %}<a href="{{ h.url_for('dataset.read', id=row.model_page) }}">{{ row.model }}</a>{% else %}{{ row.model }}{% endif %}
+            {%- if row.baseline %}<span class="epi-lb-badge">{{ _('baseline') }}</span>{% endif %}</span></td>
+          <td class="epi-lb-hide-sm">{% if row.run_page %}<a class="epi-lb-run" href="{{ h.url_for('dataset.read', id=row.run_page) }}">{{ row.run }}</a>{% else %}<span class="epi-lb-run">{{ row.run }}</span>{% endif %}
+            <span class="epi-lb-sub">{{ _('scored') }} {{ row.scored }} · {{ row.points }} {{ _('points') }}</span></td>
+          {% for key, label, value in row.metrics %}
+          <td class="num{% if key == view.rank_by %} rankby{% else %} epi-lb-hide-sm{% endif %}">{{ value }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="epi-lb-chart">
+    <h4>{{ _('Forecasts against the true values') }}</h4>
+    <p>{% if view.window %}{{ _('Forecast window') }} {{ view.window }}. {% endif %}{{ _('Lines: median forecasts. Shaded: the 10–90% range of') }}
+      <b class="epi-lb-bandname">{{ view.rows[0].model }}</b>; {{ _("click a model's name to show its range.") }}</p>
+    <div class="epi-lb-apex" role="img" aria-label="{{ _('Forecasts of the ranked models against the true values') }}"></div>
+    <div class="epi-lb-legend">
+      <span class="epi-lb-key"><span class="epi-lb-sw epi-lb-truth" aria-hidden="true"></span>{{ _('True values') }}</span>
+      {% for row in view.rows %}
+      <span class="epi-lb-key"><input type="checkbox" checked data-i="{{ loop.index0 }}" aria-label="{{ _('Show') }} {{ row.model }}">
+        <span class="epi-lb-sw epi-lb-c{{ loop.index0 % 6 }}" aria-hidden="true"></span>
+        <button type="button" class="epi-lb-name{% if loop.first %} on{% endif %}" data-i="{{ loop.index0 }}">{{ row.model }}</button></span>
+      {% endfor %}
+    </div>
+    <p class="epi-lb-chart-error" hidden>{{ _('The chart could not be drawn. Please reload the page to try again.') }}</p>
+  </div>
+  {% else %}
+  <p class="epi-api-intro">{{ _('No runs on this leaderboard yet.') }}</p>
+  {% endif %}
+  <p class="epi-lb-note">{{ _('Scores are computed once, when a run is added to the leaderboard.') }}
+    {{ _('Also available from the API:') }} <a href="{{ api_url }}" target="_blank" rel="noopener">{{ api_url }}</a></p>
+  <script type="application/json" class="epi-lb-data">{{ view.chart|tojson }}</script>
+</div>

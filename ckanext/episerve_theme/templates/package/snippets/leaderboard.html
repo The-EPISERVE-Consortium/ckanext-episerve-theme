@@ -1,0 +1,130 @@
+{#
+Leaderboard tab of a benchmark: loaded from /leaderboard-view/<QID> (plugin.py, leaderboard.py) right after the page,
+so the tab can show how many models are ranked; the chart is drawn when the tab is first opened. A benchmark the
+API has no leaderboard for loses the tab.
+#}
+<div class="epi-leaderboard" data-qid="{{ qid }}">
+  <p class="epi-api-intro epi-leaderboard-status">{{ _('Loading…') }}</p>
+</div>
+<script>
+window.epiLeaderboard = (function () {
+  var root = document.querySelector('.epi-leaderboard');
+  var tab = document.querySelector('.epi-lb-tab');
+  var failed = {{ _('The leaderboard is not available right now. Please reload the page to try again.')|tojson }};
+  var loaded = false, open = false, drawn = false;
+  var COLORS = ['#1d5fa8', '#d08a1f', '#2f9a86', '#8a5fb0', '#c2453d', '#5f6f82'], TRUTH = '#1f2a3a';
+  var APEX = 'https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js';
+  var APEX_SRI = 'sha384-KNaFJ+EK516RuHsoycvreec5pD7BkTKJEkjMrVSQWu9KGTl7En4dhIDv7t1DFJ+g';
+
+  fetch('/leaderboard-view/' + encodeURIComponent(root.dataset.qid))
+    .then(function (r) {
+      if (r.status === 404) { gone(); return null; }
+      if (!r.ok) throw new Error(r.status);
+      return r.text();
+    })
+    // the route renders the server-side template, which escapes every value
+    .then(function (html) {
+      if (html === null) return;
+      root.innerHTML = html;
+      loaded = true;
+      var body = root.querySelector('.epi-lb'), count = tab && tab.querySelector('.epi-tab-count');
+      if (body && count) { count.textContent = body.dataset.count; count.hidden = false; }
+      if (open) draw();
+    })
+    .catch(function () { root.querySelector('.epi-leaderboard-status').textContent = failed; });
+
+  // no leaderboard for this benchmark: no tab
+  function gone() {
+    var item = tab && tab.closest('li'), pane = root.closest('.epi-pane');
+    if (tab && tab.classList.contains('active')) {
+      var first = document.querySelector('.epi-ds-tab');
+      if (first && first !== tab) first.click();
+    }
+    if (item) item.remove();
+    if (pane) pane.remove();
+  }
+
+  function apex() {
+    if (window.ApexCharts) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = APEX; s.integrity = APEX_SRI; s.crossOrigin = 'anonymous';
+      s.onload = function () { window.ApexCharts ? resolve() : reject(); };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  function number(v) {
+    return Number.isFinite(v) ? v.toLocaleString('en-GB', {minimumFractionDigits: 1, maximumFractionDigits: 1}) : '–';
+  }
+
+  function draw() {
+    if (drawn) return;
+    var data = root.querySelector('.epi-lb-data'), box = root.querySelector('.epi-lb-apex');
+    if (!data || !box) return;
+    drawn = true;
+    var models = JSON.parse(data.textContent), band = 0, chart = null;
+    var ts = function (d) { return Date.parse(d + 'T00:00:00Z'); };
+    // series names are shown by the chart library as HTML: keep them to plain characters
+    var safe = function (s) { return String(s).replace(/[^\w .:+\-–%()]/g, ''); };
+    var shown = function () {
+      return Array.prototype.map.call(root.querySelectorAll('.epi-lb-legend input'), function (c) { return c.checked; });
+    };
+    function options() {
+      var on = shown(), series = [], colors = [], width = [], opacity = [], wide = box.clientWidth > 560;
+      models.forEach(function (m, i) {
+        if (!on[i] || i !== band) return;
+        series.push({name: safe(m.model) + ' 10–90%', type: 'rangeArea', data: m.points.filter(function (p) {
+          return p.lo !== null && p.hi !== null; }).map(function (p) { return {x: ts(p.d), y: [p.lo, p.hi]}; })});
+        colors.push(COLORS[i % COLORS.length]); width.push(0); opacity.push(0.18);
+      });
+      models.forEach(function (m, i) {
+        if (!on[i]) return;
+        series.push({name: safe(m.model), type: 'line', data: m.points.map(function (p) { return {x: ts(p.d), y: p.f}; })});
+        colors.push(COLORS[i % COLORS.length]); width.push(2.5); opacity.push(1);
+      });
+      series.push({name: {{ _('True values')|tojson }}, type: 'line',
+                   data: (models[0] ? models[0].points : []).map(function (p) { return {x: ts(p.d), y: p.t}; })});
+      colors.push(TRUTH); width.push(2.5); opacity.push(1);
+      return {
+        chart: {type: 'rangeArea', height: wide ? 340 : 260, animations: {enabled: false}, fontFamily: 'inherit',
+                toolbar: {show: false}, zoom: {enabled: true, type: 'x', autoScaleYaxis: true}, parentHeightOffset: 0},
+        series: series, colors: colors, stroke: {curve: 'straight', width: width}, fill: {type: 'solid', opacity: opacity},
+        markers: {size: 0, hover: {size: 4}}, dataLabels: {enabled: false}, legend: {show: false},
+        xaxis: {type: 'datetime', tickAmount: wide ? 6 : 3, tooltip: {enabled: false},
+                labels: {datetimeUTC: true, rotate: 0, hideOverlappingLabels: true, style: {colors: '#52657d', fontSize: '12px'}}},
+        yaxis: {labels: {style: {colors: '#52657d', fontSize: '12px'},
+                formatter: function (v) { return Number.isFinite(v) ? Number(v.toPrecision(4)).toLocaleString('en-GB') : ''; }}},
+        grid: {borderColor: '#e2e8f0', padding: {left: 8, right: 12}},
+        tooltip: {shared: true, intersect: false, x: {format: 'd MMM yyyy'},
+                  y: {formatter: function (v) { return Array.isArray(v) ? v.map(number).join(' – ') : number(v); }}}
+      };
+    }
+    function redraw() { if (chart) chart.updateOptions(options(), true, false); }
+    root.querySelectorAll('.epi-lb-legend input').forEach(function (c) { c.addEventListener('change', redraw); });
+    root.querySelectorAll('.epi-lb-name').forEach(function (b) {
+      b.addEventListener('click', function () {
+        band = Number(b.dataset.i);
+        root.querySelectorAll('.epi-lb-name').forEach(function (o) { o.classList.toggle('on', o === b); });
+        var name = root.querySelector('.epi-lb-bandname');
+        if (name) name.textContent = b.textContent;
+        redraw();
+      });
+    });
+    apex().then(function () {
+      chart = new window.ApexCharts(box, options());
+      return chart.render();
+    }).catch(function () {
+      var error = root.querySelector('.epi-lb-chart-error');
+      if (error) error.hidden = false;
+    });
+  }
+
+  // called when the tab is opened
+  return function () {
+    open = true;
+    if (loaded) draw();
+  };
+})();
+</script>

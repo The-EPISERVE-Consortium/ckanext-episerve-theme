@@ -10,7 +10,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    data_overview, dates, entry_head, extra_links, labels, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, versions,
+    data_overview, dates, entry_head, extra_links, labels, leaderboard, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, versions,
 )
 
 
@@ -357,6 +357,56 @@ def model_inputs_view(qid):
                     content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 
+def _model_pages():
+    """Model name -> CKAN name of the model's entry (the entry's title is the model's name)."""
+    found = toolkit.get_action("package_search")(
+        {"user": getattr(toolkit.current_user, "name", None)},
+        {"fq": "groups:type-model", "rows": 1000, "fl": "name,title"})
+    return {r["title"]: r["name"] for r in found.get("results") or [] if r.get("title") and r.get("name")}
+
+
+def leaderboard_view(qid):
+    """The Leaderboard tab's content: the benchmark's ranking from the API server (see leaderboard.py)."""
+    if not lineage.valid_qid(qid):
+        return Response("Invalid identifier.", status=400, content_type="text/plain")
+    try:
+        package = toolkit.get_action("package_show")(
+            {"user": getattr(toolkit.current_user, "name", None)}, {"id": qid.lower()})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return Response("Not found.", status=404, content_type="text/plain")
+    if not leaderboard.qid_for(package):
+        return Response("Not a benchmark.", status=404, content_type="text/plain")
+
+    def fetch(path):
+        with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}{path}", timeout=30) as r:
+            return json.loads(r.read())
+
+    path = None
+    try:
+        bid = leaderboard.benchmark_id(fetch("/benchmarks"), qid)
+        if bid is None:
+            return Response("No leaderboard for this benchmark.", status=404, content_type="text/plain")
+        path = f"/benchmarks/{bid}/leaderboard?rank_by={leaderboard.RANK_BY}"
+        best = fetch(path)
+        try:
+            every = fetch(f"{path}&all_runs=true")
+        except Exception:
+            every = None
+        try:
+            pages = _model_pages()
+        except Exception:
+            pages = {}
+        view = leaderboard.view(best, every, pages)
+    except urllib.error.HTTPError as exc:
+        status = exc.code if exc.code in (403, 404) else 502
+        return Response("The leaderboard is not available.", status=status, content_type="text/plain")
+    except Exception:
+        return Response("The leaderboard is not available.", status=502, content_type="text/plain")
+    return Response(toolkit.render("package/snippets/leaderboard_body.html",
+                                   extra_vars={"view": view, "api_url": f"{API_PUBLIC_URL.rstrip('/')}{path}"}),
+                    content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+
+
 def episerve_simulation(pkg):
     """Template helper: the Simulation tab of a run of a simulation model (see ``simulation.view``).
 
@@ -473,6 +523,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_citing_entries": episerve_citing_entries,
             "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
             "episerve_lineage_qid": lineage.qid_for,
+            "episerve_leaderboard_qid": leaderboard.qid_for,
             "episerve_with_created": dates.with_created,
             "episerve_run_header": episerve_run_header,
             "episerve_simulation": episerve_simulation,
@@ -505,4 +556,5 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         bp.add_url_rule("/pathogen-card-view/<qid>", view_func=pathogen_card_view)
         bp.add_url_rule("/scenario-card-view/<qid>", view_func=scenario_card_view)
         bp.add_url_rule("/model-inputs-view/<qid>", view_func=model_inputs_view)
+        bp.add_url_rule("/leaderboard-view/<qid>", view_func=leaderboard_view)
         return bp

@@ -1,0 +1,435 @@
+{
+ "benchmarks": [
+  {
+   "id": 3,
+   "name": "Berlin COVID-19 7-day incidence with temperature, 2 months",
+   "generated_files": {
+    "qid": "Q1792274309877"
+   }
+  },
+  {
+   "id": 1,
+   "name": "AMELAG SARS-CoV-2, 8 Wochen",
+   "generated_files": {
+    "qid": "Q1792271371429"
+   }
+  }
+ ],
+ "best": {
+  "benchmark": {
+   "id": 1,
+   "name": "AMELAG SARS-CoV-2, 8 Wochen",
+   "state": "final",
+   "test_start": "2026-08-19",
+   "test_end": "2026-10-07"
+  },
+  "rank_by": "mae",
+  "best": "model__prediction__generic__chronos2-small",
+  "entries": [
+   {
+    "rank": 1,
+    "run_qid": "Q1792239473366",
+    "model_name": "model__prediction__generic__chronos2-small",
+    "n_scored": 8,
+    "n_expected": 8,
+    "metrics": {
+     "mae": 3114.694794724921,
+     "rmse": 3546.9245914298,
+     "coverage": 1.0,
+     "interval_score": 61905.40087890625
+    },
+    "points": [
+     {
+      "date": "2026-08-19",
+      "forecast": 7878.37890625,
+      "q10": 3533.390625,
+      "q90": 19882.60546875,
+      "truth": 6586.708687305493
+     },
+     {
+      "date": "2026-08-26",
+      "forecast": 8754.109375,
+      "q10": 2767.6953125,
+      "q90": 25343.43359375,
+      "truth": 5194.225761717443
+     },
+     {
+      "date": "2026-09-02",
+      "forecast": 9236.640625,
+      "q10": 3069.203125,
+      "q90": 44736.9609375,
+      "truth": 15257.277428119236
+     },
+     {
+      "date": "2026-09-09",
+      "forecast": 10535.7421875,
+      "q10": 3326.3125,
+      "q90": 60535.69140625,
+      "truth": 13256.077901069868
+     },
+     {
+      "date": "2026-09-16",
+      "forecast": 15624.890625,
+      "q10": 4201.828125,
+      "q90": 73794.140625,
+      "truth": 19853.70827772829
+     },
+     {
+      "date": "2026-09-23",
+      "forecast": 21856.69921875,
+      "q10": 3753.90625,
+      "q90": 90072.7265625,
+      "truth": 26279.570826326148
+     },
+     {
+      "date": "2026-09-30",
+      "forecast": 26666.8203125,
+      "q10": 4716.3515625,
+      "q90": 102444.921875,
+      "truth": 28908.43437317161
+     },
+     {
+      "date": "2026-10-07",
+      "forecast": 33293.37890625,
+      "q10": 7071.6640625,
+      "q90": 110873.078125,
+      "truth": 33725.107594157154
+     }
+    ],
+    "truth_commit": "95e3aa463de8fa9d4b800f750a79cfef3bf5e7e8e7716d07d0ebd19c826a88f8",
+    "scored_at": "2026-10-17 12:19:48"
+   },
+   {
+    "rank": 2,
+    "run_qid": "Q1793998525641",
+    "model_name": "model__prediction__generic__null-model",
+    "n_scored": 8,
+    "n_expected": 8,
+    "metrics": {
+     "mae": 8866.087838295385,
+     "rmse": 10775.38179127002,
+     "coverage": 1.0,
+     "interval_score": 37756.03424975903
+    },
+    "points": [
+     {
+      "date": "2026-08-19",
+      "forecast": 14029.191721523275,
+      "q10": 1468.8104012513704,
+      "q90": 39224.844651010404,
+      "truth": 6586.708687305493
+     },
+     {
+      "date": "2026-08-26",
+      "forecast": 14029.191721523275,
+      "q10": 1468.8104012513704,
+      "q90": 39224.844651010404,
+      "truth": 5194.225761717443
+     },
+     {
+      "date": "2026-09-02",
+      "forecast": 14029.191721523275,
+      "q10": 1468.8104012513704,
+      "q90": 39224.844651010404,
+      "truth": 15257.277428119236
+     },
+     {
+      "date": "2026-09-09",
+      "forecast": 14029.191721523275,
+      "q10": 1468.8104012513704,
+      "q90": 39224.844651010404,
+      "truth": 13256.077901069868
+     },
+     {
+      "date": "2026-09-16",
+      "forecast": 14029.191721523275,
+      "q10": 1468.8104012513704,
+      "q90": 39224.844651010404,
+      "truth": 19853.70827772829
+     },
+     {
+      "date": "2026-09-23",
+      "forecast": 14029.191721523275,
+      "q10": 1468.8104012513704,
+      "q90": 39224.844651010404,
+      "truth": 26279.570826326148
+     },
+     {
+      "date": "2026-09-30",
+      "forecast": 14029.191721523275,
+      "q10": 1468.8104012513704,
+      "q90": 39224.844651010404,
+      "truth": 28908.43437317161
+     },
+     {
+      "date": "2026-10-07",
+      "forecast": 14029.191721523275,
+      "q10": 1468.8104012513704,
+      "q90": 39224.844651010404,
+      "truth": 33725.107594157154
+     }
+    ],
+    "truth_commit": "716fc247f10af8568b79f32e8c0ce6ce06b94c53bce5ade61045a251c87fa28e",
+    "scored_at": "2026-11-06 20:56:23"
+   },
+   {
+    "rank": 3,
+    "run_qid": "Q1792237573677",
+    "model_name": "model__prediction__generic__timesfm",
+    "n_scored": 8,
+    "n_expected": 8,
+    "metrics": {
+     "mae": 13287.170289304875,
+     "rmse": 16394.743119322848,
+     "coverage": 0.375,
+     "interval_score": 41421.66877104553
+    },
+    "points": [
+     {
+      "date": "2026-08-19",
+      "forecast": 4740.32958984375,
+      "q10": 2004.203125,
+      "q90": 8713.2900390625,
+      "truth": 6586.708687305493
+     },
+     {
+      "date": "2026-08-26",
+      "forecast": 4705.21875,
+      "q10": 979.9235229492188,
+      "q90": 10159.2109375,
+      "truth": 5194.225761717443
+     },
+     {
+      "date": "2026-09-02",
+      "forecast": 5890.72021484375,
+      "q10": 833.0517578125,
+      "q90": 12423.8759765625,
+      "truth": 15257.277428119236
+     },
+     {
+      "date": "2026-09-09",
+      "forecast": 5776.4970703125,
+      "q10": 521.3644409179688,
+      "q90": 14912.02734375,
+      "truth": 13256.077901069868
+     },
+     {
+      "date": "2026-09-16",
+      "forecast": 5709.9619140625,
+      "q10": 83.2998046875,
+      "q90": 18679.59765625,
+      "truth": 19853.70827772829
+     },
+     {
+      "date": "2026-09-23",
+      "forecast": 5527.52978515625,
+      "q10": 703.0038452148438,
+      "q90": 21254.154296875,
+      "truth": 26279.570826326148
+     },
+     {
+      "date": "2026-09-30",
+      "forecast": 4897.98388671875,
+      "q10": 526.140380859375,
+      "q90": 23482.1484375,
+      "truth": 28908.43437317161
+     },
+     {
+      "date": "2026-10-07",
+      "forecast": 5515.50732421875,
+      "q10": 1998.30419921875,
+      "q90": 28049.431640625,
+      "truth": 33725.107594157154
+     }
+    ],
+    "truth_commit": "95e3aa463de8fa9d4b800f750a79cfef3bf5e7e8e7716d07d0ebd19c826a88f8",
+    "scored_at": "2026-10-17 11:49:00"
+   }
+  ]
+ },
+ "every": {
+  "rank_by": "mae",
+  "entries": [
+   {
+    "rank": 1,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792239473366",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 2,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792238341419",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 3,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792239414513",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 4,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792239518880",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 5,
+    "model_name": "model__prediction__generic__null-model",
+    "run_qid": "Q1793998525641",
+    "truth_commit": "716fc247f10a"
+   },
+   {
+    "rank": 6,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792239311034",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 7,
+    "model_name": "model__prediction__generic__null-model",
+    "run_qid": "Q1793998465732",
+    "truth_commit": "716fc247f10a"
+   },
+   {
+    "rank": 8,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792237573677",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 9,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792238827977",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 10,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792190872293",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 11,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792237185997",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 12,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792238914316",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 13,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792238976006",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 14,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792239149882",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 15,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792238242467",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 16,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792238860714",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 17,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792237758562",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 18,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792237854641",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 19,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792239034666",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 20,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792239356559",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 21,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792239093673",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 22,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792239208931",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 23,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792238294061",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 24,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792237573441",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 25,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792271667007",
+    "truth_commit": "716fc247f10a"
+   },
+   {
+    "rank": 26,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792239253454",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 27,
+    "model_name": "model__prediction__generic__timesfm",
+    "run_qid": "Q1792238194697",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 28,
+    "model_name": "model__prediction__generic__null-model",
+    "run_qid": "Q1793997890747",
+    "truth_commit": "716fc247f10a"
+   },
+   {
+    "rank": 29,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792190872289",
+    "truth_commit": "95e3aa463de8"
+   },
+   {
+    "rank": 30,
+    "model_name": "model__prediction__generic__chronos2-small",
+    "run_qid": "Q1792237190553",
+    "truth_commit": "95e3aa463de8"
+   }
+  ]
+ }
+}

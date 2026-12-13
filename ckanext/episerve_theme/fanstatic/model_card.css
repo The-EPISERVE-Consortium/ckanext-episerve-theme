@@ -544,3 +544,43 @@ details.epi-fl-item:not([open]) .epi-fl-desc { display: -webkit-box; -webkit-lin
   .epi-cap-docs dt { margin-bottom:.2rem; }
   .epi-cap-docs dd { margin-left:0; }
 }
+
+/* Leaderboard tab of a benchmark (leaderboard.html, leaderboard_body.html) */
+.epi-tab-count[hidden] { display:none; }
+.epi-lb-head h3 { margin:0; font-size:1.25rem; color:#14284b; }
+.epi-lb-head p { margin:.2rem 0 .8rem; color:#52657d; font-size:.9rem; }
+.epi-lb-head p b { color:#14284b; }
+.epi-lb-scroll { overflow-x:auto; border:1px solid #d6e2f0; border-radius:.6rem; }
+.epi-lb-table { width:100%; border-collapse:collapse; background:#fff; font-size:.92rem; margin:0; }
+.epi-lb-table th { background:#f3f7fc; text-align:left; font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:#52657d;
+  padding:.55rem .8rem; font-weight:700; white-space:nowrap; }
+.epi-lb-table td { padding:.7rem .8rem; border-top:1px solid #e6edf5; vertical-align:middle; }
+.epi-lb-table .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.epi-lb-table th.rankby { color:#14284b; background:#e6eef8; }
+.epi-lb-table td.rankby { font-weight:700; color:#14284b; background:#f6f9fd; }
+.epi-lb-table tr.best td { background:#fffaf0; }
+.epi-lb-table tr.best td.rankby { background:#fdf3dc; }
+.epi-lb-rank { display:inline-flex; align-items:center; justify-content:center; width:1.9rem; height:1.9rem; border-radius:50%;
+  background:#e6eef8; font-weight:700; color:#14284b; }
+.epi-lb-rank.first { background:#fdf0cf; color:#7a5310; }
+.epi-lb-model { display:flex; align-items:center; gap:.5rem; font-weight:700; flex-wrap:wrap; }
+.epi-lb-sw { display:inline-block; width:.8rem; height:.8rem; border-radius:2px; flex:none; }
+.epi-lb-c0 { background:#1d5fa8; } .epi-lb-c1 { background:#d08a1f; } .epi-lb-c2 { background:#2f9a86; }
+.epi-lb-c3 { background:#8a5fb0; } .epi-lb-c4 { background:#c2453d; } .epi-lb-c5 { background:#5f6f82; }
+.epi-lb-truth { background:#1f2a3a; }
+.epi-lb-badge { font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; background:#eef1f5; color:#52657d;
+  border-radius:999px; padding:.05rem .45rem; }
+.epi-lb-run { font-family:ui-monospace,monospace; font-size:.8rem; color:#1d5fa8; }
+.epi-lb-sub { display:block; font-size:.78rem; color:#52657d; font-weight:400; }
+.epi-lb-chart { margin-top:1.2rem; background:#fff; border:1px solid #d6e2f0; border-radius:.6rem; padding:1rem 1rem .6rem; }
+.epi-lb-chart h4 { margin:0 0 .1rem; font-size:1rem; color:#14284b; }
+.epi-lb-chart p { margin:0 0 .3rem; color:#52657d; font-size:.85rem; }
+.epi-lb-legend { display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; font-size:.85rem; margin-top:.2rem; }
+.epi-lb-key { display:inline-flex; align-items:center; gap:.4rem; font-weight:600; color:#14284b; }
+.epi-lb-key input { margin:0; }
+.epi-lb-name { background:none; border:0; padding:0; font:inherit; font-weight:600; color:#14284b; cursor:pointer; border-bottom:1px dashed #9fb0c4; }
+.epi-lb-name.on { border-bottom:2px solid currentColor; }
+.epi-lb-name:focus-visible { outline:2px solid #1f6fae; outline-offset:2px; }
+.epi-lb-chart-error { color:#b3261e !important; }
+.epi-lb-note { margin-top:.8rem; font-size:.8rem; color:#52657d; overflow-wrap:anywhere; }
+@media(max-width:700px) { .epi-lb-hide-sm { display:none; } .epi-lb-table td, .epi-lb-table th { padding:.55rem .5rem; } }
