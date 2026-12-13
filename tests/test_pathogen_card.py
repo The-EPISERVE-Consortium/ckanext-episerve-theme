@@ -428,7 +428,7 @@ def test_body_offers_a_filter_only_when_there_is_something_to_choose():
 def test_the_subtype_filter_comes_before_the_table_it_filters():
     two = values_card({"subtype": "a", "summary": {"mean": 1}}, {"subtype": "b", "summary": {"mean": 2}})
     html = render_body(pc.view(answer(two)))
-    assert html.index("epi-subtype-filter") < html.index(">Parameters</h3>")
+    assert html.index(">Parameters</h3>") < html.index("epi-subtype-filter") < html.index("<table")  # on the heading line
     assert html.count("epi-subtype-filter") == 1
 
 def test_records_without_a_subtype_can_be_chosen():

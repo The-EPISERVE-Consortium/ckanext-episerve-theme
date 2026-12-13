@@ -69,21 +69,17 @@
   {% endif %}
   </div>
 
-  {# One subtype selector for the Parameters and the Evidence tables; it stays in view while scrolling.
-     The loader on the page filters the rows by subtype (a script in this fragment would not run). #}
-  {% if view.subtype_options|length > 1 %}
-  <p class="epi-subtype-bar"><label>{{ _('Show subtype') }}
+  {% set by_subtype = view.subtype_options|length > 1 %}
+  {# Parameters: a plain heading over the tables in white boxes, like Inputs and outputs on a model #}
+  {# The subtype selector sits on the heading line: it filters the parameters, their evidence and the records not in
+     use, all in this section. The loader on the page filters the rows (a script in this fragment would not run). #}
+  <section class="epi-card-parameters epi-pc-section"><div class="epi-pc-hline"><h3 class="epi-pc-h">{{ _('Parameters') }}</h3>
+  {% if by_subtype %}<label class="epi-subtype-pick" title="{{ _('Filters the parameters and their evidence in this section.') }}">{{ _('Subtype') }}
     <select class="epi-subtype-filter">
       <option value="">{{ _('All subtypes') }}</option>
       {% for o in view.subtype_options %}<option value="{{ o.id or '__none' }}">{{ _(o.label) }} ({{ o.count }})</option>
       {% endfor %}
-    </select></label>
-    <span class="epi-card-hint">{{ _('Applies to the parameters and the evidence.') }}</span></p>
-  {% endif %}
-
-  {% set by_subtype = view.subtype_options|length > 1 %}
-  {# Parameters: a plain heading over the tables in white boxes, like Inputs and outputs on a model #}
-  <section class="epi-card-parameters epi-pc-section"><h3 class="epi-pc-h">{{ _('Parameters') }}</h3>
+    </select></label>{% endif %}</div>
   {% if view.usable_count %}<p class="epi-pc-sub">{{ _('Click a row to show the supporting evidence.') }}</p>{% endif %}
   {% for c in view.categories %}
   {% if view.categories|length > 1 %}<h4 class="epi-card-category">{{ _(c.label) }}</h4>{% endif %}

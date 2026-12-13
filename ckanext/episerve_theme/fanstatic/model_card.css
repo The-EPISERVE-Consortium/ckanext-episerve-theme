@@ -124,10 +124,12 @@
 /* Pathogen cards: the excluded records, collapsed below the evidence. */
 .epi-excluded { margin:.75rem 0; }
 .epi-excluded summary { cursor:pointer; color:#344c70; font-size:.85rem; font-weight:600; margin-bottom:.5rem; }
-.epi-subtype-bar { position:sticky; top:0; z-index:2; margin:0 0 .85rem; padding:.5rem .9rem; font-size:.85rem; background:#fff; border:1px solid var(--preview-border, #dde3ea); border-radius:.5rem; }
-.epi-subtype-bar .epi-card-hint { margin-left:.75rem; }
-.epi-subtype-bar label::after { content:none; }
-.epi-subtype-bar select { margin-left:.5rem; }
+/* Pathogen card: Parameters heading with the subtype selector on the same line (wraps under it on narrow screens) */
+.epi-pc-hline { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.4rem 1rem; margin:0 0 .35rem; }
+.epi-pc-hline .epi-pc-h { margin:0; }
+.epi-subtype-pick { display:flex; align-items:center; gap:.5rem; margin:0; font-size:.85rem; font-weight:600; color:#52657d; }
+.epi-subtype-pick::after { content:none; }
+.epi-subtype-pick select { max-width:100%; padding:.3rem .5rem; font-weight:400; color:#1f2a3a; border:1px solid #b9c5d5; border-radius:.3rem; background:#fff; }
 .epi-card-table .epi-col-id { white-space:nowrap; color:#5b6b82; }
 .epi-card-table tr[id^="epi-ev-"] { scroll-margin-top:4rem; }
 .epi-card-table tr[id^="epi-ev-"]:target { outline:2px solid #f0b429; background:#fff8e1; }
