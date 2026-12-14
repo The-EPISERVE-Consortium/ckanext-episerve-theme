@@ -762,7 +762,7 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 }
 .epi-desc-more:hover { text-decoration: underline; }
 
-/* last row: a model's runs on the left; JSON and Schema as quiet links and the Guide button on the right */
+/* last row: a model's runs on the left; JSON and Schema as quiet links and the "Page guide" button on the right */
 .epi-entry-actions {
   position: relative; z-index: 1;
   display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
@@ -771,8 +771,8 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-entry-nav a { font-size: .9rem; font-weight: 600; color: var(--epi-link, #1f6fae); text-decoration: none; }
 .epi-entry-nav a:hover { text-decoration: underline; }
 .epi-entry-nav .fa { margin-right: .3rem; }
-.epi-entry-tools { display: flex; align-items: center; gap: 1.1rem; margin-left: auto; }
-.epi-entry-quiet { font-size: .9rem; color: var(--epi-head-text); text-decoration: none; }
+.epi-entry-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .6rem 1.1rem; margin-left: auto; }
+.epi-entry-quiet { white-space: nowrap; font-size: .9rem; color: var(--epi-head-text); text-decoration: none; }
 .epi-entry-quiet .fa { font-size: .72rem; color: var(--epi-head-muted); margin-right: .3rem; }
 .epi-entry-quiet:hover, .epi-entry-quiet:focus { color: var(--epi-head-title); text-decoration: underline; }
 .epi-entry-guide {

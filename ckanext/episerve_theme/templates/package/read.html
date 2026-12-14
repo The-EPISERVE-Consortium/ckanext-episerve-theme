@@ -107,7 +107,7 @@
     })();
     </script>
     {% endif %}
-    {# The last row: a model's runs on the left; JSON, Schema and Guide on the right. #}
+    {# The last row: a model's runs on the left; JSON, Schema and "Page guide" on the right. #}
     {% snippet "package/snippets/entry_head_actions.html", head=head,
        runs_url=h.url_for('dataset.search', q='extras_model_qid:' ~ pkg.name|upper) if head.kind == 'model' else none %}
   </header>

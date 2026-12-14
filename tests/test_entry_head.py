@@ -86,23 +86,23 @@ def test_a_run_header_keeps_its_title_and_sources():
     assert html.index("epi-entry-title") < html.index("Run of the model")
 
 
-@pytest.mark.parametrize("group, json_path, playbook, schema", [
-    ("type-raw-data", "", "new-data-source.pdf", "fdo"),
-    ("type-model", "/model-card.json", "new-forecast-model.pdf", "model_card"),
-    ("type-model-run", "", "run-on-benchmark.pdf", "fdo"),
-    ("type-benchmark-data", "/benchmark-definition.json", "new-benchmark.pdf", "benchmark_definition"),
-    ("type-pathogen-card", "/pathogen-card.json", "pathogen-card.pdf", "pathogen_card"),
-    ("type-scenario-card", "/scenario-card.json", "scenario-card.pdf", "scenario_card"),
-    ("type-publication", "", "publication.pdf", "fdo"),
+@pytest.mark.parametrize("group, json_path, guide, schema", [
+    ("type-raw-data", "", "datasets", "fdo"),
+    ("type-model", "/model-card.json", "models", "model_card"),
+    ("type-model-run", "", "model-runs", "fdo"),
+    ("type-benchmark-data", "/benchmark-definition.json", "benchmarks", "benchmark_definition"),
+    ("type-pathogen-card", "/pathogen-card.json", "pathogen-cards", "pathogen_card"),
+    ("type-scenario-card", "/scenario-card.json", "scenario-cards", "scenario_card"),
+    ("type-publication", "", "publications", "fdo"),
 ])
-def test_every_type_links_its_json_its_schema_and_its_playbook(group, json_path, playbook, schema):
-    """The card file of a card type or a benchmark's definition, otherwise the FDO record; the schema of that JSON; the playbook of the type."""
+def test_every_type_links_its_json_its_schema_and_its_guide_page(group, json_path, guide, schema):
+    """The card file of a card type or a benchmark's definition, otherwise the FDO record; the schema of that JSON; the guide page of the type."""
     h = head(package(group), "T", "https://doip.example/")
     assert h["json_url"] == "https://doip.example/doip/retrieve/Q1" + json_path
     assert h["schema_url"] == ("https://raw.githubusercontent.com/The-EPISERVE-Consortium/episerve_specs/main/"
                                f"src/episerve_specs/specs/{schema}/v1.schema.json")
-    assert h["howto_url"].endswith("/releases/download/pdfs/" + playbook)
-    assert h["howto_title"].startswith("How to")
+    assert h["howto_url"] == f"https://episerve.zib.de/guides/{guide}/"
+    assert h["howto_title"].startswith("How to read")
 
 
 def test_no_json_link_without_a_qid():
@@ -113,9 +113,10 @@ def test_no_json_link_without_a_qid():
 def test_json_schema_and_guide_are_in_the_last_row_of_the_header():
     html = render_page(package=package("type-model", modified="2026-12-10T08:00:00Z"))
     top = html.split('class="epi-entry-row"', 1)[1].split("</div>", 1)[0]
-    assert "epi-entry-date" in top and ">JSON</a>" not in top and "Guide" not in top
+    assert "epi-entry-date" in top and ">JSON</a>" not in top and "Page guide" not in top
     head_html = html.split('<header class="epi-entry-head', 1)[1].split("</header>", 1)[0]
     actions = head_html.split('class="epi-entry-actions"', 1)[1]
     assert head_html.index("epi-entry-title") < head_html.index("epi-entry-actions")
-    assert actions.index("epi-entry-nav") < actions.index(">JSON</a>") < actions.index(">Schema</a>") < actions.index("> Guide</a>")
+    assert actions.index("epi-entry-nav") < actions.index(">JSON</a>") < actions.index(">Schema</a>") < actions.index("> Page guide</a>")
     assert 'href="https://doip.episerve.zib.de/doip/retrieve/Q1/model-card.json"' in actions
+    assert 'href="https://episerve.zib.de/guides/models/" target="_blank"' in actions

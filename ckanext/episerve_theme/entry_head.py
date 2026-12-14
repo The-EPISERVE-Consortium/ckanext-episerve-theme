@@ -33,18 +33,9 @@ TITLE_PREFIX = {"pathogen-card": "Pathogen card: ", "scenario-card": "Scenario c
 # record itself (a publication has no component: its content is the profile of the record).
 CARD_FILES = {"model": "model-card.json", "pathogen-card": "pathogen-card.json", "scenario-card": "scenario-card.json",
               "benchmark": "benchmark-definition.json"}
-# The Guide button: the playbook of each type (PDFs of the release "pdfs" of episerve_playbooks), with the playbook's
-# title as tooltip.
-PLAYBOOKS_URL = "https://github.com/The-EPISERVE-Consortium/episerve_playbooks/releases/download/pdfs/"
-PLAYBOOKS = {
-    "dataset": ("new-data-source.pdf", "How to add a new data source to EPISERVE"),
-    "model": ("new-forecast-model.pdf", "How to create a new EPISERVE forecast model"),
-    "model-run": ("run-on-benchmark.pdf", "How to run a model and compare it on a benchmark"),
-    "benchmark": ("new-benchmark.pdf", "How to create a benchmark on EPISERVE"),
-    "pathogen-card": ("pathogen-card.pdf", "How to create and maintain a pathogen card"),
-    "scenario-card": ("scenario-card.pdf", "How to write a scenario card"),
-    "publication": ("publication.pdf", "How to add a publication"),
-}
+# The "Page guide" button: the page of the Resource Guide on the website for the entry's type
+# (/guides/<type key>s/).
+GUIDES_URL = "https://episerve.zib.de/guides/"
 # The Schema link: the JSON Schema of what the JSON link shows (raw file of episerve_specs on GitHub).
 SCHEMAS_URL = "https://raw.githubusercontent.com/The-EPISERVE-Consortium/episerve_specs/main/src/episerve_specs/specs/"
 SCHEMAS = {"model": "model_card", "pathogen-card": "pathogen_card", "scenario-card": "scenario_card",
@@ -129,8 +120,8 @@ def head(pkg, title, doip_url=DOIP_URL):
 
     return {"kind": kind, "label": label, "icon": icon, "subtype": subtype, "status": status, "date": date,
             "date_prefix": date_prefix if date else "", "title": title,
-            "json_url": json_url(pkg, kind, doip_url), "howto_url": PLAYBOOKS_URL + PLAYBOOKS[kind][0],
-            "howto_title": PLAYBOOKS[kind][1],
+            "json_url": json_url(pkg, kind, doip_url), "howto_url": f"{GUIDES_URL}{kind}s/",
+            "howto_title": f"How to read a {label.lower()} page",
             "schema_url": f"{SCHEMAS_URL}{SCHEMAS.get(kind, 'fdo')}/v1.schema.json"}
 
 
