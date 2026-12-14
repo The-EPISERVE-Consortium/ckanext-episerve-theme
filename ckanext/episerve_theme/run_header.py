@@ -54,7 +54,8 @@ def header(pkg):
             sql_blocks = [sql_blocks]
         if not isinstance(sql_blocks, list):
             sql_blocks = []
-    remaining = re.sub(r'^This item represents a run of model [^\n]*(?:\n\n|$)', '', notes)
+    # the first sentence (written by the sync flow) repeats what the header shows
+    remaining = re.sub(r'^(?:This item represents a run of model|Run of the model) [^\n]*(?:\n\n|$)', '', notes)
     remaining = re.sub(r'Recorded data transformation SQL:\s*```sql\s*\n.*?\n```', '', remaining, flags=re.DOTALL).strip()
     model_qid = extras.get('model_qid') or ''
     return {'title': title, 'model': model,

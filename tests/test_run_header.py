@@ -31,6 +31,8 @@ def test_preserve_sql_and_custom_notes():
     result = header(pkg)
     assert result['notes'] == 'Researcher note.'
     assert result['sql'] == ['SELECT "value" FROM df WHERE label = \'<script>\'']
+    pkg['notes'] = 'Run of the model [test](/dataset/q1) on [Some data](/dataset/q2).\n\nResearcher note.'
+    assert header(pkg)['notes'] == 'Researcher note.'
 
 
 def test_missing_and_legacy_metadata():
