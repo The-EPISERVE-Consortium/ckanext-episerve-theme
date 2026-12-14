@@ -350,6 +350,14 @@ function epiTab(btn, targetId) {
   btn.classList.add('active');
   document.getElementById(targetId).style.display = 'block';
 }
+// a link can open a tab by its name, e.g. …/dataset/q1234567890123#lineage
+function epiTabFromUrl() {
+  var name = /^#([a-z]+)$/.exec(window.location.hash);
+  var btn = name && document.querySelector('.epi-ds-tab[onclick*="\'tab-' + name[1] + '\'"]');
+  if (btn) btn.click();
+}
+document.addEventListener('DOMContentLoaded', epiTabFromUrl);
+window.addEventListener('hashchange', epiTabFromUrl);
 </script>
 {% endif %}
 {% endblock %}
