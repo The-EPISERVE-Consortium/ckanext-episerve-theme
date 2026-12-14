@@ -1,0 +1,55 @@
+{#
+CKAN's search form with the hidden models of "Hide runs from model" (see hide_models.py): a new search keeps
+them, the heading says how many runs they leave out, and each has a "not <model>" pill that shows its runs again.
+#}
+{% ckan_extends %}
+
+{% block search_search_fields %}
+  {{ super() }}
+  {% for name in h.episerve_hidden_models() %}
+    <input type="hidden" name="{{ h.episerve_hide_param() }}" value="{{ name }}">
+  {% endfor %}
+{% endblock %}
+
+{% block search_title %}
+  <h1>
+  {% if not error %}
+    {% snippet 'snippets/search_result_text.html', query=query, count=count, type=type %}
+    {% set hidden_runs = h.episerve_hidden_runs(type or 'dataset') if h.episerve_hidden_models() else 0 %}
+    {% if hidden_runs %}<span class="epi-hidden-note">· {{ hidden_runs }} {{ _('hidden') }}</span>{% endif %}
+  {% else %}
+    Error
+  {% endif %}
+  </h1>
+{% endblock %}
+
+{% block search_facets %}
+  {% if facets %}
+    <p class="filter-list">
+      {% for field in facets.fields %}
+        {% set search_facets_items = facets.search.get(field)['items'] if facets.search and field in facets.search else [] %}
+        <span class="facet">{{ facets.titles.get(field) }}:</span>
+        {% for value in facets.fields[field] %}
+          <span class="filtered pill">
+            {%- if facets.translated_fields and (field,value) in facets.translated_fields -%}
+              {{ facets.translated_fields[(field,value)] }}
+            {%- else -%}
+              {{ h.list_dict_filter(search_facets_items, 'name', 'display_name', value) }}
+            {%- endif %}
+            <a href="{{ facets.remove_field(field, value) }}" class="remove" title="{{ _('Remove') }}"><i class="fa fa-times"></i></a>
+          </span>
+        {% endfor %}
+      {% endfor %}
+      {% set hidden_models = h.episerve_hidden_models() %}
+      {% if hidden_models %}
+        <span class="facet">{{ _('Hidden') }}:</span>
+        {% for name in hidden_models %}
+          <span class="filtered pill epi-not">{{ _('not') }} {{ name.split('__')|last }}
+            <a href="{{ h.remove_url_param(h.episerve_hide_param(), value=name) }}" class="remove" title="{{ _('Show the runs of') }} {{ name }}"><i class="fa fa-times"></i></a>
+          </span>
+        {% endfor %}
+      {% endif %}
+    </p>
+    <a class="show-filters btn btn-default">{{ _('Filter Results') }}</a>
+  {% endif %}
+{% endblock %}

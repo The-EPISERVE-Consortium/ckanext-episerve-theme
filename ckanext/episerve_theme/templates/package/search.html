@@ -85,9 +85,12 @@
 {% block secondary_content %}
 <div id="facet-sidebar" class="filters collapse show">
   <div>
-    {% for facet in facet_titles %}
+    {% for facet in facet_titles if facet != h.episerve_hide_field() %}
       {% snippet 'snippets/facet_list.html', title=facet_titles[facet], name=facet, search_facets=search_facets, hide_empty=true %}
     {% endfor %}
+    {% if h.episerve_hide_field() in facet_titles %}
+      {% snippet 'snippets/hide_models.html', title=facet_titles[h.episerve_hide_field()], search_facets=search_facets %}
+    {% endif %}
   </div>
   <a class="close no-text hide-filters"><i class="fa fa-times-circle"></i><span class="text">close</span></a>
 </div>

@@ -73,8 +73,9 @@ def proxy(monkeypatch):
 
     toolkit.get_action = action
     plugins.SingletonPlugin = object
-    plugins.implements = lambda *args: None
+    plugins.implements = lambda *args, **kwargs: None
     plugins.IConfigurer = plugins.IBlueprint = plugins.ITemplateHelpers = object
+    plugins.IPackageController = plugins.IFacets = object
     plugins.toolkit = toolkit
     ckan.plugins = plugins
     flask = ModuleType('flask')

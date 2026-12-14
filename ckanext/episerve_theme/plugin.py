@@ -10,7 +10,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    data_overview, dates, entry_head, extra_links, labels, leaderboard, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, versions,
+    data_overview, dates, entry_head, extra_links, hide_models, labels, leaderboard, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, versions,
 )
 
 
@@ -24,6 +24,40 @@ def _entries(qids):
             {'user': toolkit.current_user.name}, {'q': query, 'rows': min(len(qids), 100)}).get('results', [])
     except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
         return []
+
+
+def episerve_hidden_models():
+    """The models whose runs the visitor hides on the dataset search page (URL parameter ``ext_hide_model``)."""
+    return hide_models.hidden(toolkit.request.args.getlist(hide_models.PARAM))
+
+
+def episerve_hide_rows(search_facets):
+    """The rows of the sidebar section "Hide runs from model" for the current search (see hide_models.py).
+
+    The shown models follow CKAN's facet limit: the 10 with the most runs, all of them after "Show More".
+    """
+    facet_items = toolkit.h.get_facet_items_dict(hide_models.FIELD, search_facets) if search_facets else []
+    return hide_models.items(facet_items, episerve_hidden_models())
+
+
+def episerve_hidden_runs(dataset_type):
+    """How many runs the hidden models leave out of the current search; None if it cannot be counted.
+
+    Repeats the page's search (text, filters, dataset type) for the hidden models only, counting without rows.
+    """
+    names = episerve_hidden_models()
+    if not names:
+        return 0
+    if toolkit.request.endpoint != f"{dataset_type}.search":   # e.g. an organization page: its own filters
+        return None
+    from ckan.views.dataset import _get_search_details
+    fq = f"{_get_search_details()['fq']} +dataset_type:{dataset_type} {hide_models.only(names)}"
+    try:
+        return toolkit.get_action('package_search')({'user': toolkit.current_user.name}, {
+            'q': toolkit.request.args.get('q', ''), 'fq': fq.strip(), 'rows': 0,
+            'include_private': toolkit.config.get('ckan.search.default_include_private')})['count']
+    except Exception:
+        return None
 
 
 def episerve_cited_publications(pkg):
@@ -502,6 +536,21 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.IBlueprint)
     plugins.implements(plugins.ITemplateHelpers)
+    plugins.implements(plugins.IPackageController, inherit=True)
+    plugins.implements(plugins.IFacets, inherit=True)
+
+    def before_dataset_index(self, pkg_dict):
+        """Index each model run's model as one whole value, for "Hide runs from model"."""
+        return hide_models.index(pkg_dict)
+
+    def before_dataset_search(self, search_params):
+        """Leave out the runs of the models hidden with ``ext_hide_model``."""
+        return hide_models.exclude(search_params)
+
+    def dataset_facets(self, facets_dict, package_type):
+        """Count the runs per model; shown as the last sidebar section "Hide runs from model"."""
+        facets_dict[hide_models.FIELD] = toolkit._('Hide runs from model')
+        return facets_dict
 
     def get_helpers(self):
         return {
@@ -524,6 +573,11 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
             "episerve_lineage_qid": lineage.qid_for,
             "episerve_leaderboard_qid": leaderboard.qid_for,
+            "episerve_hidden_models": episerve_hidden_models,
+            "episerve_hide_rows": episerve_hide_rows,
+            "episerve_hidden_runs": episerve_hidden_runs,
+            "episerve_hide_param": lambda: hide_models.PARAM,
+            "episerve_hide_field": lambda: hide_models.FIELD,
             "episerve_with_created": dates.with_created,
             "episerve_run_header": episerve_run_header,
             "episerve_simulation": episerve_simulation,

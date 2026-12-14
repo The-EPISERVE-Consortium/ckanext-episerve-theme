@@ -1074,3 +1074,12 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-version-banner { background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: 0.5rem;
                       padding: 0.5rem 0.75rem; margin-bottom: 0.75rem; font-size: 0.95rem; }
 .epi-version-missing { background: #fef3c7; border-color: #fcd34d; }
+
+/* ── "Hide runs from model" (sidebar section of the dataset search) ── */
+.epi-hide-group .epi-facet-item .fa { flex-shrink: 0; width: 0.9rem; text-align: center; font-size: 0.8rem; color: var(--epi-cyan); }
+.epi-hide-group .epi-facet-item .item-label { margin-right: auto; }
+.epi-hide-group .epi-hidden-model .epi-facet-item { color: var(--epi-muted); justify-content: flex-start; }
+.epi-hide-group .epi-hidden-model .item-label { text-decoration: line-through; }
+.epi-hide-group .epi-hidden-model .fa { color: #c2453d; }
+.filter-list .pill.epi-not { background: #fbeeee; color: #8a2f2a; }
+.epi-hidden-note { font-size: 1rem; font-weight: 500; color: var(--epi-muted); }

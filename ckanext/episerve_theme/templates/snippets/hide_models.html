@@ -1,0 +1,45 @@
+{#
+Sidebar section "Hide runs from model" of the dataset search (see hide_models.py): the models with their run
+counts, the hidden ones first. Clicking a model hides its runs (URL parameter ext_hide_model); clicking a
+hidden one shows them again. Same design as the "Refine by …" sections (snippets/facet_list.html).
+#}
+{% set field = h.episerve_hide_field() %}
+{% set param = h.episerve_hide_param() %}
+{% set rows = h.episerve_hide_rows(search_facets) %}
+{% if rows %}
+  <section class="module module-narrow module-shallow epi-facet-group epi-hide-group">
+    <h3 class="epi-facet-title">{{ title }}</h3>
+    <nav aria-label="{{ title }}">
+      <ul class="list-unstyled nav nav-simple nav-facet">
+        {% for row in rows %}
+          {% if row.hidden %}
+            <li class="nav-item epi-hidden-model">
+              <a href="{{ h.remove_url_param(param, value=row.name) }}" class="epi-facet-item" title="{{ _('Show the runs of') }} {{ row.name }}">
+                <i class="fa fa-eye-slash" aria-hidden="true"></i>
+                <span class="item-label">{{ row.label }}</span>
+                <span class="visually-hidden">({{ _('hidden') }})</span>
+              </a>
+            </li>
+          {% else %}
+            <li class="nav-item">
+              <a href="{{ h.add_url_param(new_params={param: row.name}) }}" class="epi-facet-item" title="{{ _('Hide the runs of') }} {{ row.name }}">
+                <i class="fa fa-eye" aria-hidden="true"></i>
+                <span class="item-label">{{ row.label }}</span>
+                <span class="item-count badge ms-auto">{{ row.count }}</span>
+              </a>
+            </li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </nav>
+    <p class="module-footer">
+      {% if h.get_param_int('_%s_limit' % field) %}
+        {% if h.has_more_facets(field, search_facets) %}
+          <a href="{{ h.remove_url_param('_%s_limit' % field, replace=0) }}" class="read-more">{{ _('Show more models') }}</a>
+        {% endif %}
+      {% else %}
+        <a href="{{ h.remove_url_param('_%s_limit' % field) }}" class="read-more">{{ _('Show only the models with the most runs') }}</a>
+      {% endif %}
+    </p>
+  </section>
+{% endif %}
