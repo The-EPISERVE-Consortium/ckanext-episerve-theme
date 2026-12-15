@@ -11,6 +11,26 @@ them, the heading says how many runs they leave out, and each has a "not <model>
   {% endfor %}
 {% endblock %}
 
+{# The search of datasets (also on an organization or group page) can be ordered by "Created": the object's own
+   creation date, indexed by the theme as created_date (dates.py). #}
+{% block search_sortby %}
+  {% set orders = sorting + [(_('Created'), 'created_date desc')] if sorting and form_id in
+     ('dataset-search-form', 'organization-datasets-search-form', 'group-datasets-search-form') else sorting %}
+  {% if orders %}
+    <div class="form-group control-order-by">
+      <label for="field-order-by">{{ _('Order by') }}</label>
+      <select id="field-order-by" name="sort" class="form-control form-select">
+        {% for label, value in orders %}
+          {% if label and value %}
+            <option value="{{ value }}"{% if sorting_selected == value %} selected="selected"{% endif %}>{{ label }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+      <button class="btn btn-default js-hide" type="submit">{{ _('Go') }}</button>
+    </div>
+  {% endif %}
+{% endblock %}
+
 {% block search_title %}
   <h1>
   {% if not error %}

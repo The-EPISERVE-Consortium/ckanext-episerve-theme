@@ -33,3 +33,27 @@ def as_datetime(value) -> str | None:
     is shown like CKAN's own dates; None for anything else."""
     match = _ISO.fullmatch((value or "").strip()) if isinstance(value, str) else None
     return f"{match.group(1)}T{match.group(2)}" if match else None
+
+
+SORT_FIELD = "created_date"
+SORT = f"{SORT_FIELD} desc"
+
+
+def index_created(pkg_dict: dict) -> dict:
+    """Index the "Created" date as the Solr date ``created_date``, so the search can be ordered by it.
+
+    Same choice as ``created_for``: the extra ``created``, else ``run_timestamp``, else CKAN's ``metadata_created``.
+    At indexing time the extras are flat keys (``extras_created``) and the CKAN dates already end in ``Z``.
+
+    Args:
+        pkg_dict: Dataset as CKAN indexes it.
+
+    Returns:
+        The same dict, with ``created_date`` (``YYYY-MM-DDTHH:MM:SSZ``) when one of the dates is readable.
+    """
+    for value in (pkg_dict.get("extras_created"), pkg_dict.get("extras_run_timestamp"), pkg_dict.get("metadata_created")):
+        match = _ISO.fullmatch(value.strip()) if isinstance(value, str) else None
+        if match:
+            pkg_dict[SORT_FIELD] = f"{match.group(1)}T{match.group(2)}Z"
+            break
+    return pkg_dict

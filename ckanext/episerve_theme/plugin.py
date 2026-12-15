@@ -565,8 +565,9 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IFacets, inherit=True)
 
     def before_dataset_index(self, pkg_dict):
-        """Index each model run's model as one whole value, for "Hide runs from model"."""
-        return hide_models.index(pkg_dict)
+        """Index each model run's model as one whole value ("Hide runs from model") and the "Created" date
+        (``created_date``, to order the search by it)."""
+        return dates.index_created(hide_models.index(pkg_dict))
 
     def before_dataset_search(self, search_params):
         """Leave out the runs of the models hidden with ``ext_hide_model``."""
