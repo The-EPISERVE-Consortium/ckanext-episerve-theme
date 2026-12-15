@@ -29,8 +29,19 @@
 
   {# Summary (status, then the description of the entry, card version, notes and validation) and Pathogen at a
      glance side by side, like the Summary and the glance of model and scenario cards #}
+  {# Summary (the description and the notes on the records) above Status (published or draft, the card version and
+     the check of the card), together as high as Pathogen at a glance next to them. #}
   <div class="epi-card-top">
+  <div class="epi-card-side">
+  {% if notes or view.notes %}
   <section class="epi-card-panel epi-card-status epi-pc-summary"><h3>{{ _('Summary') }}</h3>
+    {% if notes %}<div class="epi-pc-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
+    {% if view.notes %}
+    <details class="epi-pc-more"><summary>{{ _('Notes on the records') }}</summary><p>{{ view.notes }}</p></details>
+    {% endif %}
+  </section>
+  {% endif %}
+  <section class="epi-card-panel epi-card-status epi-pc-check"><h3>{{ _('Status') }}</h3>
     <div class="epi-pc-state">
     {% if view.status == 'published' %}
     <span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
@@ -41,11 +52,7 @@
     {% endif %}
     {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Pathogen card invalid') }}</span>{% endif %}
     </div>
-    {% if notes %}<div class="epi-pc-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
     {% if view.card_version %}<p class="epi-pc-meta">{{ _('Card version') }} {{ view.card_version }}</p>{% endif %}
-    {% if view.notes %}
-    <details class="epi-pc-more"><summary>{{ _('Notes on the records') }}</summary><p>{{ view.notes }}</p></details>
-    {% endif %}
     {% if view.errors or view.warnings %}
     <details class="epi-pc-more">
       <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>
@@ -56,6 +63,7 @@
     </details>
     {% endif %}
   </section>
+  </div>
 
   {% if view.facts %}
   <section class="epi-card-panel epi-card-status epi-card-facts"><h3>{{ _('Pathogen at a glance') }}</h3>
