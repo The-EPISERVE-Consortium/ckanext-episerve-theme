@@ -16,7 +16,7 @@
       <td>{% for line in r.estimate %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}{% if nested and r.kind %}<br><span class="epi-card-hint">{{ r.kind }}</span>{% endif %}{% if nested and not view.has_groups %}{{ toggle }}{% endif %}</td>
       <td>{{ r.distribution or '–' }}{% if r.derivation %}<br><span class="epi-card-hint">{{ _(r.derivation) }}</span>{% endif %}</td>
       <td>{% for line in r.context %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&ndash;{% endfor %}</td>
-      <td>{% if r.source.url %}<a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.source.label }}</a>{% else %}{{ r.source.label }}{% endif %}</td>
+      <td>{% if r.source.internal %}<a href="{{ r.source.url }}">{{ r.source.label }}</a>{% elif r.source.url %}<a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.source.label }}</a>{% else %}{{ r.source.label }}{% endif %}</td>
       <td>{% if r.excluded %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Excluded') }}</span><br><span class="epi-card-hint">{{ r.excluded }}</span>{% elif r.superseded_by %}<span class="epi-card-badge">{{ _('Superseded') }}</span><br><span class="epi-card-hint">{{ _('by') }} {% if r.superseded_by_number %}<a href="#epi-ev-{{ r.superseded_by_number }}">{{ r.superseded_by }}</a>{% else %}{{ r.superseded_by }}{% endif %}</span>{% elif r.checked %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Checked') }}</span>{% else %}<span class="epi-card-badge">{{ _('Unchecked') }}</span>{% endif %}</td>
       <td class="epi-col-notes">{% if r.notes|length > 160 %}<details><summary>{{ _('Show note') }}</summary>{{ r.notes }}</details>{% else %}{{ r.notes or '–' }}{% endif %}</td>
     </tr>

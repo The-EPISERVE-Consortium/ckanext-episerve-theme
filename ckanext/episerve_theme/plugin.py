@@ -298,10 +298,20 @@ def pathogen_card_view(qid):
     path = f"/pathogen-cards/{qid.upper()}" + (f"?version={commit}" if commit else "")
     try:
         with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}{path}", timeout=30) as r:
-            view = pathogen_card.view(json.loads(r.read()))
+            answer = json.loads(r.read())
     except urllib.error.HTTPError as exc:
         status = exc.code if exc.code in (403, 404) else 502
         return Response("The pathogen card is not available.", status=status, content_type="text/plain")
+    except Exception:
+        answer = None
+    # the Source column links to a cited publication's catalog page when the visitor may see it
+    try:
+        pages = pathogen_card.publication_pages(_entries(publication.index_qids(package, publication.CITES)),
+                                                lambda name: toolkit.url_for("dataset.read", id=name))
+    except Exception:
+        pages = {}
+    try:
+        view = pathogen_card.view(answer, pages)
     except Exception:
         view = None
     if view is None:

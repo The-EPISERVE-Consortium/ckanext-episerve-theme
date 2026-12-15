@@ -151,12 +151,19 @@ def _context(context: dict) -> list[str]:
     return [t for t in (place, dates, f"age {age}" if age else "", f"n = {size}" if size else "") if t]
 
 
-def _source(source: dict) -> dict:
-    """The publication: its title (or DOI, or URL) and a link; only DOIs and web addresses become links."""
+def _source(source: dict, publications: dict | None = None) -> dict:
+    """The publication: its title (or DOI, or URL) and a link.
+
+    A publication that is in the catalog links to its catalog page (``internal``); otherwise only DOIs and web
+    addresses become links. ``publications`` maps a DOI (in the spelling of ``_doi``) to the catalog page.
+    """
     doi, url, title, year = (_text(source.get(k)) for k in ("doi", "url", "title", "year"))
     label = title or doi or url
     if label and year:
         label = f"{label} ({year})"
+    page = (publications or {}).get(_doi(doi)) if doi else None
+    if page:
+        return {"label": label, "url": page, "internal": True}
     if doi.startswith("10."):
         link = "https://doi.org/" + quote(doi, safe="/():;.-_")
     else:
@@ -185,6 +192,22 @@ def _values(found: list, usable: int) -> list[str]:
         count = len(numbers)
         lines.append(text + (f" ({count} record{'s' if count > 1 else ''})" if count != usable else ""))
     return lines
+
+
+def publication_pages(packages: list, page_url) -> dict:
+    """The catalog page of each publication by its DOI (spelled as ``_doi``), for the Source column.
+
+    Args:
+        packages: CKAN entries of publications (the ones a card cites); each has its DOI in the extra ``doi``.
+        page_url: Turns an entry's name into the URL of its page.
+    """
+    pages = {}
+    for package in _dicts(packages):
+        extras = {e.get("key"): e.get("value") for e in _dicts(package.get("extras"))}
+        doi, name = _doi(extras.get("doi")), _text(package.get("name"))
+        if doi and name:
+            pages.setdefault(doi, page_url(name))
+    return pages
 
 
 def _doi(value) -> str:
@@ -339,8 +362,11 @@ def _fold(records: list) -> None:
             child["parent"] = head
 
 
-def view(answer) -> dict | None:
-    """What the tab shows, from the API's answer; None when the answer holds no card."""
+def view(answer, publications: dict | None = None) -> dict | None:
+    """What the tab shows, from the API's answer; None when the answer holds no card.
+
+    ``publications`` maps the DOIs of the publications in the catalog to their pages (see ``_source``).
+    """
     if not isinstance(answer, dict) or not isinstance(answer.get("card"), dict) or "status" not in answer:
         return None
     card = answer["card"]
@@ -384,7 +410,7 @@ def view(answer) -> dict | None:
             "group": _group(context),
             "data_group": _text(record.get("data_group")),
             "_context": context,
-            "source": _source(_dict(record.get("source"))),
+            "source": _source(_dict(record.get("source")), publications),
             "checked": checked,
             "excluded": excluded,
             "superseded_by": superseded_by,

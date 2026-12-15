@@ -85,6 +85,17 @@ def test_view_records_are_readable():
     assert third["checked"] is False and third["excluded"].startswith("Invented case")
 
 
+def test_source_links_to_the_publication_in_the_catalog():
+    packages = [{"name": "q2858838746414", "extras": [{"key": "doi", "value": "https://doi.org/10.0000/INVENTED.1"}]},
+                {"name": "q1", "extras": []}, {"extras": [{"key": "doi", "value": "10.0000/other"}]}, "not a package"]
+    pages = pc.publication_pages(packages, lambda name: f"/dataset/{name}")
+    assert pages == {"10.0000/invented.1": "/dataset/q2858838746414"}
+    first, second, _ = pc.view(answer(), pages)["records"]
+    assert first["source"] == {"label": "Invented study (2020)", "url": "/dataset/q2858838746414", "internal": True}
+    assert second["source"]["url"] == "https://example.org/invented-report" and "internal" not in second["source"]
+    assert pc.publication_pages(None, str) == {}
+
+
 @pytest.mark.parametrize("source,url", [
     ({"url": "javascript:alert(1)"}, None), ({"doi": "10.1/a b?<x>"}, "https://doi.org/10.1/a%20b%3F%3Cx%3E"),
 ])
@@ -128,6 +139,12 @@ def test_body_shows_records_status_and_links():
     assert "Published" in html and "Draft" not in html
     assert 'href="https://doi.org/10.0000/invented.1"' in html
     assert "Excluded" in html and "Invented case" in html and "https://api.example/pathogen-cards/" + QID in html
+
+
+def test_body_opens_a_catalog_publication_in_the_same_tab():
+    html = render_body(pc.view(answer(), {"10.0000/invented.1": "/dataset/q2858838746414"}))
+    assert '<a href="/dataset/q2858838746414">Invented study (2020)</a>' in html
+    assert 'href="https://doi.org/10.0000/invented.1"' not in html
 
 
 def test_a_draft_is_clearly_labelled_and_text_is_escaped():
