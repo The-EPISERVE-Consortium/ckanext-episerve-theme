@@ -215,8 +215,12 @@ def test_summary_and_glance_stand_side_by_side_and_technical_details_close_the_p
                                                 "references": ["https://example.org/paper"]}))
     html = _render(card, notes="Forecasts the flu.", source="https://github.com/org/model__x")
     top = html.split('<div class="epi-card-top">', 1)[1]
-    assert top.index("<h3>Summary</h3>") < top.index("Forecasts the flu.") < top.index("Model card valid") \
-        < top.index("too long") < top.index("<h3>Model at a glance</h3>")
+    side = top.split('<div class="epi-model-side">', 1)[1].split("<h3>Model at a glance</h3>", 1)[0]
+    assert side.index("<h3>Summary</h3>") < side.index("Forecasts the flu.") < side.index("</section>") \
+        < side.index("<h3>Status</h3>") < side.index("Model card valid") < side.index("too long")
+    assert "<h3>Model at a glance</h3>" in top
+    without_notes = _render(card, notes="", source="").split('<div class="epi-model-side">', 1)[1]
+    assert "<h3>Summary</h3>" not in without_notes and "<h3>Status</h3>" in without_notes
     glance = top.split("<h3>Model at a glance</h3>", 1)[1].split("</section>", 1)[0]
     assert glance.index("fa-gear") < glance.index("Zero-shot.") < glance.index("fa-database") < glance.index("None.") \
         < glance.index('<a href="https://example.org/paper"')

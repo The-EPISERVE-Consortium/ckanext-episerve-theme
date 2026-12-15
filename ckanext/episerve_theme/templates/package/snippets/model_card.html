@@ -5,11 +5,16 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
 #}
 <div class="epi-card">
 
-  {# Summary (the description from the entry's source, then the check of the card) and Model at a glance (the
-     card's documentation, the longest horizon and the source code) side by side. #}
+  {# Summary (the description from the entry's source) above Status (the check of the card), together as high as
+     Model at a glance (the card's documentation, the longest horizon and the source code) next to them. #}
   <div class="epi-card-top">
+  <div class="epi-model-side">
+  {% if notes %}
   <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
-    {% if notes %}<div class="epi-model-desc">{{ h.render_markdown(notes) }}</div>{% endif %}
+    <div class="epi-model-desc">{{ h.render_markdown(notes) }}</div>
+  </section>
+  {% endif %}
+  <section class="epi-card-panel epi-card-status epi-model-check"><h3>{{ _('Status') }}</h3>
     <div class="epi-model-validity">
     {% if card.valid is sameas true %}
       <span class="epi-card-badge epi-card-badge-ok"><i class="fa fa-check"></i> {{ _('Model card valid') }}</span>
@@ -30,6 +35,7 @@ description (shown here, not in the header) and `source` its URL (a GitHub link 
     </ul>
     {% endif %}
   </section>
+  </div>
 
   {% set github = source and source.startswith('https://github.com/') %}
   {% if card.capabilities or card.documentation or card.references or github %}
