@@ -38,7 +38,7 @@
 {% set scenario_qid = h.episerve_scenario_card_qid(pkg) if not hide_files else none %}
 {# Publication entries get the publication as the "Overview" tab, built from the entry itself. #}
 {% set publication = h.episerve_publication(pkg) %}
-{# Entries that cite publications get a "Publications" tab. #}
+{# Entries that cite publications get a "Related Publications" tab. #}
 {% set cited = h.episerve_cited_publications(pkg) if not publication else none %}
 {% set citing = h.episerve_citing_entries(pkg) if publication else none %}
 {# Datasets and benchmarks get an "Overview" tab that the browser fills from their files (data_overview.py). #}
@@ -162,7 +162,7 @@
       {% endif %}
       {% if cited and cited.entries %}
       <li class="nav-item" role="presentation">
-        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-publications')"><i class="fa fa-book-open" aria-hidden="true"></i><span>{{ _('Publications') }}</span><span class="epi-tab-count">{{ cited.entries|length }}</span></button>
+        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-publications')"><i class="fa fa-book-open" aria-hidden="true"></i><span>{{ _('Related Publications') }}</span><span class="epi-tab-count">{{ cited.entries|length }}</span></button>
       </li>
       {% endif %}
       {% if not hide_files %}

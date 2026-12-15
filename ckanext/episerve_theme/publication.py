@@ -93,7 +93,7 @@ def search_query(qids: list[str]) -> str | None:
 def cited(packages: list[dict], wanted: list[str]) -> dict:
     """The publications an entry cites: ``entries`` found in the catalog, in the order of ``wanted``, and ``missing``.
 
-    Each item has ``name``, ``title``, ``citation`` (the catalog description) and ``year``.
+    Each item has ``name``, ``title``, ``citation`` (the catalog description), ``year`` and ``doi``.
     """
     by_qid = {}
     for package in packages:
@@ -101,7 +101,8 @@ def cited(packages: list[dict], wanted: list[str]) -> dict:
         if qid:
             by_qid[qid] = package
     entries = [{"name": by_qid[q].get("name") or "", "title": by_qid[q].get("title") or by_qid[q].get("name") or "",
-              "citation": by_qid[q].get("notes") or "", "year": _extras(by_qid[q]).get("year") or ""}
+              "citation": by_qid[q].get("notes") or "", "year": _extras(by_qid[q]).get("year") or "",
+              "doi": (_extras(by_qid[q]).get("doi") or "").strip()}
              for q in wanted if q in by_qid]
     return {"entries": entries, "missing": len([q for q in wanted if q not in by_qid])}
 

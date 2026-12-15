@@ -229,6 +229,23 @@
 .epi-pub-keyword:hover { background:#cfe0f8; color:#10346a; }
 .epi-pub-list { margin:.3rem 0 0; padding-left:1.2rem; }
 .epi-pub-list li { margin:0 0 .6rem; }
+/* "Related Publications" of a pathogen card: numbered, the publication and what the card takes from it */
+.epi-pub-table { margin-top:.4rem; }
+.epi-model-page .epi-card-table.epi-pub-table th:nth-child(1) { width:2.5rem; }
+.epi-model-page .epi-card-table.epi-pub-table th:nth-child(2) { width:auto; }
+.epi-model-page .epi-card-table.epi-pub-table th:nth-child(3) { width:30%; }
+.epi-pub-table .epi-pub-n { white-space:nowrap; color:#5f6f82; font-variant-numeric:tabular-nums; }
+.epi-pub-table .epi-pub-params { color:#1f2a3a; }
+.epi-pub-table .epi-pub-params ul { margin:0; padding:0; list-style:none; }
+/* on a phone: the number beside the publication, what was taken from it below */
+@media (max-width: 700px) {
+  .epi-pub-table thead { display:none; }
+  .epi-pub-table tr { display:grid; grid-template-columns:2rem minmax(0,1fr); border-bottom:1px solid #d4dff0; }
+  .epi-pub-table td { display:block; border:0 !important; }
+  .epi-pub-table .epi-pub-n { grid-row:span 2; }
+  .epi-pub-table .epi-pub-params { padding-top:0 !important; }
+  .epi-pub-table .epi-pub-params::before { content:"Taken from it"; display:block; font-size:.68rem; text-transform:uppercase; letter-spacing:.04em; color:#5f6f82; }
+}
 
 /* Overview of a scenario card (package/snippets/scenario_card_body.html): Summary and Scenario at a glance as boxes
    with large titles (like Summary / Model at a glance); the sections below as plain headings over white boxes */

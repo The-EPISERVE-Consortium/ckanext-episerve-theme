@@ -156,7 +156,7 @@ def test_cited_publications_keep_their_order_and_count_the_missing():
                 "extras": [{"key": "qid", "value": qid}, {"key": "year", "value": year}]}
     found = pub.cited([entry("Q2", "Second", "2021"), entry("Q1", "First", "2020")], ["Q1", "Q3", "Q2"])
     assert [i["title"] for i in found["entries"]] == ["First", "Second"] and found["missing"] == 1
-    assert found["entries"][0] == {"name": "q1", "title": "First", "citation": "Citation First", "year": "2020"}
+    assert found["entries"][0] == {"name": "q1", "title": "First", "citation": "Citation First", "year": "2020", "doi": ""}
 
 
 def test_related_entries_are_sorted_by_title_and_a_card_shows_its_pathogen():
@@ -207,8 +207,32 @@ def test_a_citing_entry_gets_a_publications_tab():
     html = render_page("raw-data", cited=cited)
     assert "tab-publications" in html and "A paper" in html and "2 more cited publications" in html
     # the number of cited publications is a badge on the tab
-    assert '<span>Publications</span><span class="epi-tab-count">1</span>' in html
+    assert '<span>Related Publications</span><span class="epi-tab-count">1</span>' in html
+    assert "epi-pub-list" in html and "epi-pub-table" not in html
     assert "tab-publications" not in render_page("raw-data")
+
+
+def test_a_pathogen_card_lists_its_publications_with_what_it_takes_from_them():
+    import json as _json
+    from ckanext.episerve_theme import pathogen_card as pc
+    answer = {"card": {"records": [
+        {"parameter": "basic_reproduction_number", "source": {"doi": "https://doi.org/10.1/A"}},
+        {"parameter": "incubation_period", "source": {"doi": "10.1/a"}},
+        {"parameter": "basic_reproduction_number", "source": {"doi": "10.1/a"}},
+        {"parameter": "serial_interval", "source": {"doi": "10.2/b"}}, {"parameter": "", "source": {"doi": "10.3/c"}}]}}
+    assert pc.parameters_by_doi(answer) == {"10.1/a": [pc._name("basic_reproduction_number"), pc._name("incubation_period")],
+                                            "10.2/b": [pc._name("serial_interval")]}
+    entries = [{"name": "q9", "title": "A paper", "citation": "Tuite (2009).", "year": "2009", "doi": "10.1/A"},
+               {"name": "q8", "title": "Not on the card", "citation": "", "year": "", "doi": ""}]
+    rows = pc.with_parameters(entries, answer)
+    assert rows[0]["parameters"] == [pc._name("basic_reproduction_number"), pc._name("incubation_period")]
+    assert rows[1]["parameters"] == [] and pc.with_parameters(entries, None)[0]["parameters"] == []
+    html = render_page("pathogen-card", cited={"entries": rows, "missing": 0, "card": True})
+    table = html.split('class="epi-card-table epi-pub-table"', 1)[1].split("</table>", 1)[0]
+    assert '<td class="epi-pub-n">1.</td>' in table and '<td class="epi-pub-n">2.</td>' in table
+    assert table.index("A paper") < table.index("Tuite (2009).") < table.index(
+        f'<ul><li>{pc._name("basic_reproduction_number")}</li><li>{pc._name("incubation_period")}</li></ul>')
+    assert '<span class="epi-card-hint">–</span>' in table and "epi-pub-list" not in html
 
 
 def test_the_index_extras_are_hidden_from_additional_info():

@@ -63,7 +63,22 @@ def episerve_hidden_runs(dataset_type):
 def episerve_cited_publications(pkg):
     """The publications an entry cites, from its ``cites_publications`` extra (see publication.py)."""
     wanted = publication.index_qids(pkg, publication.CITES)
-    return publication.cited(_entries(wanted), wanted) if wanted else {'entries': [], 'missing': 0}
+    if not wanted:
+        return {'entries': [], 'missing': 0}
+    cited = publication.cited(_entries(wanted), wanted)
+    qid = pathogen_card.qid_for(pkg)
+    if qid and cited['entries']:
+        # a pathogen card also names what it takes from each paper (read from the API, like its card tab)
+        commit = versions.valid_commit(toolkit.request.args.get('version'))
+        path = f"/pathogen-cards/{qid.upper()}" + (f"?version={commit}" if commit else "")
+        try:
+            with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}{path}", timeout=10) as r:
+                answer = json.loads(r.read())
+        except Exception:
+            answer = None
+        cited['entries'] = pathogen_card.with_parameters(cited['entries'], answer)
+        cited['card'] = True
+    return cited
 
 
 def episerve_citing_entries(pkg):

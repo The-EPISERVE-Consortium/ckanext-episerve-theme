@@ -216,6 +216,30 @@ def _doi(value) -> str:
     return re.sub(r"^(https?://(dx\.)?doi\.org/|doi:)", "", text)
 
 
+def parameters_by_doi(answer) -> dict:
+    """The parameters a card takes from each publication, for its "Related Publications" tab.
+
+    Args:
+        answer: The API's answer for the card (``GET /pathogen-cards/{qid}``).
+
+    Returns:
+        ``{doi: [parameter name, ...]}`` with the DOI spelled as ``_doi`` and the names in the order the card
+        lists its records, each name once; no values.
+    """
+    found: dict[str, list] = {}
+    for record in _dicts(_dict(_dict(answer).get("card")).get("records")):
+        doi, key = _doi(_dict(record.get("source")).get("doi")), _text(record.get("parameter"))
+        if doi and key and _name(key) not in found.setdefault(doi, []):
+            found[doi].append(_name(key))
+    return found
+
+
+def with_parameters(entries: list, answer) -> list:
+    """The cited publications of a card, each with ``parameters``: the names of what the card takes from it."""
+    by_doi = parameters_by_doi(answer)
+    return [{**entry, "parameters": by_doi.get(_doi(entry.get("doi")), [])} for entry in _dicts(entries)]
+
+
 def cited_parameters(answer, doi: str) -> dict | None:
     """What a pathogen card takes from one publication: its records whose source has ``doi``, by parameter.
 
