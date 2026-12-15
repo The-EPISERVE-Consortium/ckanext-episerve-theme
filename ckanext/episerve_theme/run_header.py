@@ -1,6 +1,6 @@
 """Present model-run metadata using the normal dataset header styling."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import re
 from urllib.parse import parse_qs, urlsplit
@@ -27,12 +27,15 @@ def header(pkg):
         return None
     short = model.rsplit('__', 1)[-1]
     title = short[:1].upper() + short[1:] + ' model run'
-    timestamp = extras.get('run_timestamp') or ''
+    # the run's start (``created``); an older run without it: ``run_timestamp`` (its end); same as the sync's title
+    timestamp = extras.get('created') or extras.get('run_timestamp') or ''
     if not timestamp:
         match = re.search(r'\[(\d{8}-\d{4})\]$', pkg.get('title', ''))
         timestamp = match[1] if match else ''
     try:
         started = datetime.strptime(timestamp, '%Y%m%d-%H%M') if re.fullmatch(r'\d{8}-\d{4}', timestamp) else datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+        if started.tzinfo:
+            started = started.astimezone(timezone.utc)
         title += ' · ' + started.strftime('%d %b %Y, %H:%M')
     except ValueError:
         if timestamp:

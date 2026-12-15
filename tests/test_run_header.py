@@ -24,6 +24,14 @@ def test_generic_run_title_and_all_sources():
     assert [source['qid'] for source in result['sources']] == ['Q11', 'Q22']
 
 
+def test_the_title_shows_the_runs_start():
+    """``created`` (the start) comes before ``run_timestamp`` (the end), in UTC."""
+    model = 'model__prediction__influenza__matsim-episim'
+    assert header(run(model=model, created='2026-12-12T07:40:14Z', run_timestamp='2026-12-12T09:50:24Z'))['title'] \
+        == 'Matsim-episim model run · 12 Dec 2026, 07:40'
+    assert header(run(model=model, created='2026-12-12T08:40:14+01:00'))['title'] == 'Matsim-episim model run · 12 Dec 2026, 07:40'
+
+
 def test_preserve_sql_and_custom_notes():
     """Keep recorded SQL as inert text and retain additional description content."""
     pkg = run(model='model__anything__test', data_transformation_sql='["fallback"]')
