@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{% block all_user_agents -%}
+{{ super() }}
+# Search and filter pages: every combination of filters is its own URL, so a crawler never runs out of them,
+# and each one is a full search. Entries stay reachable through their own pages and the plain result pages.
+Allow: /dataset/?page=
+Disallow: /dataset/?
+Disallow: /organization/*?
+Disallow: /group/*?
+{%- endblock %}
