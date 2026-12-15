@@ -18,6 +18,14 @@ def test_without_a_readable_created_extra_ckans_date_stays():
         assert dates.with_created(pkg)["metadata_created"] == "2026-10-29T22:14:35.185274"
 
 
+def test_an_older_model_run_falls_back_to_its_run_timestamp():
+    pkg = _pkg()
+    pkg["extras"].append({"key": "run_timestamp", "value": "2026-09-02T20:17:42Z"})
+    assert dates.with_created(pkg)["metadata_created"] == "2026-09-02T20:17:42"
+    pkg["extras"].append({"key": "created", "value": "2026-09-02T20:10:00Z"})
+    assert dates.created_for(pkg) == "2026-09-02T20:10:00"   # the run's own creation time comes first
+
+
 def test_date_time_extras_in_ckan_form():
     from ckanext.episerve_theme.dates import as_datetime
     assert as_datetime("2026-10-30T00:00:14Z") == "2026-10-30T00:00:14"
