@@ -60,6 +60,12 @@ def result_noun(groups, search_facets=None, count=0):
     return types[0][1].lower() if len(types) == 1 else "dataset"
 
 
+def is_draft_benchmark(pkg):
+    """Whether the entry is a benchmark that is still a draft: it has its definition but no generated files yet."""
+    extras = {e.get("key"): e.get("value") for e in pkg.get("extras") or [] if isinstance(e, dict)}
+    return extras.get("benchmark_status") == "draft"
+
+
 def _day(value):
     """'2026-12-08T12:56:36Z' -> '8 Dec 2026'; '' for anything unreadable."""
     try:
@@ -114,6 +120,9 @@ def head(pkg, title, doip_url=DOIP_URL):
         updated = updated or pkg.get("metadata_created")
     elif kind in ("pathogen-card", "scenario-card"):
         status = extras.get("card_status")
+    elif kind == "benchmark":
+        # only a draft is marked; whether a final benchmark is retired is in its Overview
+        status = "draft" if is_draft_benchmark(pkg) else None
     elif kind == "publication":
         # Article, Preprint, Book chapter, ... (the labels of the Publication tab)
         subtype = PUBLICATION_TYPES.get(extras.get("publication_type") or "", _label(extras.get("publication_type")))

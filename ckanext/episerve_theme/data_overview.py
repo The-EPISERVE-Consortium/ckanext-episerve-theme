@@ -8,7 +8,7 @@ module only says which files those are. Nothing here imports CKAN.
 
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
-from .entry_head import head
+from .entry_head import head, is_draft_benchmark
 
 
 def _name(res):
@@ -38,8 +38,8 @@ def view(pkg, file_url):
     Returns:
         ``{"kind": "dataset", "file", "url", "fdo_url"}`` for a dataset with a Parquet file (the first one; the
         FDO record, from DOIP or else the uploaded fdo.json, gives the credit line, the source and the provenance),
-        ``{"kind": "benchmark", "definition_url", "input_url"}`` for a benchmark with both files,
-        otherwise None.
+        ``{"kind": "benchmark", "definition_url", "input_url"}`` for a benchmark with both files that is not a
+        draft, otherwise None.
     """
     kind = head(pkg, "")["kind"]
     resources = [r for r in pkg.get("resources") or [] if isinstance(r, dict)]
@@ -51,7 +51,7 @@ def view(pkg, file_url):
         fdo = next((r for r in resources if _name(r) == "fdo.json"), None)
         return {"kind": kind, "file": _name(res), "url": url,
                 "fdo_url": _record_url(url) or (file_url(fdo) if fdo else "")}
-    if kind == "benchmark":
+    if kind == "benchmark" and not is_draft_benchmark(pkg):
         by_name = {_name(r): r for r in resources}
         if "benchmark-definition.json" in by_name and "input.parquet" in by_name:
             return {"kind": kind, "definition_url": file_url(by_name["benchmark-definition.json"]),

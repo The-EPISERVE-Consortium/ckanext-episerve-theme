@@ -84,9 +84,10 @@
       {% endif %}
       {% if run_header.notes %}{{ h.render_markdown(run_header.notes) }}{% endif %}
     </div>
-    {% elif pkg.notes and head.kind not in ('benchmark', 'scenario-card', 'pathogen-card', 'model-run') and not (head.kind == 'model' and card) and not (head.kind == 'dataset' and overview) %}
+    {% elif pkg.notes and (head.kind != 'benchmark' or head.status) and head.kind not in ('scenario-card', 'pathogen-card', 'model-run') and not (head.kind == 'model' and card) and not (head.kind == 'dataset' and overview) %}
     {# The description from the entry's source. A long one shows its first lines and a "Show more" button.
-       A benchmark has none here: its Overview shows the target and the windows. Nor a scenario card:
+       A benchmark has none here: its Overview shows the target and the windows (a draft has no Overview and
+       shows it). Nor a scenario card:
        the Summary of its Overview is the long version of the same text. Nor a model with a card or a
        pathogen card, nor a dataset with an Overview: the Summary of their Overview shows the text. #}
     <div class="epi-ds-desc" data-epi-clamp>{{ h.render_markdown(h.get_translated(pkg, 'notes')) }}</div>

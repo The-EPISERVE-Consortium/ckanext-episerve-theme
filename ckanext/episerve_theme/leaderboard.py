@@ -10,7 +10,7 @@ CKAN, so it can be tested on its own.
 import re
 from datetime import date
 
-from ckanext.episerve_theme.entry_head import head
+from ckanext.episerve_theme.entry_head import head, is_draft_benchmark
 
 RANK_BY = "mae"
 _PREFIX = "model__prediction__generic__"
@@ -21,7 +21,7 @@ METRICS = (("mae", "MAE"), ("interval_score", "Interval score"), ("rmse", "RMSE"
 
 def qid_for(pkg: dict) -> str | None:
     """The QID of a benchmark entry (its generated files), or None: other entries have no Leaderboard tab."""
-    if head(pkg, "")["kind"] != "benchmark":
+    if head(pkg, "")["kind"] != "benchmark" or is_draft_benchmark(pkg):
         return None
     name = (pkg.get("name") or "").upper()
     return name if _QID.fullmatch(name) else None

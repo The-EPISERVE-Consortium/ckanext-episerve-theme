@@ -9,6 +9,7 @@ LABELS = {
     "additional_type": "Category",
     "algorithm": "Algorithm",
     "benchmark_id": "Benchmark ID",
+    "benchmark_status": "Status",
     "card_status": "Card status",
     "card_version": "Card version",
     "computation_time": "Computation time",
@@ -49,6 +50,7 @@ LABELS = {
 BY_ENTRY_TYPE = {
     ("modified", "raw-data"): "Last checked",
     ("modified", "benchmark-data"): "Generated",
+    ("modified", "benchmark-draft"): "Last changed",
     ("modified", "pathogen-card"): "Last changed",
     ("modified", "scenario-card"): "Last changed",
     ("age_groups", "scenario-card"): "Number of age groups",
@@ -64,14 +66,20 @@ ENTRY_TYPES = {
 }
 
 
+BENCHMARK_STATUSES = {"draft": "Draft", "final": "Final", "retired": "Retired"}
+
+
 def label(key: str, entry_type: str | None = None) -> str:
-    """The readable name of an extra; ``entry_type`` is the entry's ``dataset_type``."""
+    """The readable name of an extra; ``entry_type`` is the entry's ``dataset_type``, or ``benchmark-draft`` for a draft
+    benchmark."""
     key = key or ""
     return BY_ENTRY_TYPE.get((key, entry_type)) or LABELS.get(key) or key.replace("_", " ").strip().capitalize()
 
 
 def value(key: str, raw):
-    """The readable value of an extra: the entry type in words, everything else unchanged."""
+    """The readable value of an extra: the entry type and a benchmark's status in words, everything else unchanged."""
     if key == "dataset_type":
         return ENTRY_TYPES.get(raw, raw)
+    if key == "benchmark_status":
+        return BENCHMARK_STATUSES.get(raw, raw)
     return raw

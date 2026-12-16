@@ -102,7 +102,7 @@
   {% endif %}
 
   {% block extras scoped %}
-    {% set entry_type = h.get_pkg_dict_extra(pkg_dict, 'dataset_type') %}
+    {% set entry_type = 'benchmark-draft' if h.get_pkg_dict_extra(pkg_dict, 'benchmark_status') == 'draft' else h.get_pkg_dict_extra(pkg_dict, 'dataset_type') %}
     {% for extra in h.sorted_extras(pkg_dict.extras) %}
       {% set key, value = extra %}
       {% if key not in ('attribution', 'created') and not h.episerve_is_card_extra(key) and not (snapshot and key in ('docker_image', 'docker_tag', 'model_digest', 'model_source_revision')) %}
