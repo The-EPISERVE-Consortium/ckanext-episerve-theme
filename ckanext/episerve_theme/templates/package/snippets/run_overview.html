@@ -13,9 +13,11 @@ Parameters and files are param_list.html and file_list.html, shared with the mod
   <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
     {% if run.status %}
     <div class="epi-pc-state"><span class="epi-card-badge epi-card-badge-{{ run.status.style }}">{{ _(run.status.label) }}</span>
-      <span class="epi-card-hint">{{ _(run.status.hint) }}{% if run.log %}
-        <a class="epi-run-log" href="{{ h.url_for(pkg.type ~ '_resource.read', id=pkg.name, resource_id=run.log.resource_id) if run.log.resource_id else h.episerve_signed_url(run.log.url) }}">{{ _('Open run.log') }}</a>{% endif %}</span></div>
+      <span class="epi-card-hint">{{ _(run.status.hint) }}</span></div>
+    {% if run.log %}<p class="epi-run-log-line"><a class="epi-run-log" href="{{ h.url_for(pkg.type ~ '_resource.read', id=pkg.name, resource_id=run.log.resource_id) if run.log.resource_id else h.episerve_signed_url(run.log.url) }}">{{ _('Open run.log') }}</a></p>{% endif %}
     {% endif %}
+    {# a failed run's summary is only its status and its log #}
+    {% if not run.failed %}
     <div class="epi-model-desc">
       <p>{{ _('Run of the model') }} {% if run.model.qid %}{{ entry_link(run.model.qid, run.model.version, run.model.name) }}{% else %}{{ run.model.name }}{% endif %}{% if run.benchmark %}
         {{ _('on the input file of') }} {{ entry_link(run.benchmark.qid, run.benchmark.version, run.benchmark.title) }}{% elif run.inputs %}
@@ -25,6 +27,7 @@ Parameters and files are param_list.html and file_list.html, shared with the mod
       <p class="epi-run-note"><i class="fa fa-bullseye" aria-hidden="true"></i> {{ _('It read exactly the input file of this benchmark, so it can be scored on its leaderboard.') }}</p>
       {% endif %}
     </div>
+    {% endif %}
   </section>
   <section class="epi-card-panel epi-card-status epi-card-facts epi-model-glance"><h3>{{ _('Run at a glance') }}</h3>
     <dl class="epi-facts">

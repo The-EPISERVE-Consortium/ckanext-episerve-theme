@@ -432,6 +432,7 @@
 /* Model run Overview (snippets/run_overview.html): the charts in a white box, parameters, files, technical details */
 .epi-run .epi-pc-state { margin-bottom: .8rem; }
 .epi-run .epi-model-desc a { word-break: normal; overflow-wrap: normal; }
+.epi-run-log-line { margin: 1.1rem 0 0; }
 .epi-run-note { font-size: .88rem; color: #24324a; background: #eef4fb; border-radius: .5rem; padding: .5rem .7rem; }
 .epi-run-note i { color: #1d3a66; margin-right: .3rem; }
 .epi-run-box { padding: 1rem 1.2rem .8rem; }

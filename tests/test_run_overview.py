@@ -127,6 +127,8 @@ def test_a_failed_run_links_its_log_from_the_summary_and_shows_no_forecast():
     html = _render_with_status("failed", ["output/run.log"])
     summary = html[html.index("The run stopped with an error."):]
     assert "epi-run-log" in summary[:400] and "run.log" in summary[:400]
+    assert "epi-run-log-line" in summary[:400]
+    assert "Run of the model" not in html
     assert "epi-run-results" not in html and "epi-forecast-status" not in html
 
 
@@ -139,3 +141,4 @@ def test_a_failed_run_without_a_log_does_not_mention_one():
 def test_a_successful_run_keeps_its_forecast_and_has_no_log_link_in_the_summary():
     html = _render_with_status("success", ["output/run.log"])
     assert "epi-run-results" in html and "epi-forecast-status" in html and "epi-run-log" not in html
+    assert "Run of the model" in html
