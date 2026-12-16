@@ -15,7 +15,7 @@ from .model_card import model_card
 
 _QID = re.compile(r"Q\d+", re.IGNORECASE)
 STATUS = {"success": ("Succeeded", "ok", "The run finished without errors."),
-          "failed": ("Failed", "bad", "The run stopped with an error; run.log says why.")}
+          "failed": ("Failed", "bad", "The run stopped with an error.")}
 # Glance rows taken from config.json when the run has them: key -> (label, icon)
 CONFIG_GLANCE = {
     "forecast": {"history_length": ("History", "fa-clock-rotate-left"),
@@ -105,7 +105,8 @@ def view(pkg, header, fdo, model_extras, config, commit=None):
     Returns:
         dict with ``kind`` ('forecast' or 'simulation'), ``status``, ``model``, ``inputs``, ``benchmark`` (the
         benchmark whose input file the run read, else None), ``glance``, ``parameters``, ``config_url`` (the
-        run's config.json, '' if it is not a resource), ``sql``, ``outputs`` and ``technical``.
+        run's config.json, '' if it is not a resource), ``sql``, ``outputs``, ``technical``, ``failed`` and ``log``
+        (a failed run's run.log among ``outputs``, else None).
     """
     extras = {e.get("key"): e.get("value") for e in pkg.get("extras") or [] if isinstance(e, dict)}
     card = model_card(model_extras or {}) or {}
@@ -200,4 +201,7 @@ def view(pkg, header, fdo, model_extras, config, commit=None):
             "started": _when(start), "duration": _duration(start, end), "glance": glance,
             "parameters": parameters, "config_url": config_url, "sql": (header or {}).get("sql") or [],
             "outputs": outputs,
+            "failed": extras.get("status") == "failed",
+            "log": next((f for f in outputs if f["file"] == "run.log"), None)
+                   if extras.get("status") == "failed" else None,
             "technical": technical}

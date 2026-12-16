@@ -113,3 +113,29 @@ def test_the_run_shows_the_values_it_set_and_all_on_request():
     assert '<span class="epi-fl-name">states.parquet</span>' in files
     assert ">Preview</a>" in files and 'href="https://doip.example/doip/retrieve/Q1/output/states.parquet"' in files
     assert html.index(">Parameters</h2>") < html.index(">Data</h2>")
+
+
+def _render_with_status(status, files):
+    pkg = {"name": "q1", "type": "dataset", "state": "active", "notes": "", "groups": [],
+           "extras": [{"key": "dataset_type", "value": "model-run"}, {"key": "status", "value": status}],
+           "resources": [{"id": f"r{n}", "url": f"https://doip.example/doip/retrieve/Q1/{f}"}
+                         for n, f in enumerate(files)]}
+    return render_page(package=pkg, run_header=header())
+
+
+def test_a_failed_run_links_its_log_from_the_summary_and_shows_no_forecast():
+    html = _render_with_status("failed", ["output/run.log"])
+    summary = html[html.index("The run stopped with an error."):]
+    assert "epi-run-log" in summary[:400] and "run.log" in summary[:400]
+    assert "epi-run-results" not in html and "epi-forecast-status" not in html
+
+
+def test_a_failed_run_without_a_log_does_not_mention_one():
+    html = _render_with_status("failed", ["input/config.json"])
+    assert "The run stopped with an error." in html
+    assert "run.log" not in html and "epi-run-log" not in html
+
+
+def test_a_successful_run_keeps_its_forecast_and_has_no_log_link_in_the_summary():
+    html = _render_with_status("success", ["output/run.log"])
+    assert "epi-run-results" in html and "epi-forecast-status" in html and "epi-run-log" not in html

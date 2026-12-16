@@ -13,7 +13,8 @@ Parameters and files are param_list.html and file_list.html, shared with the mod
   <section class="epi-card-panel epi-card-status epi-model-summary"><h3>{{ _('Summary') }}</h3>
     {% if run.status %}
     <div class="epi-pc-state"><span class="epi-card-badge epi-card-badge-{{ run.status.style }}">{{ _(run.status.label) }}</span>
-      <span class="epi-card-hint">{{ _(run.status.hint) }}</span></div>
+      <span class="epi-card-hint">{{ _(run.status.hint) }}{% if run.log %}
+        <a class="epi-run-log" href="{{ h.url_for(pkg.type ~ '_resource.read', id=pkg.name, resource_id=run.log.resource_id) if run.log.resource_id else h.episerve_signed_url(run.log.url) }}">{{ _('Open run.log') }}</a>{% endif %}</span></div>
     {% endif %}
     <div class="epi-model-desc">
       <p>{{ _('Run of the model') }} {% if run.model.qid %}{{ entry_link(run.model.qid, run.model.version, run.model.name) }}{% else %}{{ run.model.name }}{% endif %}{% if run.benchmark %}
@@ -41,10 +42,13 @@ Parameters and files are param_list.html and file_list.html, shared with the mod
   </section>
   </div>
 
+  {# a failed run has no results to draw #}
+  {% if not run.failed %}
   <section class="epi-io-section epi-run-results"><h2 class="epi-io-h">{{ _('Simulation') if run.kind == 'simulation' else _('Forecast') }}</h2>
     <p class="epi-io-sub">{% if run.kind == 'simulation' %}{{ _('For every state and flow of the model, the median and the 5–95 % range across the replicates of this run. Your browser reads the output file and computes this itself.') }}{% else %}{{ _('The input the run was given and its recorded forecast. The model may have selected or processed these inputs internally.') }}{% endif %}</p>
     <div class="epi-io-card epi-io-card-flat epi-run-box">{{ results }}</div>
   </section>
+  {% endif %}
 
   {% if run.parameters %}
   <section class="epi-io-section"><h2 class="epi-io-h">{{ _('Parameters') }}</h2>
