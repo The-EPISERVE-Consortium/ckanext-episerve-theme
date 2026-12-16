@@ -582,6 +582,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         return {
             "episerve_signed_url": episerve_signed_url,
             "episerve_extra_label": labels.label,
+            "episerve_result_noun": entry_head.result_noun,
             "episerve_extra_value": labels.value,
             "episerve_extra_links": extra_links.links,
             "episerve_as_datetime": dates.as_datetime,

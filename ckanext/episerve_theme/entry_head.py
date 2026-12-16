@@ -43,6 +43,12 @@ SCHEMAS = {"model": "model_card", "pathogen-card": "pathogen_card", "scenario-ca
 DOIP_URL = "https://doip.episerve.zib.de"
 
 
+def result_noun(groups):
+    """What a search filtered to these groups finds: 'benchmark', 'model run', ...; 'dataset' unless it is one type."""
+    types = [TYPES[g] for g in groups or () if g in TYPES]
+    return types[0][1].lower() if len(types) == 1 else "dataset"
+
+
 def _day(value):
     """'2026-12-08T12:56:36Z' -> '8 Dec 2026'; '' for anything unreadable."""
     try:

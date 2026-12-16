@@ -120,3 +120,15 @@ def test_json_schema_and_guide_are_in_the_last_row_of_the_header():
     assert actions.index("epi-entry-nav") < actions.index(">JSON</a>") < actions.index(">Schema</a>") < actions.index("> Page guide</a>")
     assert 'href="https://doip.episerve.zib.de/doip/retrieve/Q1/model-card.json"' in actions
     assert 'href="https://episerve.zib.de/guides/models/" target="_blank"' in actions
+
+
+@pytest.mark.parametrize("groups,noun", [
+    (None, "dataset"), ([], "dataset"), (["something-else"], "dataset"),
+    (["type-raw-data"], "dataset"), (["type-model"], "model"), (["type-model-run"], "model run"),
+    (["type-benchmark-data"], "benchmark"), (["type-pathogen-card"], "pathogen card"),
+    (["type-scenario-card"], "scenario card"), (["type-publication"], "publication"),
+    (["type-model", "type-benchmark-data"], "dataset"),
+])
+def test_a_search_names_what_it_finds(groups, noun):
+    from ckanext.episerve_theme.entry_head import result_noun
+    assert result_noun(groups) == noun
