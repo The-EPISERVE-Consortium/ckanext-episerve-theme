@@ -5,6 +5,7 @@ import urllib.parse
 import urllib.request
 
 import ckan.plugins as plugins
+import flask
 import ckan.plugins.toolkit as toolkit
 from flask import Blueprint, Response
 from flask import g as flask_g
@@ -570,7 +571,9 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         return dates.index_created(hide_models.index(pkg_dict))
 
     def before_dataset_search(self, search_params):
-        """Leave out the runs of the models hidden with ``ext_hide_model``."""
+        """Leave out the runs of the models hidden with ``ext_hide_model``; order listings by "Created"."""
+        if flask.has_request_context():
+            dates.default_order(search_params, flask.request.endpoint, flask.request.args)
         return hide_models.exclude(search_params)
 
     def dataset_facets(self, facets_dict, package_type):

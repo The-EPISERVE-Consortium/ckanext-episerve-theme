@@ -16,13 +16,15 @@ them, the heading says how many runs they leave out, and each has a "not <model>
 {% block search_sortby %}
   {% set orders = sorting + [(_('Created'), 'created_date desc')] if sorting and form_id in
      ('dataset-search-form', 'organization-datasets-search-form', 'group-datasets-search-form') else sorting %}
+  {# a listing without a search term is ordered by "Created" unless another order is chosen (dates.default_order) #}
+  {% set selected = sorting_selected or ('' if (query or '') | trim else 'created_date desc') %}
   {% if orders %}
     <div class="form-group control-order-by">
       <label for="field-order-by">{{ _('Order by') }}</label>
       <select id="field-order-by" name="sort" class="form-control form-select">
         {% for label, value in orders %}
           {% if label and value %}
-            <option value="{{ value }}"{% if sorting_selected == value %} selected="selected"{% endif %}>{{ label }}</option>
+            <option value="{{ value }}"{% if selected == value %} selected="selected"{% endif %}>{{ label }}</option>
           {% endif %}
         {% endfor %}
       </select>

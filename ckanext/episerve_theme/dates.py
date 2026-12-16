@@ -39,6 +39,26 @@ SORT_FIELD = "created_date"
 SORT = f"{SORT_FIELD} desc"
 
 
+# The pages that list entries. The API (package_search) is not among them and keeps CKAN's order.
+LISTINGS = {"dataset.search", "organization.read", "group.read"}
+
+
+def default_order(search_params: dict, endpoint: str | None, args) -> dict:
+    """Order a listing by "Created" unless an order was chosen; a text search keeps CKAN's order by relevance.
+
+    Args:
+        search_params: The parameters of the search, changed in place.
+        endpoint: The endpoint of the current request, None outside a request.
+        args: The query string of the current request.
+
+    Returns:
+        The same parameters.
+    """
+    if endpoint in LISTINGS and not args.get("sort") and not (args.get("q") or "").strip():
+        search_params["sort"] = SORT
+    return search_params
+
+
 def index_created(pkg_dict: dict) -> dict:
     """Index the "Created" date as the Solr date ``created_date``, so the search can be ordered by it.
 

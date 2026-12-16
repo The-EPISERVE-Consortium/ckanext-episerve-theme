@@ -57,3 +57,31 @@ def test_the_search_can_be_ordered_by_created():
     assert '<option value="created_date desc" selected="selected">Created</option>' in html
     other = tpl.render(sorting=[("Name", "name asc")], form_id="organization-search-form", sorting_selected="", _=lambda t: t)
     assert "created_date" not in other and '<option value="name asc">Name</option>' in other
+
+
+def test_a_listing_without_search_term_or_chosen_order_is_ordered_by_created():
+    def sort(endpoint, args, **params):
+        return dates.default_order(dict(params), endpoint, args).get("sort")
+    for endpoint in ("dataset.search", "organization.read", "group.read"):
+        assert sort(endpoint, {"groups": "type-model-run"}) == "created_date desc"
+    assert sort("dataset.search", {"q": "  "}) == "created_date desc"
+    assert sort("dataset.search", {"q": "influenza"}) is None
+    assert sort("dataset.search", {"sort": "title_string asc"}, sort="title_string asc") == "title_string asc"
+    assert sort("api.action", {}) is None and sort(None, {}) is None
+
+
+def test_the_order_dropdown_shows_created_when_it_is_the_default():
+    from pathlib import Path
+    import jinja2
+    text = (Path(__file__).parents[1] / "ckanext/episerve_theme/templates/snippets/search_form.html").read_text()
+    start = text.index("{% block search_sortby %}")
+    block = text[start:text.index("{% endblock %}", start)].replace("{% block search_sortby %}", "")
+    tpl = jinja2.Environment(autoescape=True).from_string(block)
+
+    def created_selected(query, selected):
+        html = tpl.render(sorting=[("Relevance", "score desc, metadata_modified desc")], query=query,
+                          form_id="organization-datasets-search-form", sorting_selected=selected, _=lambda t: t)
+        return '<option value="created_date desc" selected="selected">' in html
+    assert created_selected("", None) and created_selected(None, "")
+    assert not created_selected("influenza", None)
+    assert not created_selected("", "score desc, metadata_modified desc")
