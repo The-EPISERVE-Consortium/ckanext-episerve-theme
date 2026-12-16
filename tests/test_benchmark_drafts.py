@@ -34,7 +34,7 @@ def page(pkg):
 
 
 def test_draft_head_shows_draft_badge():
-    scenario = (TEMPLATES / "package/snippets/scenario_card_body.html").read_text(encoding="utf-8")
+    scenario = (TEMPLATES / "package/snippets/card_state.html").read_text(encoding="utf-8")
     assert "<span class=\"epi-card-badge epi-card-badge-bad\">{{ _('Draft') }}</span>" in scenario
     pkg = benchmark("draft", "benchmark-definition.json", "fdo.json")
     got = entry_head.head(pkg, pkg["title"])

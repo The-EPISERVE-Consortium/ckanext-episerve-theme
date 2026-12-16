@@ -1,0 +1,27 @@
+{# The status of a pathogen or scenario card (card_versions.py): what is shown, and the card's published versions. #}
+<div class="epi-pc-state">
+{% if view.status == 'published' %}
+<span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
+<span class="epi-card-hint">{% if view.card_version %}{{ _('Version') }} {{ view.card_version }}. {% endif %}{{ _('A published version does not change.') }}</span>
+{% elif view.status == 'withdrawn' %}
+<span class="epi-card-badge epi-card-badge-bad">{{ _('Withdrawn') }}</span>
+<span class="epi-card-hint">{% if view.card_version %}{{ _('Version') }} {{ view.card_version }}. {% endif %}{{ _('Do not use this version') }}: {{ view.withdrawn }}</span>
+{% else %}
+<span class="epi-card-badge epi-card-badge-bad">{{ _('Draft') }}</span>
+<span class="epi-card-hint">{{ _('This is not a published version. Its values can still change.') }}</span>
+{% endif %}
+{% if not view.valid and invalid_label %}<span class="epi-card-badge epi-card-badge-bad">{{ invalid_label }}</span>{% endif %}
+</div>
+{% if view.versions %}
+<details class="epi-pc-more"><summary>{{ _('Versions') }} ({{ view.versions|length }})</summary>
+  <ul class="epi-card-issues">
+  {% for r in view.versions %}
+    <li>{% if r.shown %}<b>{{ _('Version') }} {{ r.version }}</b>{% else %}<a href="?version={{ r.commit }}" target="_top">{{ _('Version') }} {{ r.version }}</a>{% endif %},
+      {{ r.date }}, {{ _('commit') }} <code title="{{ r.commit }}">{{ r.short }}</code>{% if r.withdrawn %}. {{ _('Withdrawn') }}: {{ r.withdrawn }}{% endif %}</li>
+  {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% if view.unpublished_changes %}
+<p class="epi-pc-meta">{{ _('The card has been changed since its latest published version. The changes are not published yet.') }}</p>
+{% endif %}

@@ -42,17 +42,7 @@
   </section>
   {% endif %}
   <section class="epi-card-panel epi-card-status epi-pc-check"><h3>{{ _('Status') }}</h3>
-    <div class="epi-pc-state">
-    {% if view.status == 'published' %}
-    <span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
-    <span class="epi-card-hint">{{ _('Reviewed and released for use.') }}</span>
-    {% else %}
-    <span class="epi-card-badge epi-card-badge-bad">{{ _('Draft') }}</span>
-    <span class="epi-card-hint">{{ _('This card has not been reviewed. Do not rely on its values.') }}</span>
-    {% endif %}
-    {% if not view.valid %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Pathogen card invalid') }}</span>{% endif %}
-    </div>
-    {% if view.card_version %}<p class="epi-pc-meta">{{ _('Card version') }} {{ view.card_version }}</p>{% endif %}
+    {% with invalid_label = _('Pathogen card invalid') %}{% include 'package/snippets/card_state.html' %}{% endwith %}
     {% if view.errors or view.warnings %}
     <details class="epi-pc-more">
       <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>

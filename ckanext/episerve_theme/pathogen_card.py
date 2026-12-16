@@ -13,7 +13,9 @@ _QID = re.compile(r"[Qq]\d{6,}")
 GROUP = "type-pathogen-card"
 DATASET_TYPE = "pathogen-card"
 # Extras of the CKAN entry that are only for programs; the "Additional Info" tab leaves them out.
-HIDDEN_EXTRAS = {"card_checksum", "fdo_checksum", "pathogen_card_valid", "pathogen_card_validation"}
+from .card_versions import status_of, versions_view
+
+HIDDEN_EXTRAS = {"card_releases", "unpublished_changes", "card_checksum", "fdo_checksum", "pathogen_card_valid", "pathogen_card_validation"}
 _FAMILIES = {"lnorm": "Lognormal", "gamma": "Gamma", "weibull": "Weibull", "nbinom": "Negative binomial"}
 _INTERVALS = {"confidence_interval": "CI", "credible_interval": "CrI"}
 
@@ -485,10 +487,11 @@ def view(answer, publications: dict | None = None) -> dict | None:
                              "records": [r for r in ordered if r["category"] == category]})
     issues = _dicts(answer.get("issues"))
     return {
-        "status": "published" if answer.get("status") == "published" else "draft",
+        "status": status_of(answer),
+        **versions_view(answer),
         "valid": answer.get("valid") is True,
         "version": _text(answer.get("version")),
-        "card_version": _text(_dict(card.get("card")).get("card_version")),
+        "card_version": _text(answer.get("card_version")) or _text(_dict(card.get("card")).get("card_version")),
         "notes": _text(card.get("notes")),
         "identity": _identity(card, subtypes),
         "facts": [{"icon": FACT_ICONS.get(label, "fa-circle-info"), "label": label, "value": value, "url": url}

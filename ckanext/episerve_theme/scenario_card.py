@@ -17,7 +17,9 @@ _RECORD = re.compile(r"ev-\d+")
 GROUP = "type-scenario-card"
 DATASET_TYPE = "scenario-card"
 # Extras of the CKAN entry that are only for programs; the "Additional Info" tab leaves them out.
-HIDDEN_EXTRAS = {"card_checksum", "fdo_checksum", "scenario_card_valid", "scenario_card_validation"}
+from .card_versions import status_of, versions_view
+
+HIDDEN_EXTRAS = {"card_releases", "unpublished_changes", "card_checksum", "fdo_checksum", "scenario_card_valid", "scenario_card_validation"}
 PURPOSES = {
     "decision_making": "Decision making",
     "sensitivity_analysis": "Sensitivity analysis",
@@ -222,11 +224,12 @@ def view(answer) -> dict | None:
     glance = [{"icon": icon, "label": label, "value": name if label == "Location" and name else identity[label]}
               for label, icon in GLANCE if label in identity]
     return {
-        "status": "published" if answer.get("status") == "published" else "draft",
+        "status": status_of(answer),
+        **versions_view(answer),
         "valid": answer.get("valid") is True,
         "checked": answer.get("pathogen_card_checked") is True,
         "version": _text(answer.get("version")),
-        "card_version": _text(_dict(card.get("card")).get("card_version")),
+        "card_version": _text(answer.get("card_version")) or _text(_dict(card.get("card")).get("card_version")),
         "description": _paragraphs(_text(scenario.get("description"))),
         "notes": _paragraphs(_text(scenario.get("notes"))),
         "document": _document(_dict(answer.get("document")), _dict(scenario.get("document")),

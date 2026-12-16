@@ -151,7 +151,7 @@ def test_a_draft_is_clearly_labelled_and_text_is_escaped():
     card = json.loads(json.dumps(CARD))
     card["records"][0]["source"]["title"] = "<script>alert(1)</script>"
     html = render_body(pc.view(answer(card, status="draft")))
-    assert "Draft" in html and "not been reviewed" in html
+    assert "Draft" in html and "not a published version" in html
     assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
 
 
@@ -701,6 +701,6 @@ def test_summary_above_status_beside_the_pathogen_at_a_glance():
     summary, status = side.split(">Status</h3>", 1)
     assert summary.index(">Summary</h3>") < summary.index("<p>Influenza viruses.</p>")
     assert '<details class="epi-pc-more"><summary>Notes on the records</summary>' in summary
-    assert "Published" not in summary and status.index("Published") < status.index("Card version")
+    assert "Published" not in summary and status.index("Published") < status.index("does not change")
     assert '<h3 class="epi-pc-h">Parameters</h3>' in html and "epi-card-label" not in html
     assert "<div class=\"epi-pc-desc\">" not in render_body(view)
