@@ -132,3 +132,15 @@ def test_json_schema_and_guide_are_in_the_last_row_of_the_header():
 def test_a_search_names_what_it_finds(groups, noun):
     from ckanext.episerve_theme.entry_head import result_noun
     assert result_noun(groups) == noun
+
+
+@pytest.mark.parametrize("items, count, noun", [
+    ([{"name": "type-model-run", "count": 34}], 34, "model run"),
+    ([{"name": "type-model-run", "count": 34}, {"name": "some-topic", "count": 3}], 34, "model run"),
+    ([{"name": "type-model-run", "count": 34}, {"name": "type-model", "count": 1}], 35, "dataset"),
+    ([{"name": "type-model-run", "count": 30}], 34, "dataset"),
+    ([], 0, "dataset"),
+])
+def test_a_search_without_a_type_filter_names_what_all_its_results_are(items, count, noun):
+    from ckanext.episerve_theme.entry_head import result_noun
+    assert result_noun(None, {"groups": {"items": items}}, count) == noun

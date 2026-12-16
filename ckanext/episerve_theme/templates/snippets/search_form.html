@@ -37,7 +37,7 @@ them, the heading says how many runs they leave out, and each has a "not <model>
   <h1>
   {% if not error %}
     {% snippet 'snippets/search_result_text.html', query=query, count=count,
-      type=h.episerve_result_noun(facets.fields.get('groups') if facets and facets.fields else None) if type == 'dataset' else type %}
+      type=h.episerve_result_noun(facets.fields.get('groups') if facets and facets.fields else None, facets.search if facets else None, count) if type == 'dataset' else type %}
     {% set hidden_runs = h.episerve_hidden_runs(type or 'dataset') if h.episerve_hidden_models() else 0 %}
     {% if hidden_runs %}<span class="epi-hidden-note">· {{ hidden_runs }} {{ _('hidden') }}</span>{% endif %}
   {% else %}

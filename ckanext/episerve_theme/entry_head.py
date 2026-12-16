@@ -43,9 +43,20 @@ SCHEMAS = {"model": "model_card", "pathogen-card": "pathogen_card", "scenario-ca
 DOIP_URL = "https://doip.episerve.zib.de"
 
 
-def result_noun(groups):
-    """What a search filtered to these groups finds: 'benchmark', 'model run', ...; 'dataset' unless it is one type."""
-    types = [TYPES[g] for g in groups or () if g in TYPES]
+def result_noun(groups, search_facets=None, count=0):
+    """What a search finds: 'benchmark', 'model run', ...; 'dataset' unless it is one type.
+
+    Args:
+        groups: The groups the search is filtered to.
+        search_facets: The facets of the results; their group counts tell the type of a search without a type filter
+            (e.g. all runs of one model).
+        count: The number of results.
+    """
+    names = [g for g in groups or () if g in TYPES]
+    if not names and count:
+        items = ((search_facets or {}).get("groups") or {}).get("items") or ()
+        names = [i["name"] for i in items if i.get("name") in TYPES and i.get("count") == count]
+    types = [TYPES[g] for g in names]
     return types[0][1].lower() if len(types) == 1 else "dataset"
 
 
