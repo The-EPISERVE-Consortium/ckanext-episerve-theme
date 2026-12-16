@@ -59,7 +59,8 @@ def test_view_links_records_to_the_pinned_pathogen_card():
     view = sc.view(answer())
     assert view["status"] == "draft" and view["valid"] and view["checked"]
     assert view["pinned"] == {"qid": "Q8256210769484", "commit": PINNED, "sha256": DELTA["pathogen"]["card"]["sha256"],
-                              "url": f"/dataset/q8256210769484?version={PINNED}"}
+                              "url": f"/dataset/q8256210769484?version={PINNED}",
+                              "version": "", "published": ""}
     by_key = {p["key"]: p for p in view["parameters"]}
     assert by_key["reproduction_number"]["record_url"] == f"/dataset/q8256210769484?version={PINNED}#ev-0126"
     assert by_key["infectious_period"]["estimate"] == ["mean 6.0 days"]
@@ -162,11 +163,70 @@ def test_body_shows_the_pinned_card_and_escapes():
     card = json.loads(json.dumps(DELTA))
     card["scenario"]["assumptions"].append("<script>alert(1)</script>")
     html = render_body(sc.view(answer(card)))
-    assert "checksum verified" in html and "Scenario at a glance" in html
+    assert "Scenario at a glance" in html
+    assert "checksum verified" not in html and "at commit" not in html
     assert f'href="/dataset/q8256210769484?version={PINNED}#ev-0126"' in html
     assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
     # the API is the API Access tab: not repeated here
     assert "api.example" not in html
+
+
+def pinned_answer():
+    card = json.loads(json.dumps(DELTA))
+    card["pathogen"]["card"].update(version="1.0", commit=PINNED)
+    return answer(card)
+
+
+def test_the_pathogen_card_row_gives_the_pinned_version_and_the_day_it_was_published():
+    releases = [{"version": "0.9", "commit": "b" * 64, "published_at": "2026-01-01T00:00:00Z"},
+                {"version": "1.0", "commit": PINNED, "published_at": "2026-12-16T18:07:08Z"}]
+    html = render_body(sc.view(pinned_answer(), releases))
+    assert "Version 1.0" in html and "published 2026-12-16" in html
+    assert f"<code>{PINNED[:12]}</code>" not in html and "checksum" not in html
+
+
+def test_the_row_still_works_when_the_publication_day_is_not_known():
+    html = render_body(sc.view(pinned_answer(), []))
+    assert "Version 1.0" in html and "published 20" not in html
+    html = render_body(sc.view(answer()))      # a pin from before releases existed: only the link
+    assert 'href="/dataset/q8256210769484' in html and "Version" not in html
+
+
+def test_route_reads_the_release_day_from_the_pinned_pathogen_card(monkeypatch, proxy):
+    module, _ = proxy
+    asked = []
+
+    def urlopen(url, timeout=None):
+        asked.append(url)
+        body = {"releases": [{"version": "1.0", "commit": PINNED, "published_at": "2026-12-16T18:07:08Z"}]} \
+            if "/pathogen-cards/" in url else pinned_answer()
+        return BytesIO(json.dumps(body).encode())
+
+    seen = {}
+    monkeypatch.setattr(module.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(module.toolkit, "render", lambda template, extra_vars: seen.update(extra_vars) or "ok",
+                        raising=False)
+    proxy[1]["package"] = package()
+    assert module.scenario_card_view(QID.lower()).status_code == 200
+    assert seen["view"]["pinned"]["published"] == "2026-12-16"
+    assert asked[1].endswith("/pathogen-cards/Q8256210769484")
+
+
+def test_route_shows_the_card_without_the_day_when_the_pathogen_card_cannot_be_read(monkeypatch, proxy):
+    module, state = proxy
+    state["package"] = package()
+
+    def urlopen(url, timeout=None):
+        if "/pathogen-cards/" in url:
+            raise OSError("down")
+        return BytesIO(json.dumps(pinned_answer()).encode())
+
+    seen = {}
+    monkeypatch.setattr(module.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(module.toolkit, "render", lambda template, extra_vars: seen.update(extra_vars) or "ok",
+                        raising=False)
+    assert module.scenario_card_view(QID.lower()).status_code == 200
+    assert seen["view"]["pinned"]["published"] == "" and seen["view"]["pinned"]["version"] == "1.0"
 
 
 def test_body_of_an_age_structured_scenario():

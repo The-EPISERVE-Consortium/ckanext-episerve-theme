@@ -338,6 +338,20 @@ def pathogen_card_view(qid):
                     content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 
+def _pinned_releases(answer: dict) -> list:
+    """The ``releases`` of the pathogen card a scenario pins (they hold the date it was published); ``[]`` when
+    the card has no pin or the API cannot say: the date is then left out, the tab still works."""
+    qid = scenario_card.pinned_qid(answer)
+    if not qid:
+        return []
+    try:
+        with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}/pathogen-cards/{qid}", timeout=30) as r:
+            releases = json.loads(r.read()).get("releases")
+    except Exception:
+        return []
+    return releases if isinstance(releases, list) else []
+
+
 def scenario_card_view(qid):
     """The Scenario tab's content: the API's scenario card of ``qid``, rendered (see scenario_card.py).
 
@@ -359,12 +373,13 @@ def scenario_card_view(qid):
     path = f"/scenario-cards/{qid.upper()}" + (f"?version={commit}" if commit else "")
     try:
         with urllib.request.urlopen(f"{API_INTERNAL_URL.rstrip('/')}{path}", timeout=30) as r:
-            view = scenario_card.view(json.loads(r.read()))
+            answer = json.loads(r.read())
     except urllib.error.HTTPError as exc:
         status = exc.code if exc.code in (403, 404) else 502
         return Response("The scenario card is not available.", status=status, content_type="text/plain")
     except Exception:
-        view = None
+        answer = None
+    view = scenario_card.view(answer, _pinned_releases(answer)) if isinstance(answer, dict) else None
     if view is None:
         return Response("The scenario card is not available.", status=502, content_type="text/plain")
     return Response(toolkit.render("package/snippets/scenario_card_body.html",

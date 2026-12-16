@@ -50,7 +50,8 @@
         {% if view.pinned %}
         <div><dt><i class="fa fa-thumbtack" aria-hidden="true"></i><span>{{ _('Pathogen card') }}</span></dt>
           <dd><a href="{{ view.pinned.url }}">{{ view.pinned.qid }}</a>
-            <span class="epi-scn-sub">{{ _('at commit') }} <code>{{ view.pinned.commit[:12] }}</code>{% if view.checked %} &middot; {{ _('checksum verified') }}{% endif %}</span></dd></div>
+{% if view.pinned.version %}
+            <span class="epi-scn-sub">{{ _('Version') }} {{ view.pinned.version }}{% if view.pinned.published %} &middot; {{ _('published') }} {{ view.pinned.published }}{% endif %}</span>{% endif %}</dd></div>
         {% endif %}
       </dl>
     </section>

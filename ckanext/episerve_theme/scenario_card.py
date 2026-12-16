@@ -49,14 +49,27 @@ def _percent(value) -> str:
     return "" if number is None else f"{number * 100:.4g}%"
 
 
-def _pinned(pathogen: dict) -> dict | None:
-    """The pathogen card the scenario pins, with a link to its catalog entry at the pinned commit."""
+def _pinned(pathogen: dict, releases: list | None = None) -> dict | None:
+    """The pathogen card the scenario pins, with a link to its catalog entry at the pinned commit.
+
+    ``version`` is the pinned release (``""`` for a pin made before releases existed); ``published`` is the day
+    it was published, read from the pathogen card's ``releases`` (``""`` when they are not known).
+    """
     card = _dict(pathogen.get("card"))
     qid, commit = _text(card.get("qid")), _text(card.get("commit"))
     if not _QID.fullmatch(qid):
         return None
     url = f"/dataset/{qid.lower()}" + (f"?version={commit}" if _COMMIT.fullmatch(commit) else "")
-    return {"qid": qid.upper(), "commit": commit, "sha256": _text(card.get("sha256")), "url": url}
+    version = _text(card.get("version"))
+    release = next((r for r in _dicts(releases) if commit and _text(r.get("commit")) == commit), {})
+    return {"qid": qid.upper(), "commit": commit, "sha256": _text(card.get("sha256")), "url": url,
+            "version": version or _text(release.get("version")), "published": _text(release.get("published_at"))[:10]}
+
+
+def pinned_qid(answer: dict) -> str:
+    """The QID of the pathogen card the scenario card in ``answer`` pins; ``""`` when there is none."""
+    pinned = _pinned(_dict(_dict(answer.get("card")).get("pathogen")))
+    return pinned["qid"] if pinned else ""
 
 
 _SHORT = 150
@@ -191,13 +204,16 @@ GLANCE = [("Location", "fa-location-dot"), ("Start (t₀)", "fa-calendar-day"),
           ("ICD-11", "fa-notes-medical")]
 
 
-def view(answer) -> dict | None:
-    """What the tab shows of the API's answer; None when it holds no card."""
+def view(answer, pathogen_releases: list | None = None) -> dict | None:
+    """What the tab shows of the API's answer; None when it holds no card.
+
+    ``pathogen_releases`` are the ``releases`` of the pinned pathogen card (they give the pin its publication date).
+    """
     if not isinstance(answer, dict) or not isinstance(answer.get("card"), dict) or not answer["card"]:
         return None
     card = answer["card"]
     scenario, pathogen = _dict(card.get("scenario")), _dict(card.get("pathogen"))
-    pinned = _pinned(pathogen)
+    pinned = _pinned(pathogen, pathogen_releases)
     location = _dict(scenario.get("location"))
     place = name = _text(location.get("name"))
     code = _text(location.get("code"))
