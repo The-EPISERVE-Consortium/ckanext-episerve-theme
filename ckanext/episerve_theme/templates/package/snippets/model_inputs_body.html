@@ -5,7 +5,8 @@
     <p class="epi-license-p">{{ _('A compartmental model needs a few numbers from the card: SIR the basic reproduction number R0 and the infectious period D_I, SEIR also the latent period D_E. For each subtype the table shows whether the card has exactly one usable estimate of each. Only means count, only a basic reproduction number counts as R0, and only estimates of that subtype; nothing is averaged. Click a cell for the estimates behind it.') }}</p>
     <p class="epi-license-p">
       {% if view.status == 'published' %}<span class="epi-card-badge epi-card-badge-ok">{{ _('Published') }}</span>
-      {% else %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Draft') }}</span> <span class="epi-card-hint">{{ _('The card has not been reviewed.') }}</span>{% endif %}
+      {% elif view.status == 'withdrawn' %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Withdrawn') }}</span> <span class="epi-card-hint">{{ _('Do not use this version.') }}</span>
+      {% else %}<span class="epi-card-badge epi-card-badge-bad">{{ _('Draft') }}</span> <span class="epi-card-hint">{{ _('This is not a published version.') }}</span>{% endif %}
       {% if view.card_version %}<span class="epi-card-hint">{{ _('Card version') }} {{ view.card_version }}</span>{% endif %}
     </p>
   </section>
