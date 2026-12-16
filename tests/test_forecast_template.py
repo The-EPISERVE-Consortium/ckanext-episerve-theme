@@ -100,7 +100,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         render_markdown=lambda text: Markup('<p>' + text + '</p>'), get_translated=lambda pkg, key: pkg.get(key) or '',
         url_for=lambda route, id=None, **kwargs: (
             "/api/3/action/" + kwargs["logic_function"] if route == "api.action"
-            else "/dataset/?q=" + kwargs["q"] if route == "dataset.search"
+            else "/dataset/?q=" + kwargs["q"] + ("&groups=" + kwargs["groups"] if "groups" in kwargs else "") if route == "dataset.search"
             else "/dataset/" + id + ("?version=" + kwargs["version"] if kwargs.get("version") else "")),
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
         episerve_model_card=lambda extras: model_card, episerve_lineage_qid=lambda pkg: None,
@@ -213,7 +213,7 @@ def test_benchmarks_and_scenario_cards_have_no_description_in_the_header(group):
 def test_a_model_links_all_its_runs_within_ckan():
     html = render_page(package=_entry('type-model', 'Zero-shot forecast.'))
     nav = html.split('class="epi-entry-nav"', 1)[1].split('</div>', 1)[0]
-    assert '<a href="/dataset/?q=extras_model_qid:Q1793997474911">' in nav and 'All runs of this model</a>' in nav
+    assert '<a href="/dataset/?q=extras_model_qid:Q1793997474911&amp;groups=type-model-run">' in nav and 'All runs of this model</a>' in nav
     assert 'All runs of this model' not in render_page(package=_entry('type-raw-data', 'x'))
 
 
