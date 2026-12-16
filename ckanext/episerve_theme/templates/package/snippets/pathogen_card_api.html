@@ -32,6 +32,10 @@ curl "{{ card }}/model-parameters/seir{% if ex.subtype %}?subtype={{ ex.subtype 
 # the card as it was at an earlier lakeFS commit
 curl "{{ card }}?version=&lt;commit&gt;"
 
+# a published version, or the card as it is now with its unpublished changes
+curl "{{ card }}?release=1.0"
+curl "{{ card }}?release=working"
+
 # the cards of the catalog{% if ex.draft %} (this card is a draft, so ask for all statuses){% endif %}
 curl "{{ ex.api }}/pathogen-cards{{ '?status=all' if ex.draft }}"</code></pre>
 </div>
