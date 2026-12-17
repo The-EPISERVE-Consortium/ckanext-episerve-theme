@@ -1085,7 +1085,8 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-hidden-note { font-size: 1rem; font-weight: 500; color: var(--epi-muted); }
 
 /* ── Changes between two versions of a pathogen card (/dataset/<qid>/changes) ── */
-.epi-diff { max-width: 60rem; margin: 0 auto; color: #202631; }
+.epi-diff { max-width: 60rem; margin: 0 auto; padding-top: 1.25rem; color: #202631; }
+.epi-diff-pick label::after { content: none; }
 .epi-diff h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 1.25rem; }
 .epi-diff h2 { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #344c70; margin: 1.5rem 0 .6rem; }
 .epi-diff-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .75rem; }
