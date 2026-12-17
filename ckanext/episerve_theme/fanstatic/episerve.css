@@ -1083,3 +1083,39 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-hide-group .epi-hidden-model .fa { color: #c2453d; }
 .filter-list .pill.epi-not { background: #fbeeee; color: #8a2f2a; }
 .epi-hidden-note { font-size: 1rem; font-weight: 500; color: var(--epi-muted); }
+
+/* ── Changes between two versions of a pathogen card (/dataset/<qid>/changes) ── */
+.epi-diff { max-width: 60rem; margin: 0 auto; color: #202631; }
+.epi-diff h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 1.25rem; }
+.epi-diff h2 { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #344c70; margin: 1.5rem 0 .6rem; }
+.epi-diff-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+.epi-diff-pick label { display: flex; align-items: center; gap: .5rem; margin: 0; font-weight: 500; }
+.epi-diff-pick select, .epi-diff-pick button { border: 1px solid #c9d3e3; border-radius: .4rem; background: #fff; padding: .35rem .65rem; }
+.epi-diff-pick button { background: #1e314f; border-color: #1e314f; color: #fff; }
+.epi-diff-summary { color: #5b6b82; }
+.epi-diff-empty { background: #f1f4f8; border-radius: .5rem; padding: .75rem 1rem; }
+.epi-diff-record { border: 1px solid #dce1e9; border-left: 4px solid #c98a2b; border-radius: .6rem; background: #fff; padding: .8rem 1.1rem; margin-bottom: .75rem; }
+.epi-diff-added, .epi-diff-included { border-left-color: #2f8a4c; }
+.epi-diff-excluded, .epi-diff-superseded, .epi-diff-removed { border-left-color: #8a9bb5; }
+.epi-diff-record header { display: flex; align-items: center; gap: .65rem; margin-bottom: .4rem; }
+.epi-diff-badge { border-radius: 999px; padding: .1rem .6rem; font-size: .75rem; font-weight: 600; background: #fdf0db; color: #7a5212; }
+.epi-diff-added .epi-diff-badge, .epi-diff-included .epi-diff-badge { background: #e2efea; color: #1a4c2c; }
+.epi-diff-excluded .epi-diff-badge, .epi-diff-superseded .epi-diff-badge, .epi-diff-removed .epi-diff-badge { background: #edf0f5; color: #44536b; }
+.epi-diff-id { margin-left: auto; color: #5b6b82; font-size: .8rem; font-weight: 400; }
+.epi-diff-estimate { font-size: 1.05rem; }
+.epi-diff-context { color: #5b6b82; font-size: .85rem; margin-top: .2rem; }
+.epi-diff-field { margin-top: .6rem; }
+.epi-diff-record > .epi-diff-field:first-child { margin-top: 0; }
+.epi-diff-label { font-size: .75rem; font-weight: 600; color: #61738f; margin-bottom: .25rem; }
+.epi-diff-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.epi-diff-del, .epi-diff-add { border-radius: .3rem; padding: .1rem .4rem; text-decoration: none; overflow-wrap: anywhere; }
+.epi-diff-del { background: #fbeeee; color: #8a2f2a; }
+.epi-diff-add { background: #e6f3ea; color: #1a4c2c; }
+.epi-diff-text { display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; line-height: 1.5; }
+.epi-diff-text .epi-diff-del::before { content: "\2212  "; }
+.epi-diff-text .epi-diff-add::before { content: "+  "; }
+.epi-diff-same { margin: 0; padding: 0 .4rem; color: #5b6b82; }
+.epi-diff-skip summary { cursor: pointer; padding: 0 .4rem; color: #344c70; font-size: .8rem; }
+.epi-diff-skip p { margin-top: .3rem; }
+.epi-diff-reviewed { color: #5b6b82; font-size: .9rem; }
+.epi-diff-json { margin-top: 1.5rem; text-align: right; font-size: .85rem; }

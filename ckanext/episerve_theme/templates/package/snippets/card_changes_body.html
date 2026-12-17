@@ -1,0 +1,70 @@
+{# The content of the Changes page. `view` is card_diff.view(...) or none, then `message` says why. #}
+{% macro field_change(f) %}
+  <div class="epi-diff-field">
+    <div class="epi-diff-label">{{ f.label }}</div>
+    {% if f.text is defined %}
+    <div class="epi-diff-text">
+      {% for b in f.text %}
+      {% if b.kind == 'skip' %}
+      <details class="epi-diff-skip"><summary>{{ b.lines|length }} {{ _('unchanged sentences') }}</summary>
+        {% for line in b.lines %}<p class="epi-diff-same">{{ line }}</p>{% endfor %}</details>
+      {% else %}
+      {% for line in b.lines %}
+      {% if b.kind == 'del' %}<del class="epi-diff-del">{{ line }}</del>{% elif b.kind == 'add' %}<ins class="epi-diff-add">{{ line }}</ins>{% else %}<p class="epi-diff-same">{{ line }}</p>{% endif %}
+      {% endfor %}
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="epi-diff-values">
+      {% if f.old is not none %}<del class="epi-diff-del">{{ f.old }}</del>{% endif %}
+      {% if f.old is not none and f.new is not none %}<span aria-hidden="true">&rarr;</span>{% endif %}
+      {% if f.new is not none %}<ins class="epi-diff-add">{{ f.new }}</ins>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+<div class="epi-diff">
+  <h1>{{ _('Changes') }}: <a href="{{ card_url }}">{{ title }}</a></h1>
+  {% if not view %}
+  <p class="epi-diff-empty">{{ message }}</p>
+  {% else %}
+  <form class="epi-diff-pick" method="get">
+    {% for name, label, chosen in [('from', _('Changes from'), view.from), ('to', _('to'), view.to)] %}
+    <label>{{ label }}
+      <select name="{{ name }}">
+        {% for v in view.versions %}
+        <option value="{{ v.version }}"{% if v.version == chosen %} selected{% endif %}>{{ v.version }} &middot; {{ v.date }}{% if v.withdrawn %} ({{ _('withdrawn') }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+    <button type="submit">{{ _('Compare') }}</button>
+  </form>
+  {% if view.summary %}
+  <p class="epi-diff-summary">{{ view.summary|join(' · ') }}</p>
+  {% else %}
+  <p class="epi-diff-empty">{{ _('No changes between these two versions.') }}</p>
+  {% endif %}
+
+  {% if view.records or view.reviewed %}
+  <h2>{{ _('Estimates') }}</h2>
+  {% for r in view.records %}
+  <section class="epi-diff-record epi-diff-{{ r.kind }}">
+    <header><span class="epi-diff-badge">{{ _(r.label) }}</span><b>{{ r.parameter }}</b><span class="epi-diff-id">{{ r.id }}</span></header>
+    {% for line in r.estimate %}<div class="epi-diff-estimate">{{ line }}</div>{% endfor %}
+    {% if r.context %}<div class="epi-diff-context">{{ r.context|join(' · ') }}</div>{% endif %}
+    {% if r.source and r.source.label %}<div class="epi-diff-context">{{ _('Source') }}: {% if r.source.url %}<a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.source.label }}</a>{% else %}{{ r.source.label }}{% endif %}</div>{% endif %}
+    {% for f in r.fields %}{{ field_change(f) }}{% endfor %}
+  </section>
+  {% endfor %}
+  {% for m in view.reviewed %}<p class="epi-diff-reviewed">{{ m.text }} <span class="epi-diff-id">({{ m.ids }})</span></p>{% endfor %}
+  {% endif %}
+
+  {% for f in view.fields %}
+  <section class="epi-diff-record">{{ field_change(f) }}</section>
+  {% endfor %}
+  {% endif %}
+  {% if api_url %}<p class="epi-diff-json"><a href="{{ api_url }}" target="_blank" rel="noopener">{{ _('View as JSON') }}</a></p>{% endif %}
+</div>

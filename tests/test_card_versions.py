@@ -79,9 +79,9 @@ def test_a_pathogen_card_links_the_changes_of_a_version():
     env = Environment(loader=DictLoader({"t": source}), autoescape=True)
     env.globals["_"] = lambda text: text
     view = {"status": "published", "valid": True, **versions_view({"releases": THREE[:2]})}
-    html = env.get_template("t").render(view=view, diff_base="https://api.example/pathogen-cards/Q1")
+    html = env.get_template("t").render(view=view, diff_base="/dataset/q1/changes")
     assert html.count("Show changes") == 1
-    assert 'href="https://api.example/pathogen-cards/Q1/diff?to=1.1"' in html
+    assert 'href="/dataset/q1/changes?to=1.1"' in html
     assert "commit <code" not in html
 
 

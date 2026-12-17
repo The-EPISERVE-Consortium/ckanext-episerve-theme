@@ -11,7 +11,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    data_overview, dates, entry_head, extra_links, hide_models, labels, leaderboard, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, versions,
+    card_diff, data_overview, dates, entry_head, extra_links, hide_models, labels, leaderboard, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, versions,
 )
 
 
@@ -334,8 +334,54 @@ def pathogen_card_view(qid):
         return Response("The pathogen card is not available.", status=502, content_type="text/plain")
     return Response(toolkit.render("package/snippets/pathogen_card_body.html",
                                    extra_vars={"view": view, "api_url": f"{API_PUBLIC_URL.rstrip('/')}{path}",
+                                               "changes_url": f"/dataset/{qid.lower()}/changes",
                                                "notes": package.get("notes") or ""}),
                     content_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+
+
+def card_changes_page(name):
+    """What changed between two published versions of a pathogen card (see card_diff.py).
+
+    The visitor must be allowed to see the catalog entry. ``?from=`` and ``?to=`` are versions such as 1.1;
+    without them the API takes the latest version and the one before it.
+    """
+    if not lineage.valid_qid(name):
+        return toolkit.abort(404)
+    try:
+        package = toolkit.get_action("package_show")(
+            {"user": getattr(toolkit.current_user, "name", None)}, {"id": name.lower()})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return toolkit.abort(404)
+    qid = pathogen_card.qid_for(package)
+    if not qid:
+        return toolkit.abort(404)
+    params = {k: v for k in ("from", "to") if (v := toolkit.request.args.get(k))}
+    if not all(card_diff.VERSION.fullmatch(v) for v in params.values()):
+        return toolkit.abort(400)
+    path = f"/pathogen-cards/{qid}/diff" + (f"?{urllib.parse.urlencode(params)}" if params else "")
+    base = API_INTERNAL_URL.rstrip("/")
+    view, message, status = None, "", 200
+    try:
+        with urllib.request.urlopen(f"{base}{path}", timeout=30) as r:
+            diff = json.loads(r.read())
+        card = _get_json(f"{base}/pathogen-cards/{qid}")
+        view = card_diff.view(diff, card.get("releases") if isinstance(card, dict) else [])
+    except urllib.error.HTTPError as exc:
+        if exc.code == 422:
+            message = toolkit._("There is no earlier published version to compare this one with.")
+        elif exc.code == 404:
+            message, status = toolkit._("This version of the card does not exist."), 404
+        else:
+            message, status = toolkit._("The changes are not available right now."), 502
+    except Exception:
+        view = None
+    if view is None and not message:
+        message, status = toolkit._("The changes are not available right now."), 502
+    return toolkit.render("package/card_changes.html", extra_vars={
+        "view": view, "message": message, "title": package.get("title") or qid,
+        "card_url": toolkit.url_for("dataset.read", id=package["name"]),
+        "api_url": f"{API_PUBLIC_URL.rstrip('/')}{path}" if view else "",
+    }), status
 
 
 def _pinned_releases(answer: dict) -> list:
@@ -653,6 +699,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
         bp.add_url_rule("/lineage-view/<qid>", view_func=lineage_view)
         bp.add_url_rule("/forecast-preview/<qid>", view_func=forecast_preview_view)
         bp.add_url_rule("/pathogen-card-view/<qid>", view_func=pathogen_card_view)
+        bp.add_url_rule("/dataset/<name>/changes", view_func=card_changes_page)
         bp.add_url_rule("/scenario-card-view/<qid>", view_func=scenario_card_view)
         bp.add_url_rule("/model-inputs-view/<qid>", view_func=model_inputs_view)
         bp.add_url_rule("/leaderboard-view/<qid>", view_func=leaderboard_view)

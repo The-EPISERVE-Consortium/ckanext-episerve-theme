@@ -1,0 +1,18 @@
+{% extends "page.html" %}
+{# What changed between two published versions of a pathogen card (card_diff.py, plugin.card_changes_page). #}
+
+{% block subtitle %}{{ _('Changes') }} {{ g.template_title_delimiter }} {{ title }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li>{{ h.nav_link(_('Datasets'), named_route='dataset.search') }}</li>
+  <li><a href="{{ card_url }}">{{ title }}</a></li>
+  <li class="active">{{ _('Changes') }}</li>
+{% endblock %}
+
+{% block secondary %}{% endblock %}
+
+{% block primary %}
+<div class="primary col-12" role="main">
+  {% snippet "package/snippets/card_changes_body.html", view=view, message=message, title=title, card_url=card_url, api_url=api_url %}
+</div>
+{% endblock %}
