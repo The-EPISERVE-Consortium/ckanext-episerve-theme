@@ -42,7 +42,7 @@
   </section>
   {% endif %}
   <section class="epi-card-panel epi-card-status epi-pc-check"><h3>{{ _('Status') }}</h3>
-    {% with invalid_label = _('Pathogen card invalid') %}{% include 'package/snippets/card_state.html' %}{% endwith %}
+    {% with invalid_label = _('Pathogen card invalid'), diff_base = (api_url or '').split('?')[0] %}{% include 'package/snippets/card_state.html' %}{% endwith %}
     {% if view.errors or view.warnings %}
     <details class="epi-pc-more">
       <summary>{{ _('Validation') }}: {{ view.errors|length }} {{ _('errors') }}, {{ view.warnings|length }} {{ _('warnings') }}</summary>

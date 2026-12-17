@@ -29,6 +29,10 @@ def versions_view(answer: dict) -> dict:
             "shown": commit == shown,
         })
     versions.sort(key=lambda r: tuple(int(n) for n in r["version"].split(".")), reverse=True)
+    older_usable = False        # the API compares a version with the one before it that is not withdrawn
+    for r in reversed(versions):
+        r["has_previous"] = older_usable
+        older_usable = older_usable or not r["withdrawn"]
     current = next((r for r in versions if r["shown"]), None)
     return {"versions": versions, "unpublished_changes": answer.get("unpublished_changes") is True,
             "withdrawn": current["withdrawn"] if current else ""}

@@ -17,7 +17,7 @@
   <ul class="epi-card-issues">
   {% for r in view.versions %}
     <li>{% if r.shown %}<b>{{ _('Version') }} {{ r.version }}</b>{% else %}<a href="?version={{ r.commit }}" target="_top">{{ _('Version') }} {{ r.version }}</a>{% endif %},
-      {{ r.date }}, {{ _('commit') }} <code title="{{ r.commit }}">{{ r.short }}</code>{% if r.withdrawn %}. {{ _('Withdrawn') }}: {{ r.withdrawn }}{% endif %}</li>
+      {{ r.date }}{% if diff_base %}{% if r.has_previous %}, <a href="{{ diff_base }}/diff?to={{ r.version }}" target="_blank" rel="noopener">{{ _('Show changes') }}</a>{% endif %}{% else %}, {{ _('commit') }} <code title="{{ r.commit }}">{{ r.short }}</code>{% endif %}{% if r.withdrawn %}. {{ _('Withdrawn') }}: {{ r.withdrawn }}{% endif %}</li>
   {% endfor %}
   </ul>
 </details>
