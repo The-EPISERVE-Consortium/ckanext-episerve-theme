@@ -48,7 +48,7 @@ Parameters and files are param_list.html and file_list.html, shared with the mod
   {# a failed run has no results to draw #}
   {% if not run.failed %}
   <section class="epi-io-section epi-run-results"><h2 class="epi-io-h">{{ _('Simulation') if run.kind == 'simulation' else _('Forecast') }}</h2>
-    <p class="epi-io-sub">{% if run.kind == 'simulation' %}{{ _('For every state and flow of the model, the median and the 5–95 % range across the replicates of this run. Your browser reads the output file and computes this itself.') }}{% else %}{{ _('The input the run was given and its recorded forecast. The model may have selected or processed these inputs internally.') }}{% endif %}</p>
+    <p class="epi-io-sub">{% if run.kind == 'simulation' %}{{ _('For every state and flow of the model, the median and the 5–95 percent range across the replicates of this run. Your browser reads the output file and computes this itself.') }}{% else %}{{ _('The input the run was given and its recorded forecast. The model may have selected or processed these inputs internally.') }}{% endif %}</p>
     <div class="epi-io-card epi-io-card-flat epi-run-box">{{ results }}</div>
   </section>
   {% endif %}

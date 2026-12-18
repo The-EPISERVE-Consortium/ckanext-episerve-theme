@@ -8,6 +8,7 @@ import pytest
 
 SOURCE = Path(__file__).parents[1] / 'ckanext/episerve_theme/fanstatic/simulation_preview.js'
 TEMPLATE = Path(__file__).parents[1] / 'ckanext/episerve_theme/templates/package/snippets/simulation_preview.html'
+TEMPLATES = Path(__file__).parents[1] / 'ckanext/episerve_theme/templates'
 
 
 @pytest.mark.skipif(not shutil.which('node'), reason='Node is needed to exercise browser chart functions')
@@ -106,5 +107,6 @@ def test_view_links_the_run_files_only_for_simulation_models():
 def test_translated_text_has_no_percent_sign():
     """CKAN's _() formats its string with %, so a literal % in the text breaks it ("5–95 % range" → "5–95 {}ange")."""
     import re
-    for text in re.findall(r"_\('([^']*)'\)", TEMPLATE.read_text()):
-        assert '%' not in text, text
+    for template in TEMPLATES.rglob('*.html'):
+        for _, text in re.findall(r"""\b_\(\s*(['"])((?:\\.|(?!\1).)*)\1""", template.read_text()):
+            assert '%' not in re.sub(r'%\(\w+\)s|%%', '', text), f'{template.name}: {text}'
