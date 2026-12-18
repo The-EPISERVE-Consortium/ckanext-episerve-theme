@@ -188,3 +188,24 @@ def test_separate_recorded_digest_is_supported_and_conflicting_versions_are_reje
     assert l.view({'object': 'Q1794557344025', 'events': [event]}, DOIP)['steps'][0]['url'] is None
     facet.update(model_image='javascript:alert(1)', model_digest=digest)
     assert l.view({'object': 'Q1794557344025', 'events': [event]}, DOIP)['links']['j0']['url'] == ''
+
+
+def _result(job: str, **facet) -> dict:
+    return {"object": "Q1", "events": [{"job": {"name": job}, "eventTime": "2026-12-18T10:00:00Z",
+                                        "run": {"facets": {"episerve": {"qid": "Q2000000", **facet}}}}]}
+
+
+def test_a_run_step_carries_its_parameters_as_text():
+    step = l.view(_result("model-runner/m__seir", defaults_recorded=True, parameters=[
+        {"name": "days", "value": 150, "unit": "days", "source": "set"},
+        {"name": "seed", "value": 42, "source": "default"},
+    ]), "https://doip.example")["steps"][0]
+    assert step["parameters"] == [{"name": "days", "value": "150 days", "default": False},
+                                  {"name": "seed", "value": "42", "default": True}]
+    assert step["defaults_missing"] is False
+
+
+def test_a_download_step_links_the_recorded_code_commit():
+    url = l.view(_result("dataset-downloader/flu", code_revision="c" * 40), "https://doip.example")["steps"][0]["url"]
+    assert url == f"{l.DOWNLOADER_REPO_URL}/tree/{'c' * 40}"
+    assert l.view(_result("dataset-downloader/flu"), "https://doip.example")["steps"][0]["url"] == l.DOWNLOADER_REPO_URL

@@ -1120,3 +1120,10 @@ body.epi-home .main { padding-top: 0 !important; padding-bottom: 0 !important; }
 .epi-diff-skip p { margin-top: .3rem; }
 .epi-diff-reviewed { color: #5b6b82; font-size: .9rem; }
 .epi-diff-json { margin-top: 1.5rem; text-align: right; font-size: .85rem; }
+
+/* Lineage tab: a run's parameters, folded under the step */
+.epi-lineage-params { margin-top: 4px; font-size: 0.85em; white-space: nowrap; }
+.epi-lineage-params summary { cursor: pointer; color: #64748b; }
+.epi-lineage-params dl { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 12px; margin: 4px 0 0; }
+.epi-lineage-params dt { font-family: var(--bs-font-monospace, monospace); font-weight: 400; }
+.epi-lineage-params dd { margin: 0; }

@@ -46,6 +46,21 @@ Loaded when the tab is first opened: /lineage-view/<QID> (plugin.py, lineage.py)
     if (!items.length) td.textContent = '–';
     return td;
   }
+  // A run's parameter values, folded away under the step's name.
+  function parameters(step) {
+    var box = el('details', 'epi-lineage-params');
+    box.appendChild(el('summary', null, {{ _('Parameters')|tojson }} + ' (' + step.parameters.length + ')'));
+    var dl = el('dl');
+    step.parameters.forEach(function (p) {
+      dl.appendChild(el('dt', null, p.name));
+      var dd = el('dd', null, p.value);
+      if (p['default']) dd.appendChild(el('span', 'epi-card-hint', ' ' + {{ _('default')|tojson }}));
+      dl.appendChild(dd);
+    });
+    box.appendChild(dl);
+    if (step.defaults_missing) box.appendChild(el('p', 'epi-card-hint', {{ _('Defaults were not recorded.')|tojson }}));
+    return box;
+  }
   // Mermaid's strict mode allows no click handlers in the source: the boxes are linked here instead.
   function clickable(box, links) {
     box.querySelectorAll('g.node').forEach(function (g) {
@@ -87,6 +102,7 @@ Loaded when the tab is first opened: /lineage-view/<QID> (plugin.py, lineage.py)
         if (step.url.charAt(0) !== '/') { a.target = '_blank'; a.rel = 'noopener'; }
         name.appendChild(a);
       } else { name.textContent = step.label; if (step.qid) name.title = step.qid; }
+      if (step.parameters && step.parameters.length) name.appendChild(parameters(step));
       tr.appendChild(name);
       tr.appendChild(el('td', 'epi-card-nowrap', step.time || ''));
       tr.appendChild(list(step.inputs));

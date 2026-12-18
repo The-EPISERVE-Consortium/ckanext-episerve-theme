@@ -7,6 +7,7 @@ the same as rows with links to the objects' CKAN pages. Nothing here imports CKA
 on its own.
 """
 
+import json
 import re
 from urllib.parse import urlsplit
 
@@ -14,6 +15,7 @@ from ckanext.episerve_theme.model_links import image_links
 
 _QID = re.compile(r"[Qq]\d{6,}")
 _PLATFORM_FILE = re.compile(r"(Q\d{6,})(?:/(.+))?")
+_REVISION = re.compile(r"[0-9a-f]{40,64}")
 _OLD_BENCHMARK_FILE = re.compile(r"(\d+)/([^/]+)")   # benchmark files filed under the benchmark id (older layout)
 
 
@@ -128,7 +130,10 @@ def _job_info(event: dict) -> dict:
     else:
         label = job
     # a download links to the downloader's repository; its files link to the dataset's page
-    url = DOWNLOADER_REPO_URL if group == "dataset-downloader" else (f"/dataset/{qid.lower()}" if qid else None)
+    # at the commit that wrote the record, when the record names it
+    revision = facet.get("code_revision") or ""
+    downloader = f"{DOWNLOADER_REPO_URL}/tree/{revision}" if _REVISION.fullmatch(revision) else DOWNLOADER_REPO_URL
+    url = downloader if group == "dataset-downloader" else (f"/dataset/{qid.lower()}" if qid else None)
     if group == "model-runner":
         image = facet.get("model_image")
         digest = facet.get("model_digest")
@@ -138,7 +143,18 @@ def _job_info(event: dict) -> dict:
         recorded = image_links(reference)
         if recorded and (not digest or digest == recorded["digest"]):
             url = recorded["digest_url"]
-    return {"label": label, "kind": kind, "time": when, "qid": qid, "source_changed": changed, "url": url}
+    return {"label": label, "kind": kind, "time": when, "qid": qid, "source_changed": changed, "url": url,
+            "parameters": [_parameter(p) for p in facet.get("parameters") or []],
+            "defaults_missing": facet.get("defaults_recorded") is False}
+
+
+def _parameter(entry: dict) -> dict:
+    """A recorded parameter as text for the table."""
+    value = entry.get("value")
+    text = value if isinstance(value, str) else json.dumps(value)
+    unit = entry.get("unit")
+    return {"name": str(entry.get("name", "")), "value": f"{text} {unit}" if unit else text,
+            "default": entry.get("source") == "default"}
 
 
 def view(result: dict, doip_namespace: str, api_url: str = "") -> dict:
