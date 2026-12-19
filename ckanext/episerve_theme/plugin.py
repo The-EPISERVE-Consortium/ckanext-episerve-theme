@@ -196,16 +196,6 @@ def security_txt():
     return Response(SECURITY_TXT, content_type="text/plain; charset=utf-8")
 
 
-def metabase_proxy(card_id):
-    url = f"http://metabase.default.svc.cluster.local/api/public/card/{card_id}/query/json?"
-    try:
-        with urllib.request.urlopen(url, timeout=10) as r:
-            data = r.read()
-        return Response(data, content_type="application/json")
-    except Exception:
-        return Response("[]", status=502, content_type="application/json")
-
-
 # The API server inside the cluster (for the lineage tab) and its public address (for the "as JSON" link).
 API_INTERNAL_URL = os.environ.get("EPISERVE_API_INTERNAL_URL", "http://episerve-api-server.default.svc.cluster.local")
 API_PUBLIC_URL = os.environ.get("EPISERVE_API_PUBLIC_URL", "https://api.episerve.zib.de")
@@ -645,6 +635,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
     def get_helpers(self):
         return {
             "episerve_signed_url": episerve_signed_url,
+            "episerve_doip_url": lambda: DOIP_NAMESPACE,
             "episerve_extra_label": labels.label,
             "episerve_result_noun": entry_head.result_noun,
             "episerve_extra_value": labels.value,
@@ -691,10 +682,6 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             Flask blueprint containing the theme endpoints.
         """
         bp = Blueprint("episerve_theme", __name__)
-        bp.add_url_rule(
-            "/metabase-proxy/<card_id>",
-            view_func=metabase_proxy,
-        )
         bp.add_url_rule("/.well-known/security.txt", view_func=security_txt)
         bp.add_url_rule("/lineage-view/<qid>", view_func=lineage_view)
         bp.add_url_rule("/forecast-preview/<qid>", view_func=forecast_preview_view)
