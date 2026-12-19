@@ -37,12 +37,17 @@
     <img src="https://episerve.zib.de/img/hero.png" alt="{{ _('EPISERVE platform visualization') }}" class="epi-hero-img">
   </div>
 
-  <div class="epi-charts-section">
+  <div class="epi-charts-section" id="epi-home-charts" data-doip-url="{{ h.episerve_doip_url() }}">
     <div class="container-fluid px-4">
       <div class="row g-3">
         <div class="col-md-4">
           <div class="epi-chart-card">
-            <p class="epi-chart-title">Corona Incidence in Germany</p>
+            <p class="epi-chart-title">COVID-19 Cases</p>
+            <p class="epi-chart-latest" id="epi-chart-0-latest">
+              <span class="epi-chart-value">&ndash;</span> <span class="epi-chart-unit"></span>
+              <span class="epi-chart-change"></span>
+              <span class="epi-chart-date"></span>
+            </p>
             <div class="epi-chart-wrap">
               <div id="epi-chart-0"></div>
             </div>
@@ -54,7 +59,12 @@
         </div>
         <div class="col-md-4">
           <div class="epi-chart-card">
-            <p class="epi-chart-title">Influenza-like Illness Incidence in Germany</p>
+            <p class="epi-chart-title">Flu-like Illness Cases</p>
+            <p class="epi-chart-latest" id="epi-chart-1-latest">
+              <span class="epi-chart-value">&ndash;</span> <span class="epi-chart-unit"></span>
+              <span class="epi-chart-change"></span>
+              <span class="epi-chart-date"></span>
+            </p>
             <div class="epi-chart-wrap">
               <div id="epi-chart-1"></div>
             </div>
@@ -66,7 +76,12 @@
         </div>
         <div class="col-md-4">
           <div class="epi-chart-card">
-            <p class="epi-chart-title">RSV Incidence in Germany</p>
+            <p class="epi-chart-title">RSV Cases</p>
+            <p class="epi-chart-latest" id="epi-chart-2-latest">
+              <span class="epi-chart-value">&ndash;</span> <span class="epi-chart-unit"></span>
+              <span class="epi-chart-change"></span>
+              <span class="epi-chart-date"></span>
+            </p>
             <div class="epi-chart-wrap">
               <div id="epi-chart-2"></div>
             </div>
@@ -81,77 +96,5 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3/dist/apexcharts.min.js"></script>
-<script>
-function epiChart(elId, color, yLabel, tooltipName, series) {
-  new ApexCharts(document.getElementById(elId), {
-    chart: {
-      type: 'area', height: '100%', toolbar: { show: false },
-      zoom: { enabled: false }, animations: { enabled: false }, parentHeightOffset: 0
-    },
-    series: [{ name: tooltipName, data: series }],
-    colors: [color],
-    stroke: { width: 2.5, curve: 'smooth' },
-    fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.45, opacityTo: 0.03, stops: [0, 100] } },
-    markers: { size: 0 },
-    dataLabels: { enabled: false },
-    legend: { show: false },
-    xaxis: {
-      type: 'datetime', tickAmount: 6, datetimeUTC: false,
-      labels: { style: { fontSize: '10px', colors: '#64748b' }, datetimeUTC: false },
-      axisBorder: { show: false }, axisTicks: { show: false },
-      tooltip: { enabled: false }
-    },
-    yaxis: {
-      title: { text: yLabel, style: { fontSize: '10px', color: '#64748b', fontWeight: 400 } },
-      labels: { style: { fontSize: '10px', colors: '#64748b' }, formatter: function (v) { return v.toLocaleString('en-US'); } }
-    },
-    grid: { xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } }, borderColor: 'rgba(0,0,0,0.05)' },
-    tooltip: { x: { format: 'MMM d, yyyy' } }
-  }).render();
-}
-
-function isoWeekToTs(isoWeek) {
-  var p = isoWeek.split('-W');
-  var d = new Date(parseInt(p[0]), 0, 1 + (parseInt(p[1]) - 1) * 7);
-  var dow = d.getDay();
-  d.setDate(dow <= 4 ? d.getDate() - dow + 1 : d.getDate() + 8 - dow);
-  return d.getTime();
-}
-
-(function () {
-  fetch('/metabase-proxy/84b950d2-0cb1-4eba-a6a7-26230d982bcf')
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      epiChart('epi-chart-0', '#f59e0b', 'Incidence per 100,000 (7-day)', 'Incidence',
-        data.map(function (r) { return [new Date(r['Meldedatum'] + 'T00:00:00').getTime(), r['inzidenz_7d']]; }));
-    })
-    .catch(function () {
-      document.getElementById('epi-chart-0').innerHTML = '<p style="text-align:center;padding-top:3rem;color:#64748b;font-size:0.85rem;">Chart could not be loaded.</p>';
-    });
-}());
-
-(function () {
-  fetch('/metabase-proxy/4ece3e1c-3fb9-4f07-aa60-d8a7f1856f3d')
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      epiChart('epi-chart-1', '#10b981', 'Incidence per 100,000 (7-week avg)', 'Incidence',
-        data.map(function (r) { return [isoWeekToTs(r['Kalenderwoche']), r['inzidenz_7w_avg']]; }));
-    })
-    .catch(function () {
-      document.getElementById('epi-chart-1').innerHTML = '<p style="text-align:center;padding-top:3rem;color:#64748b;font-size:0.85rem;">Chart could not be loaded.</p>';
-    });
-}());
-
-(function () {
-  fetch('/metabase-proxy/939173bd-30c3-4410-9c92-9a421f579b7e')
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      epiChart('epi-chart-2', '#8b5cf6', 'Incidence per 100,000 (7-week avg)', 'Incidence',
-        data.map(function (r) { return [isoWeekToTs(r['Meldewoche']), r['inzidenz_7w_avg']]; }));
-    })
-    .catch(function () {
-      document.getElementById('epi-chart-2').innerHTML = '<p style="text-align:center;padding-top:3rem;color:#64748b;font-size:0.85rem;">Chart could not be loaded.</p>';
-    });
-}());
-</script>
+{% asset 'episerve_theme/home_charts' %}
 {% endblock %}

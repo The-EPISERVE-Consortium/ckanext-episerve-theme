@@ -21,3 +21,9 @@ data_overview:
   contents:
     - vendor/hyparquet.min.js
     - data_overview.js
+
+home_charts:
+  output: episerve_theme/home_charts.js
+  contents:
+    - vendor/hyparquet.min.js
+    - home_charts.js
