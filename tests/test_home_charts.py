@@ -1,5 +1,6 @@
 """The homepage charts: series and latest-value summary computed in the browser from the Parquet files."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -78,3 +79,9 @@ def test_homepage_no_longer_uses_metabase_or_the_seven_week_average():
     page = (THEME / "templates" / "home" / "index.html").read_text()
     assert "metabase" not in page and "7-week" not in page
     assert "metabase" not in (THEME / "plugin.py").read_text().lower()
+
+
+def test_chart_cards_have_these_titles():
+    page = (THEME / "templates" / "home" / "index.html").read_text()
+    titles = re.findall(r'<p class="epi-chart-title">(.*?)</p>', page)
+    assert titles == ["COVID-19 Cases", "Flu-like Illness Cases", "RSV Cases"]
