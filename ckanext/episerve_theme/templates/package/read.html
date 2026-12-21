@@ -43,6 +43,8 @@
 {% set citing = h.episerve_citing_entries(pkg) if publication else none %}
 {# Datasets and benchmarks get an "Overview" tab that the browser fills from their files (data_overview.py). #}
 {% set overview = h.episerve_data_overview(pkg) if not hide_files else none %}
+{# Datasets whose files have described columns get a "Columns" tab after their Overview (table_schema.py). #}
+{% set columns = h.episerve_table_schemas(pkg) if not hide_files else [] %}
 {# The tab of the type comes first and is called "Overview" for every type; the shared tabs follow. #}
 {% set first_tab = 'overview' if overview else 'simulation' if has_simulation else 'forecast' if has_forecast else 'publication' if publication else 'scenario' if scenario_qid else ('pathogen-card' if card_qid else ('card' if card else ('resources' if not hide_files else 'info'))) %}
 <div class="primary col-12{% if card or card_qid or scenario_qid or publication or overview or (run_header and is_run) %} epi-model-page{% endif %}" role="main">
@@ -120,6 +122,11 @@
       {% if overview %}
       <li class="nav-item" role="presentation">
         <button class="epi-ds-tab{% if first_tab == 'overview' %} active{% endif %}" type="button" onclick="epiTab(this,'tab-overview')"><i class="fa {{ head.icon }}" aria-hidden="true"></i><span>{{ _('Overview') }}</span></button>
+      </li>
+      {% endif %}
+      {% if columns %}
+      <li class="nav-item" role="presentation">
+        <button class="epi-ds-tab" type="button" onclick="epiTab(this,'tab-columns')"><i class="fa fa-table-columns" aria-hidden="true"></i><span>{{ _('Columns') }}</span></button>
       </li>
       {% endif %}
       {% if leaderboard_qid %}
@@ -200,6 +207,11 @@
       {% if overview %}
       <div class="epi-pane" id="tab-overview"{% if first_tab != 'overview' %} style="display:none"{% endif %}>
         {% snippet "package/snippets/data_overview.html", overview=overview, notes=h.get_translated(pkg, 'notes'), category=head.subtype %}
+      </div>
+      {% endif %}
+      {% if columns %}
+      <div class="epi-pane" id="tab-columns" style="display:none">
+        {% snippet "package/snippets/columns.html", columns=columns %}
       </div>
       {% endif %}
       {% if leaderboard_qid %}

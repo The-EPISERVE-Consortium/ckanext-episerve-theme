@@ -61,14 +61,14 @@ class Snippets(Extension):
                             'package/snippets/publication_head.html', 'package/snippets/entry_head_row.html', 'package/snippets/entry_head_actions.html',
                             'package/snippets/version_banner.html', 'package/snippets/data_overview.html',
                             'package/snippets/model_card.html', 'package/snippets/run_overview.html',
-                            'package/snippets/param_list.html', 'package/snippets/file_list.html'):
+                            'package/snippets/param_list.html', 'package/snippets/file_list.html', 'package/snippets/columns.html'):
             return ''
         return Markup(self.environment.get_template(filename).render({**context.get_all(), **kwargs}))
 
 
 def render_page(entry_type='model-run', restricted=False, authenticated=False, package=None, run_header=None,
                 card_qid=None, simulation=None, scenario_qid=None, publication=None, cited=None, citing=None,
-                can_edit=False, overview=None, model_card=None, leaderboard_qid=None):
+                can_edit=False, overview=None, model_card=None, leaderboard_qid=None, table_schemas=None):
     """Render package/read.html using the real forecast tab markup.
 
     Args:
@@ -105,6 +105,7 @@ def render_page(entry_type='model-run', restricted=False, authenticated=False, p
         get_pkg_dict_extra=lambda pkg, key: next((e['value'] for e in pkg['extras'] if e['key'] == key), None),
         episerve_model_card=lambda extras: model_card, episerve_lineage_qid=lambda pkg: None,
         episerve_leaderboard_qid=lambda pkg: leaderboard_qid,
+        episerve_table_schemas=lambda pkg: table_schemas or [],
         check_access=lambda *args: can_edit, dataset_display_name=lambda pkg: 'Model run fixture',
         episerve_with_created=lambda pkg: pkg, episerve_pathogen_card_qid=lambda pkg: card_qid,
         episerve_scenario_card_qid=lambda pkg: scenario_qid, episerve_publication=lambda pkg: publication,

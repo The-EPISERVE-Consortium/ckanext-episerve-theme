@@ -11,7 +11,7 @@ from flask import Blueprint, Response
 from flask import g as flask_g
 
 from ckanext.episerve_theme import (
-    card_diff, data_overview, dates, entry_head, extra_links, hide_models, labels, leaderboard, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, versions,
+    card_diff, data_overview, dates, entry_head, extra_links, hide_models, labels, leaderboard, lineage, model_card, model_inputs, pathogen_card, publication, run_header, run_overview, scenario_card, signing, simulation, table_schema, versions,
 )
 
 
@@ -655,6 +655,7 @@ class EPIServeThemePlugin(plugins.SingletonPlugin):
             "episerve_pathogen_card_examples": lambda pkg: pathogen_card.api_examples(pkg, API_PUBLIC_URL),
             "episerve_lineage_qid": lineage.qid_for,
             "episerve_leaderboard_qid": leaderboard.qid_for,
+            "episerve_table_schemas": lambda pkg: table_schema.table_schemas(pkg.get("resources") or []),
             "episerve_hidden_models": episerve_hidden_models,
             "episerve_hide_rows": episerve_hide_rows,
             "episerve_hidden_runs": episerve_hidden_runs,

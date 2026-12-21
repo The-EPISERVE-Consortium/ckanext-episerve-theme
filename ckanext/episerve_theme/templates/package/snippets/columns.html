@@ -1,0 +1,23 @@
+{#
+The "Columns" tab of a dataset: one table per described file (table_schema.py). The descriptions are
+the publisher's text, in the language of "language".
+  columns – table_schema.table_schemas()
+#}
+{% for file in columns %}
+<section class="epi-io-section">
+  <h2 class="epi-io-h"><code>{{ file.file }}</code></h2>
+  <div class="epi-card-scroll"><table class="epi-io-table"{% if file.language %} lang="{{ file.language }}"{% endif %}>
+    <thead><tr><th>{{ _('Column') }}</th><th>{{ _('Type') }}</th><th>{{ _('Description') }}</th><th>{{ _('Allowed values') }}</th></tr></thead>
+    <tbody>
+      {% for field in file.fields %}
+      <tr>
+        <td><code>{{ field.name }}</code></td>
+        <td>{{ field.type }}{% if field.source_type %} ({{ _('publisher') }}: {{ field.source_type }}){% endif %}</td>
+        <td>{{ field.description }}</td>
+        <td>{{ field.allowed|join(', ') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endfor %}
